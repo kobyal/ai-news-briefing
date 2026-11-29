@@ -272,6 +272,9 @@ def build_collection(spec: dict) -> dict | None:
             "video_url": meta.get("source") or "",
             # Talk-only fields, present only when the index entry carries them.
             **{k: entry[k] for k in ("channel", "added", "video_id") if entry.get(k)},
+            # Koby's own recordings, filed by the recording-to-review project
+            # under the agreed "rv-" slug prefix — the page filters/badges them.
+            **({"origin": "recording"} if slug.startswith("rv-") else {}),
             # Paths are relative to the site root — publish_library.py puts the
             # files at exactly these keys on S3.
             #

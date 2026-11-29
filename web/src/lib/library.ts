@@ -26,6 +26,7 @@ export interface LibraryItem {
   added?: string;          // YYYY-MM-DD the talk was added
   category?: string;       // LibraryCategory.id — talks only
   video_id?: string;
+  origin?: "recording";    // Koby's own recording (recording-to-review, "rv-" slug)
   pdf: string;
   pdf_bytes: number;
   docx: string;

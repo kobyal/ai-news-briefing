@@ -52,6 +52,15 @@ const LENGTHS: { key: string; label: string; label_he: string; test: (m: number)
   { key: "long", label: "45+ min", label_he: "45+ דק׳", test: (m) => m > 45 },
 ];
 
+const RECORDING_COLOR = "#be123c";
+const NEW_DAYS = 7;
+
+/** Added within the last NEW_DAYS days — gets a "New" badge. */
+function isNew(added?: string): boolean {
+  if (!added) return false;
+  return Date.now() - new Date(added).getTime() < NEW_DAYS * 86400000;
+}
+
 function sourceLabel(url: string): string {
   if (/youtu/.test(url)) return "YouTube";
   if (/x\.com|twitter\.com/.test(url)) return "X";
@@ -89,6 +98,16 @@ function DocCard({ item, isHe, category }: { item: LibraryItem; isHe: boolean; c
       </div>
       <div className="p-4" dir={isHe ? "rtl" : "ltr"}>
         <div className="flex items-center gap-2 mb-2" style={{ flexWrap: "wrap" }}>
+          {isNew(item.added) && (
+            <span style={{ fontSize: "10.5px", fontWeight: 700, color: "#fff", background: "#16a34a", padding: "2px 8px", borderRadius: "5px" }}>
+              {isHe ? "חדש" : "New"}
+            </span>
+          )}
+          {item.origin === "recording" && (
+            <span style={{ fontSize: "10.5px", fontWeight: 700, color: RECORDING_COLOR, border: `1px solid ${RECORDING_COLOR}`, padding: "1px 7px", borderRadius: "5px" }}>
+              {isHe ? "🎙 הקלטה של קובי" : "🎙 Koby's recording"}
+            </span>
+          )}
           {category ? (
             <span style={{
               fontSize: "10.5px", fontWeight: 700, color: "#fff",
@@ -149,6 +168,7 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
   const [group, setGroup] = useState<string | null>(null);
   const [length, setLength] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [mine, setMine] = useState(false);
 
   const catById = useMemo(
     () => new Map((coll.categories || []).map((c) => [c.id, c])),
@@ -156,9 +176,12 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
   );
 
   const q = query.trim().toLowerCase();
+  // The origin toggle rides along with the search so every count respects it.
   const matchesQuery = (it: LibraryItem) =>
-    !q || [it.title, it.title_he, it.speakers, it.blurb_he, it.description, it.channel, ...(it.topics || [])]
-      .some((f) => (f || "").toLowerCase().includes(q));
+    (!mine || it.origin === "recording") &&
+    (!q || [it.title, it.title_he, it.speakers, it.blurb_he, it.description, it.channel, ...(it.topics || [])]
+      .some((f) => (f || "").toLowerCase().includes(q)));
+  const recordingCount = coll.items.filter((it) => it.origin === "recording").length;
   const lengthTest = LENGTHS.find((l) => l.key === length)?.test;
 
   // Each row's counts reflect the OTHER active filters, so a chip never
@@ -175,7 +198,7 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
       : Array.from(counts.keys()).sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
     return keys.map((k) => [k, counts.get(k) || 0] as const);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coll, q, length]);
+  }, [coll, q, length, mine]);
 
   const lengthCounts = LENGTHS.map((l) => coll.items.filter((it) =>
     l.test(it.minutes) && matchesQuery(it) && (!group || groupOf(it) === group)).length);
@@ -183,7 +206,7 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
 
   const shown = coll.items.filter((it) =>
     (!group || groupOf(it) === group) && (!lengthTest || lengthTest(it.minutes)) && matchesQuery(it));
-  const filtered = !!(group || length || q);
+  const filtered = !!(group || length || q || mine);
   const groupLabel = (k: string) => {
     const c = catById.get(k);
     return c ? (isHe ? c.title_he : c.title) : k;
@@ -215,6 +238,19 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
               style={{ background: "#fff", border: "1px solid var(--border-default)", fontSize: "14px", color: "var(--text-primary)" }}
             />
           </div>
+        )}
+
+        {recordingCount > 0 && (
+          <FilterRow label={isHe ? "מקור" : "Source"}>
+            <FilterCarousel activeKey={mine ? "mine" : "__all__"}>
+              <button data-carousel-active={!mine} onClick={() => setMine(false)} style={chipStyle(!mine, NEUTRAL)}>
+                {isHe ? "הכול" : "All"}
+              </button>
+              <button data-carousel-active={mine} onClick={() => setMine(!mine)} style={chipStyle(mine, RECORDING_COLOR)}>
+                {isHe ? "🎙 ההקלטות של קובי" : "🎙 Koby's recordings"} · {recordingCount}
+              </button>
+            </FilterCarousel>
+          </FilterRow>
         )}
 
         <FilterRow label={byTopic ? (isHe ? "נושא" : "Topic") : (isHe ? "מסלול" : "Track")}>
@@ -260,7 +296,7 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
           <div className="flex items-center gap-3" style={{ fontSize: "12.5px", color: "#6b6b8a" }}>
             <span>{isHe ? `מוצגים ${shown.length} מתוך ${coll.items.length}` : `Showing ${shown.length} of ${coll.items.length}`}</span>
             <button
-              onClick={() => { setGroup(null); setLength(null); setQuery(""); }}
+              onClick={() => { setGroup(null); setLength(null); setQuery(""); setMine(false); }}
               style={{ color: "var(--accent-primary)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", fontSize: "12.5px" }}
             >
               {isHe ? "נקה סינון" : "Clear filters"}

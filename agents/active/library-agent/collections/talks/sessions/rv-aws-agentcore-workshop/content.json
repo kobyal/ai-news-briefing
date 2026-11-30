@@ -1,0 +1,478 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "Amazon Bedrock AgentCore – הרצאת הפתיחה לסדנה",
+ "subtitle": "Gateway, Policy, Identity, Memory, Observability, Evaluations ו-Registry: מה כל שירות עושה ולמה הוא חשוב",
+ "meta": [
+  "21 באוקטובר 2026 · סדנת AWS על AgentCore · מרצה מ-AWS",
+  "כ-45 דקות (הקלטת אודיו) · 16 שקפים שצולמו באולם"
+ ],
+ "blocks": [
+  {
+   "kind": "callout",
+   "label": "על המסמך",
+   "text": "סיכום הרצאת הפתיחה של סדנת Amazon Bedrock AgentCore (21.10.2026). ההקלטה היא הקלטת אודיו של כ-45 דקות, והיא מתחילה אחרי החלק על AgentCore Runtime, לכן הסיכום מכסה את שאר השירותים: Gateway, Knowledge Base, Policy, Identity, Memory, Payments, Observability, Evaluations ו-Registry. השקפים צולמו מהמסך באולם, יושרו ונוקו; כל שקף מופיע ליד הנושא שלו.\n\nהתמלול נוצר אוטומטית בעברית ועלול לשבש מונחים ושמות. שם המרצה (מ-AWS) לא נאמר בהקלטה ולכן אינו מופיע כאן. ציטוטים מובאים כלשונם מהתמלול."
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "AgentCore הוא ארגז כלים, לא מסגרת אחת: ",
+     "כל שירות (Runtime, Gateway, Memory, Identity, Observability, Evaluations ועוד) עומד בפני עצמו, ואפשר להשתמש בו גם עבור סוכנים שרצים מחוץ ל-AgentCore."
+    ],
+    [
+     "ה-Gateway הוא הלב: ",
+     "נקודת MCP אחת שמרכזת את הכלים של הארגון, הופכת API קיים (OpenAPI, Lambda, endpoints בתוך VPC) לכלי MCP בלי לכתוב שרת, מחפשת לסוכן רק את הכלים הרלוונטיים ומפעילה הרשאות עד רמת הפרמטר."
+    ],
+    [
+     "בקרה מרכזית במקום בכל סוכן: ",
+     "Policy בשפת Cedar, Guardrails מבוססי מודל, ו-Temporal Policies חדשות שמסתכלות על כל ה-session (למשל סכום מצטבר של אישורים) ולא על בקשה בודדת."
+    ],
+    [
+     "Identity מנהל את כל הסודות: ",
+     "כניסה עם ה-IdP הארגוני (OAuth), ויציאה למערכות חיצוניות דרך כספת מפתחות ו-OAuth תלת-צדדי, בלי שהמפתח יפזר טוקנים בקוד."
+    ],
+    [
+     "Memory מנוהל לגמרי: ",
+     "זיכרון קצר-טווח בתוך ה-session וזיכרון ארוך-טווח שמופק אסינכרונית (עובדות, העדפות, סיכומים, אפיזודות) ונשלף בחיפוש סמנטי."
+    ],
+    [
+     "אין סוכן בפרודקשן בלי Evaluation: ",
+     "Observability על בסיס OpenTelemetry (session → trace → span), ו-Evaluations שמריץ LLM-as-Judge על ה-traces, לפי דרישה או בדגימה רציפה בפרודקשן."
+    ],
+    [
+     "Registry הוא קטלוג, לא מנגנון הרשאות: ",
+     "מראה אילו סוכנים, כלים ו-MCP קיימים בארגון ואיפה, עם תהליך פרסום ואישור; ההרשאה עצמה נשארת ב-Gateway."
+    ],
+    [
+     "אחרי ההרצאה: סדנה מעשית ",
+     "שבה בונים סוכן שירות לקוחות ומשדרגים אותו שלב אחר שלב: Runtime, Memory, Gateway, Identity, Policy, Observability ו-Evaluation."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. AgentCore Gateway: שכבת הכלים של הסוכן"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7226.jpg",
+   "caption": "שלוש ההבטחות של ה-Gateway: גישה מאוחדת, הפיכת משאבים קיימים לכלים בכמה שורות קוד, וגילוי כלים חכם.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "המרצה פתח בצורך: סוכן צריך כלים, וארגון רוצה לנהל אותם במקום מרכזי, לשתף אותם בין סוכנים ולדעת מי ניגש לאיזה כלי. ה-Gateway הוא שירות serverless: לא מתקינים ולא מקצים משאבים, רק מגדירים.\n\nבצד אחד נמצאים המקורות: סוכנים שנבנו בכל framework, עוזרי קוד (Claude Code, Codex, Kiro), לקוחות MCP ואפליקציות. בצד השני היעדים. היתרון הגדול שהודגש הוא \"MCP-יפיקציה\": במקום לפתח שרת MCP לכל מערכת ישנה, נותנים ל-Gateway את הגדרת ה-OpenAPI של ה-API הקיים, והוא מבצע את ההמרה לכלי שהסוכן יכול להפעיל. אותו דבר עבור פונקציות Lambda ועבור API שנמצאים בתוך VPC, דרך VPC endpoints."
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7227.jpg",
+   "caption": "ה-Gateway כשכבת כלים: חיבור MCP אחד עם אימות, סינון כלים, בקרת גישה, טרנספורמציות ו-observability מובנים.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "בעיה שהמרצה הדגיש: כשנותנים לסוכן ערימה של שרתי MCP, הוא טוען אלף כלים לקונטקסט \"ולא יודע מה לעשות איתם\". ה-Gateway מציע חיפוש סמנטי על הכלים: הסוכן מתאר את המשימה ומקבל רק את הכלים הרלוונטיים. מעבר לזה הוא מטפל באימות פנימה ובאימות החוצה, ב-access control על כל כלי, בהגבלות עד רמת הפרמטר דרך policies, וב-observability (מי ביקש איזה כלי וכמה זמן זה לקח)."
+  },
+  {
+   "kind": "quote",
+   "text": "יש לו אלף כלים שונים, הוא טוען אותם לקונטקט, ולא יודע מה לעשות איתם.",
+   "by": "— המרצה, על סוכן שמקבל את כל ה-MCP של הארגון"
+  },
+  {
+   "kind": "h1",
+   "text": "3. מה חדש ב-Gateway"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7228.jpg",
+   "caption": "ה-Gateway היום: יעדי inference (Bedrock, OpenAI, Anthropic), יעדי סוכנים, ותוספות חדשות כמו Temporal policies, Guardrails, rate limits ו-WAF (מסומנות New).",
+   "width": 6.3
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "יעדי inference: ",
+     "גישה למודלים אצל ספקים שונים דרך אותה נקודה."
+    ],
+    [
+     "יעדי סוכנים: ",
+     "פנייה מסוכן לסוכן אחר שרץ ב-Runtime, כולל פרוטוקול agent-to-agent, ו-custom endpoints שפותחים כמעט כל יעד."
+    ],
+    [
+     "Temporal policies: ",
+     "מדיניות שמסתכלת על כל ה-session ולא רק על הבקשה הבודדת (פירוט בפרק 7)."
+    ],
+    [
+     "Interceptors: ",
+     "כשהקונפיגורציה לא מספיקה, מלבישים Lambda על ה-request וה-response ומשנים כל דבר, למשל להוסיף header או לשנות פרמטר."
+    ]
+   ]
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7229.jpg",
+   "caption": "Gateway Interceptors: Lambda שמתלבשת על הבקשה ועל התשובה ומשנה אותן בלי לגעת במימוש הכלי.",
+   "width": 6.3
+  },
+  {
+   "kind": "h2",
+   "text": "Web search שלא יוצא לאינטרנט"
+  },
+  {
+   "kind": "body",
+   "text": "אחד החששות בארגונים הוא לתת לסוכן לצאת לאינטרנט. יכולת ה-Web search של ה-Gateway פונה לאינדקס פנימי ש-AWS מתחזקת מול רוב האתרים הרלוונטיים, כך שהשאילתה נשארת בתוך התשתית והרשת, ועדיין מתקבל מידע עדכני עם הפניות למקורות. זה מאפשר grounding: להשוות את תשובת המודל למידע אמיתי. לשקף הזה לא צולמה תמונה."
+  },
+  {
+   "kind": "quote",
+   "text": "השאילתה לא תצא לאינטרנט ותוכלו לקבל את המידע",
+   "by": "— המרצה, על Web search דרך ה-Gateway"
+  },
+  {
+   "kind": "h1",
+   "text": "4. Knowledge Bases: לקרקע את הסוכן במידע של הארגון"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7230.jpg",
+   "caption": "Bedrock Managed Knowledge Base מאחורי הקלעים: מקורות נתונים, אסטרטגיות chunking ו-parsing, מודלי embedding ומאגר וקטורי מנוהל.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "המודל לא מכיר את המידע של הארגון. Knowledge Base הוא שירות RAG מנוהל: נותנים לו את המסמכים, והוא מנהל parsing, chunking, embedding ואת מאגר הווקטורים, עם אפשרות להתאים כל שלב ועם כלי evaluation לבדיקת האיכות. החידוש בהקשר של AgentCore הוא החיבור: חושפים את ה-Knowledge Base דרך ה-Gateway המרכזי, ושם קובעים איזה סוכן רשאי לגשת לאיזה מאגר."
+  },
+  {
+   "kind": "h1",
+   "text": "5. Policy ו-Guardrails: בקרה על השימוש בכלים"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7231.jpg",
+   "caption": "Policy ב-AgentCore: כל קריאה לכלי עוברת דרך מנוע מדיניות ב-Gateway; מדיניות כתובה ב-Cedar, ויכולה להיווצר גם משפה טבעית (NL2Cedar).",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "מודל אינו דטרמיניסטי, ולכן חייבת להיות בקרה על הגישה לכלים. בדוגמה שחזרה בהרצאה: כלי שמאשר הלוואות או הזמנות, ומדיניות שקובעת שסוכן מסוים רשאי להפעיל אותו רק עד סכום מסוים. המדיניות נכתבת בשפת Cedar ונאכפת ב-runtime על כל בקשה, גם על מה שנשלח וגם על מה שחוזר.\n\nGuardrails משלימים את התמונה: מכללים פשוטים (ביטויים רגולריים, מילים אסורות, PII) ועד guardrail שמבוסס על מודל. הדוגמה: מגדירים \"המלצות להשקעה\" כנושא אסור, נותנים דוגמאות, והבקרה חלה על הקלט והפלט במקום מרכזי אחד, בתוך ה-Gateway."
+  },
+  {
+   "kind": "h1",
+   "text": "6. Temporal Policies"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7232.jpg",
+   "caption": "Temporal Policies: מנוע מדיניות שזוכר את מסלול ה-session (24 שעות אחורה) ובוחן כל בקשה חדשה מול ההיסטוריה, למשל מגבלה מצטברת של 60K דולר או אישור אנושי מעל 25K.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Policy רגיל בוחן בקשה בודדת. Temporal Policy בוחן את כל ה-session: סדר פעולות, שלמות נתונים, סכום מצטבר בין בקשות, אישור אנושי מעל סף, טריות מידע ו-timeout. המרצה ציין שזה נושא חדש עם שפת הגדרה חדשה, ושווה להעמיק בו בסדנה."
+  },
+  {
+   "kind": "h1",
+   "text": "7. AgentCore Identity"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7233.jpg",
+   "caption": "AgentCore Identity: אימות נכנס מול ה-IdP הארגוני ואימות יוצא מול ספקי הרשאות, משותף ל-Runtime ול-Gateway.",
+   "width": 6.3
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "פנימה (Inbound): ",
+     "שירותי AWS ניגשים עם IAM roles; משתמשים אמיתיים מזוהים ב-OAuth מול כמעט כל IdP (ישירות או דרך Cognito), כך שמשתמש מה-Entra של הארגון מקבל הרשאות לסוכנים לפי הזהות שלו."
+    ],
+    [
+     "החוצה (Outbound): ",
+     "מפתחות API וטוקנים למערכות חיצוניות נשמרים בכספת של השירות, עם רוטציה, במקום להתפזר בקוד ובמקומות רבים."
+    ],
+    [
+     "זרימות מורכבות: ",
+     "OAuth תלת-צדדי (למשל סוכן שמנהל את היומן או ה-Drive של המשתמש): האישור, שמירת הטוקן, התפוגה והחידוש מנוהלים בתשתית, בכמה שורות קוד."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "8. AgentCore Memory"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7234.jpg",
+   "caption": "AgentCore Memory: ניהול זיכרון פשוט, אבטחה ברמת ארגון (הפרדה לפי משתמש, פרויקט או יחידה) והתאמה עמוקה של אסטרטגיות החילוץ.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "המרצה הבחין בין שני סוגי זיכרון. זיכרון קצר-טווח הוא מה שנאמר בתוך ה-session הנוכחי; ב-Runtime הוא זמין מקומית, אבל השירות מאפשר לשמור אותו גם כשהסוכן רץ במקום אחר או כשה-session נסגר. זיכרון ארוך-טווח נבנה בתהליך אסינכרוני שמפיק מהשיחות תובנות: עובדות, העדפות, סיכומים ואפיזודות. אלה נשמרים במאגר שמאפשר חיפוש סמנטי, וכשמתחילה שיחה חדשה הסוכן שולף מה שרלוונטי מכל ההיסטוריה."
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7235.jpg",
+   "caption": "מבנה ה-Memory: אירועים נשמרים סינכרונית לזיכרון קצר-טווח, ומודול חילוץ אוטומטי בונה אסינכרונית זיכרון ארוך-טווח (סמנטי, העדפות, סיכום, אפיזודי או אסטרטגיה מותאמת).",
+   "width": 6.3
+  },
+  {
+   "kind": "quote",
+   "text": "וזה בעצם היכולת שהופך את האג'נט הזה לכזה חכם, מכיר אותנו, זוכר מה עשינו",
+   "by": "— המרצה, על זיכרון ארוך-טווח"
+  },
+  {
+   "kind": "body",
+   "text": "הדגש על אבטחה: הזיכרון מופרד לפי משתמש ו-session עם הרשאות, כדי שסוכן לא יספר למשתמש אחד משהו שלמד מחבר שלו."
+  },
+  {
+   "kind": "h1",
+   "text": "9. Payments: סוכנים שמשלמים על מידע"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7236.jpg",
+   "caption": "זרימת AgentCore Payments: הסוכן נתקל במשאב בתשלום, AgentCore מטפל בתשלום אוטומטית, והסוכן מקבל את המידע כדי להשלים את המשימה.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "קונספט חדש: אתרים שחושפים מידע מגלים שסוכנים וזחלנים שואבים מהם המון ומייצרים עומס ועלות. במקום לחסום, אפשר לגבות. יש פרוטוקול שלם של ארנקים ותקציבים, שבו לכל סוכן יש תקציב והוא משלם על כל פנייה ל-API, ו-AgentCore מממש את הצד של הסוכן."
+  },
+  {
+   "kind": "h1",
+   "text": "10. Observability"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7237.jpg",
+   "caption": "AgentCore Observability: כל שירותי AgentCore מדווחים למקום אחד, עם דשבורדים מובנים ואפשרות לייצא OTEL לכלים של צד שלישי.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "במערכת לא-דטרמיניסטית, observability היא \"היכולת הכמעט הכי חשובה\". כל חלקי AgentCore מרכזים מטריקות ולוגים ב-CloudWatch: זמני תגובה, כמה כלים הופעלו, וצריכת טוקנים, שהיא \"הכסף\" בכלכלה החדשה. העבודה היא לפי תקן OpenTelemetry, כך שאפשר לשלוח את אותם נתונים לכלי שהארגון כבר משתמש בו, וגם לקבל ל-AgentCore traces מסוכנים שרצים במקומות אחרים."
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7239.jpg",
+   "caption": "מושגי tracing: Session מכיל Traces (בקשה אחת מקצה לקצה), Trace מכיל Spans (קריאה למודל, לכלי, למסד נתונים), ו-Span יכול להכיל Sub-spans.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Trace מתאר מה קרה מרגע שהבקשה הגיעה לסוכן ועד שחזרה תשובה; Session הוא רמה מעל, כל ה-traces של שיחה אחת; ובתוך trace אפשר לרדת ל-span ולראות איזה כלי נקרא ועם אילו פרמטרים. בלי זה, לדברי המרצה, \"הולכים לאיבוד\" כשסוכן עושה שטויות."
+  },
+  {
+   "kind": "h1",
+   "text": "11. Evaluations: QA לסוכנים"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7241.jpg",
+   "caption": "AgentCore Evaluations: LLM judge שבודק את ה-traces (עם או בלי ground truth) וכותב ציון עם הסבר; 13 evaluators מובנים, וניתן להגדיר עוד כ-LLM-as-Judge או בקוד.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Evaluations מתלבש על ה-traces ומנתח אותם. כל evaluator הוא בעצם prompt ומודל שמקבלים את המידע ומחזירים ציון והסבר, כך שאפשר לרדת למקרה שקיבל ציון נמוך ולהבין למה. שני אופני שימוש: On-demand, נותנים מזהה session ומקבלים ציונים (למשל בזמן פיתוח או אחרי תקלה), ו-Online, דגימה רציפה בפרודקשן לפי אחוז שמגדירים (בדוגמה 0.1) כדי לקבל מדד שוטף על איכות המערכת."
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7240.jpg",
+   "caption": "מדריך לבחירת evaluator: ברמת session (שיעור הצלחה במטרה), ברמת trace (נכונות, נאמנות, רלוונטיות, תמציתיות ועוד) וברמת span (דיוק בחירת הכלי והפרמטרים).",
+   "width": 6.3
+  },
+  {
+   "kind": "quote",
+   "text": "פיתוח אייג'נטים הם מערכות שמריצות אייג'נטים בלי תשתית טובה של אבלואציה. זה פשוט לא רלוונטי ולא יעבוד בפרודקשן.",
+   "by": "— המרצה"
+  },
+  {
+   "kind": "h2",
+   "text": "שאלות מהקהל: כמה זה עולה?"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "Observability: ",
+     "משלמים לפי נפח הלוגים; התמחור שקוף ונראה בחשבון."
+    ],
+    [
+     "Evaluations: ",
+     "תשלום נוסף, והעלות העיקרית היא הטוקנים של המודלים שמבצעים את ההערכה. לכן חשוב להגדיר דגימה בהיקף הגיוני ולא להעריך כל session."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "12. AWS Agent Registry"
+  },
+  {
+   "kind": "image",
+   "file": "/Users/kobyalmog/vscode/projects/recording-to-review/recordings/agentcore-lecture-2026-10-21/slides/slide_7242.jpg",
+   "caption": "AWS Agent Registry: פרסום, הגשה, בדיקה ואישור של רשומות (MCP, סוכנים, skills), ואחר כך גילוי על ידי בני אדם או על ידי סוכנים.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Registry עונה על השאלה \"מה כבר קיים בארגון?\": האם יש כבר כלי שמחזיר שערי מטבע, או סוכן שעושה פעולה מסוימת. מפרסם רושם רשומה, היא עוברת בדיקה (אוטומטית דרך EventBridge או ידנית) ואישור, ואז היא ניתנת לגילוי דרך הקונסול, CLI, SDK, נקודת MCP או חיפוש בשפה טבעית, וגם סוכנים יכולים לחפש בה בעצמם."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "קטלוג, לא הרשאות: ",
+     "ה-Registry מראה מה קיים ואיפה, גם דברים שאין לי הרשאה אליהם; ההרשאה להפעיל נשארת ב-Gateway."
+    ],
+    [
+     "לא מתקין: ",
+     "הוא מפנה ל-repository או ל-endpoint, לא מבצע את ההתקנה בתחנה."
+    ],
+    [
+     "רישום הוא פעולה יזומה: ",
+     "לא חובה; אפשר להסתפק ב-Gateway. הערך הוא כשיש כמה Gateways בארגון ורוצים קטלוג מרכזי אחד, ויש API כדי לבנות סביב זה תהליכים אוטומטיים (כולל בקשות גישה)."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "13. מה בונים בסדנה"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "נקודת פתיחה: ",
+     "סוכן שירות לקוחות שרץ מקומית, עם מודל וכמה כלים מקומיים, וגישה לשירות חיצוני."
+    ],
+    [
+     "שלב אחר שלב: ",
+     "deploy ל-AgentCore Runtime, הוספת Memory קצר וארוך טווח, העברת הכלים ל-Gateway עם Identity ו-Policies, אבטחת הגישה אל הסוכן וממנו, Observability ו-Evaluation."
+    ],
+    [
+     "סביבה: ",
+     "נכנסים דרך קישור עם כתובת מייל כלשהי ומקבלים סביבה; ההוראות פשוטות, וכל אחד בוחר במה להעמיק. לפי המרצה, הסביבה פתוחה עד מחר בערב."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "14. מה לקחת מזה"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "להתחיל מה-Gateway: ",
+     "זה המקום שבו ארגון מרוויח הכי מהר: API קיימים הופכים לכלים, וההרשאות, ה-Guardrails והתיעוד במקום אחד."
+    ],
+    [
+     "לבנות Evaluation מהיום הראשון: ",
+     "כמו QA לקוד; בלי traces ו-evaluation אין דרך לדעת מה הסוכן עושה בפרודקשן."
+    ],
+    [
+     "להגדיר גבולות כמדיניות ולא כ-prompt: ",
+     "Cedar policies ו-Temporal policies אוכפים מגבלות כמו סכומים מצטברים ברמת התשתית."
+    ],
+    [
+     "לנצל את מה שמנוהל: ",
+     "Memory, Identity ו-Knowledge Base חוסכים בנייה עצמית של מאגרי וקטורים, כספות טוקנים וזרימות OAuth."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "למה זה חשוב"
+   ],
+   "widths": [
+    3.0,
+    3.6
+   ],
+   "rows": [
+    [
+     "איך מתמחרים Evaluations בדגימה רציפה בהיקף שלנו?",
+     "העלות היא טוקנים של המודל השופט; צריך לקבוע אחוז דגימה"
+    ],
+    [
+     "מי מאשר רשומות ב-Registry ואיך זה מתחבר לתהליך בקשות הגישה?",
+     "ה-Registry לא מנהל הרשאות, רק קטלוג"
+    ],
+    [
+     "האם Web search דרך ה-Gateway עונה על דרישות הרשת והאבטחה שלנו?",
+     "השאילתה לא יוצאת לאינטרנט, אבל המידע מגיע ממקורות חיצוניים"
+    ],
+    [
+     "איך מחברים Identity ל-IdP הארגוני?",
+     "הרשאות לסוכנים לפי זהות המשתמש"
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "15. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "הסבר"
+   ],
+   "widths": [
+    1.8,
+    4.8
+   ],
+   "rows": [
+    [
+     "MCP",
+     "Model Context Protocol: פרוטוקול לאריזת כלים כך שסוכן יכול להתחבר אליהם ולהפעיל אותם"
+    ],
+    [
+     "Gateway",
+     "נקודת MCP מרכזית ומנוהלת לכלים, מודלים וסוכנים, עם אימות, מדיניות ו-observability"
+    ],
+    [
+     "Cedar",
+     "שפת מדיניות שבה כותבים Policies ב-AgentCore"
+    ],
+    [
+     "Guardrails",
+     "הגנות על הקלט והפלט: מכללים פשוטים ועד בקרה מבוססת מודל"
+    ],
+    [
+     "Temporal Policy",
+     "מדיניות שבוחנת את כל ה-session ולא בקשה בודדת"
+    ],
+    [
+     "3-legged OAuth",
+     "זרימה שבה המשתמש מאשר לאפליקציה לגשת בשמו למערכת שלישית"
+    ],
+    [
+     "Short/Long-term memory",
+     "זיכרון בתוך ה-session מול תובנות שמופקות מהשיחות ונשמרות לחיפוש סמנטי"
+    ],
+    [
+     "Trace / Span / Session",
+     "בקשה אחת מקצה לקצה / צעד בודד בתוכה / כל הבקשות בשיחה אחת"
+    ],
+    [
+     "LLM-as-Judge",
+     "שימוש במודל כדי לתת ציון והסבר לתשובות של סוכן"
+    ],
+    [
+     "Registry",
+     "קטלוג ארגוני של סוכנים, כלים ו-MCP עם תהליך פרסום ואישור"
+    ]
+   ]
+  }
+ ]
+}

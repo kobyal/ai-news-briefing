@@ -1,0 +1,166 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "MCP Gateway לארגון: שער אחד לכל ה-MCP עם AgentCore",
+ "subtitle": "וובינר AWS למגזר הציבורי ול-Local Enterprise, מהדורת אוקטובר: חדשות AWS, תמיכה ללקוחות נימבוס וצלילת עומק ל-Amazon Bedrock AgentCore Gateway",
+ "meta": ["ברק אדוארד, מאיר גבאי, נועם ליכטבלאו, לירן סהייק (AWS ישראל) · 26.10.2026, 10:00", "כ-57 דקות מוקלטות · Webex"],
+ "blocks": [
+  {"kind": "callout", "label": "על המסמך", "text": "סיכום של הוובינר החודשי של AWS ישראל למגזר הציבורי ול-Local Enterprise, שהועבר בעברית ב-Webex ב-26.10.2026. שלושה חלקים: הכרזות AWS (ברק אדוארד ומאיר גבאי), שירותי התמיכה ללקוחות נימבוס (נועם ליכטבלאו), וצלילת עומק ל-AgentCore Gateway עם הדגמות חיות (לירן סהייק).\n\nכל השקפים נלקחו מהמסך המשותף בהקלטה. המספרים והשמות נבדקו מול השקפים; הציטוטים מתומללים מהדיבור. שמות המשפחה של ברק ומאיר נכתבו כפי שנשמעו בהקלטה ולא הופיעו בשקף.\n\nההקלטה נעצרה ב-10:55 (כ-57 דקות) בגלל פגישת עבודה ב-11:00, ולכן חסרים סוף הדיון על Cedar מול Lambda ושאלות ותשובות, אם היו."},
+
+  {"kind": "h1", "text": "1. תקציר מנהלים"},
+  {"kind": "bullets", "items": [
+   ["נקודת כניסה אחת לכל ה-MCP בארגון. ", "AgentCore Gateway נותן endpoint יחיד שכל הלקוחות עובדים מולו: IDE (Kiro, Cursor, VS Code), כלים כמו Claude Code ו-Codex, אייג'נטים, ואפילו משתמשים עסקיים דרך Quick. מאחוריו יושבים שרתי MCP, REST APIs (לפי OpenAPI) ו-Lambda."],
+   ["חיפוש סמנטי במקום עשרות כלים בקונטקסט. ", "בהדגמה, GitHub + Atlassian + Slack חשפו 42 כלים. עם חיפוש סמנטי הלקוח רואה רק שניים (search ו-execute_tool), ולבקשה \"list my github repos\" חזרו 10 כלים רלוונטיים ממוינים. לפי לירן התמיכה היא עד מאות כלים."],
+   ["Lambda interceptors: חסימה והסתרה בנקודה אחת. ", "Lambda על הבקשה חסמה קומיט של קובץ עם סיסמה עוד לפני שהגיע לשרת ה-MCP. Lambda על התשובה הסתירה שם, מייל וטלפון של לקוח. שתיהן נעזרות ב-Amazon Comprehend לזיהוי PII, וחלות על כל השרתים, הקיימים ואלה שיתווספו בעתיד."],
+   ["Cedar policies: אותו כלי, התנהגות שונה לפי זהות. ", "לפי ה-role ב-JWT: עובד מוגבל לזיכוי של 500$, מנהל ל-5,000$. בהדגמה זיכוי של 800$ נחסם לעובד ואושר למנהל."],
+   ["הכלל שהציגו: ", "Interceptor לכללים גורפים (חסום/אל תחסום, הסתר/אל תסתיר). Cedar כשההתנהגות תלויה במי שמבקש."],
+   ["הכרזות AWS: ", "מודלים חדשים ב-Bedrock (Claude 5.5, GPT-6, Grok 4.7, GLM 5.3, Kimi K3), AgentCore Runtime V2 עם cold start של כ-2 שניות, Bedrock Managed Agents מבוסס Codex (preview), סוכן Well-Architected (preview), IAM Identity Center בכמה Regions, ו-Live Data באפליקציות Quick."],
+   ["נימבוס: ", "צוותי תמיכה וקונסיירז' דוברי עברית בישראל, צוות TAM ייעודי (Government Support), ניוזלטר דו-חודשי, קהילת לקוחות עם אירוע ב-4 בנובמבר, ומייל שבועי של Roadmap Items of Interest."]
+  ]},
+
+  {"kind": "h1", "text": "2. מה חדש ב-AWS (הכרזות אוקטובר)"},
+  {"kind": "body", "text": "ברק אדוארד, ארכיטקט במגזר הציבורי, פתח אחרי הפסקה של כחודשיים, הציג את הצוות והסביר את הסדר: כ-15 דקות עדכונים, ואחריהם הרצאת העומק של לירן. מאיר גבאי, ארכיטקט ב-Local Enterprise, ענה לשאלות בצ'אט לאורך כל הוובינר. לכל הכרזה בשקף היה QR לדף ההכרזה."},
+  {"kind": "image", "file": "c_010.jpg", "caption": "האג'נדה: עדכונים ואירועים, ואחר כך הרצאת העומק One Gateway to All Your MCPs with AgentCore", "width": 5.2},
+
+  {"kind": "h2", "text": "2.1 מודלים חדשים ב-Amazon Bedrock"},
+  {"kind": "image", "file": "c_012.jpg", "caption": "מודלים חדשים ב-Bedrock: Claude Opus/Sonnet/Haiku 5.5, סדרת GPT-6 ו-GPT-6.1 Sol כולל UltraFast, Grok 4.7, GLM 5.3 ו-Kimi K3", "width": 6.0},
+  {"kind": "bullets", "items": [
+   ["Anthropic: ", "כל דגמי 5.5 זמינים, כולל הגדרת effort."],
+   ["OpenAI: ", "סדרת GPT-6 ו-GPT-6.1 Sol, כולל גרסאות UltraFast (אחת נכנסה בסוף ספטמבר, השנייה בתחילת אוקטובר). לפי מאיר, הן מתאימות לצ'אטבוטים, לאייג'נטים ולמקרים שדורשים תגובה בזמן אמת."],
+   ["Grok 4.7 ו-Kimi K3: ", "Kimi K3 זמין גם ב-Bedrock וגם ב-Kiro."],
+   ["GLM 5.3: ", "מסומן בשתי כוכביות (Enterprise Limited). אם אינו מופיע בחשבון, פונים לצוות הלקוח."]
+  ]},
+  {"kind": "quote", "text": "לא מחליפים סתם מודל, קודם כל בודקים מה היה קודם", "by": "מתוך הדיון על המודלים"},
+
+  {"kind": "h2", "text": "2.2 AgentCore Runtime גרסה 2"},
+  {"kind": "image", "file": "c_013.jpg", "caption": "AgentCore Runtime החדש: cold start של כ-2 שניות במקום עד 30, וניהול זיכרון אלסטי", "width": 6.0},
+  {"kind": "body", "text": "לפי מאיר, אייג'נט שענה ל-Hello אחרי עד 30 שניות יכול עכשיו לעלות בתוך כ-2 שניות, גם עם אימג' של 2GB, בתנאי שהוא נבנה נכון. גם העלות יורדת: עד עכשיו החיוב היה לפי שיא הזיכרון, ועכשיו הזיכרון אלסטי. ההמלצה: לבדוק מול הבנצ'מרקים שלכם לפני שמשדרגים, כי ייתכן שיידרש שינוי בקוד האייג'נט. לפי השקף, זמין ב-us-east-1, us-east-2, us-west-2, eu-west-1 ו-ap-northeast-1."},
+
+  {"kind": "h2", "text": "2.3 Amazon Bedrock Managed Agents, powered by OpenAI (preview)"},
+  {"kind": "image", "file": "c_014.jpg", "caption": "Bedrock Managed Agents: שיתוף פעולה של AWS ו-OpenAI, מבוסס Codex Harness, רץ בחשבון AWS עם IAM, sessions ו-MCP", "width": 6.0},
+  {"kind": "body", "text": "Harness ב-Bedrock מריץ אייג'נטים בצורה מנוהלת, דרך הקונסול או בלי, בלי לבחור framework כמו Strands או LangChain. ההכרזה החדשה מביאה ל-Bedrock את ה-Agents API של OpenAI, עם המנגנון של Codex מאחוריו: הפרומפטים, הכלים, ה-session compaction והשיחות הארוכות. מכיוון שזה preview, עדיין אין כל היכולות. מקצרים את השם ל-BMA. ברק הציע לבחון את זה עם צוות הלקוח."},
+
+  {"kind": "h2", "text": "2.4 AWS Well-Architected Agent (preview)"},
+  {"kind": "image", "file": "c_015.jpg", "caption": "סוכן Well-Architected: מחליף את השאלון של Well-Architected Tool ואת Trusted Advisor בהמלצות לפי עדיפות ובתיקוני IaC אוטומטיים", "width": 6.0},
+  {"kind": "body", "text": "במקום לענות על שאלון, הסוכן קורא את המטא-דאטה של החשבונות ואת הקוד של התשתית (CDK, Terraform) ומחזיר המלצות שכוללות שינויים בקוד עצמו. לפי ברק, כך אפשר לעשות Well-Architected Review בתדירות גבוהה, ואפילו לחבר אותו לאוטומציה. אחד המנחים סיפר שנתן לקודקס לקרוא את דף ההכרזה ולהריץ את הבדיקה על ה-CDK שלו."},
+
+  {"kind": "h2", "text": "2.5 IAM Identity Center ב-Multi-Region"},
+  {"kind": "image", "file": "c_016.jpg", "caption": "IAM Identity Center מרחיב תמיכה ב-Multi-Region: opt-in עם מפתח KMS מסוג Multi-Region", "width": 6.0},
+  {"kind": "body", "text": "שירותים שדורשים הזדהות דרך Identity Center ואינם קיימים ב-Region הישראלי, כמו Quick או Kiro, חייבו עד עכשיו להקים Identity Center שני, מחובר לאותו IdP (Entra/Azure AD, או סייבר-אאוט בממשלה), ולתחזק אותו. עכשיו אפשר לחבר, למשל, Quick באירלנד ל-Identity Center בישראל. לפי ברק, יש כבר לקוחות שעשו את זה. יש דרישות סף מפורטות בתיעוד, כמו מפתח KMS מסוג Multi-Region."},
+
+  {"kind": "h2", "text": "2.6 Amazon Quick: נתונים חיים באפליקציות"},
+  {"kind": "image", "file": "c_017.jpg", "caption": "Amazon Quick: אפליקציות שנבנות מתיאור חופשי מציגות עכשיו נתונים חיים מה-datasets", "width": 6.0},
+  {"kind": "body", "text": "ב-Quick אפשר לבקש בשפה חופשית \"תקים לי אפליקציה\" (למשל על לקוחות וחידושי חוזים), לשפר אותה בצ'אט ולבצע ממנה פעולות דרך הקונקטורים, כמו שליחת מייל. עד ההכרזה הנתונים באפליקציה היו סטטיים ונדרשה אוטומציה כדי לרענן אותם. עכשיו הם חיים, כמו בדשבורדים, גם כשמשתפים את האפליקציה בארגון."},
+  {"kind": "image", "file": "c_019.jpg", "caption": "דוגמה: Customer Renewal Tracker שנבנה מתיאור חופשי, עם חלון צ'אט לשיפור האפליקציה", "width": 6.0},
+  {"kind": "image", "file": "c_020.jpg", "caption": "אותה אפליקציה אחרי לחיצה על לקוח: הכנסה, רווח, מרווח, תאריך חידוש וכפתור לשליחת מייל חידוש", "width": 6.0},
+
+  {"kind": "pagebreak"},
+  {"kind": "h1", "text": "3. תמיכה ללקוחות נימבוס (נועם ליכטבלאו)"},
+  {"kind": "body", "text": "נועם ליכטבלאו, Principal Technical Account Manager, מוביל את צוות ה-TAM של לקוחות נימבוס (מכרז הענן הממשלתי)."},
+  {"kind": "image", "file": "c_024.jpg", "caption": "Nimbus Support: Get more from your Israeli team", "width": 5.2},
+  {"kind": "image", "file": "c_026.jpg", "caption": "שלושה צוותים מקומיים בישראל: Technical Account Managers, Concierge ו-Support", "width": 5.2},
+  {"kind": "bullets", "items": [
+   ["Support דובר עברית: ", "צוות חדש יחסית בישראל. קריאות של לקוחות נימבוס מקבלות עדיפות ומגיעות אליו בשעות העבודה בישראל. בשאר השעות הן עוברות לצוותים בחו\"ל (Follow the Sun)."],
+   ["Concierge: ", "חשבונות ועלויות: חשבוניות, רכישת Savings Plans ו-RIs, הבנת החשבונית והקמת Organizations."],
+   ["TAMs: ", "תוכנית Government Support, בדומה ל-Enterprise Support, עם קבוצת TAMs משותפת. הם מסייעים באסקלציות מול התמיכה, בבקשות capacity ובהתייעצויות."]
+  ]},
+  {"kind": "image", "file": "c_027.jpg", "caption": "איך מגיעים ל-TAMs: כתובת מייל ייעודית לכל לקוח נימבוס (מקבלים אותה ממנהל הלקוח); תקלות דחופות פותחים כ-Support case", "width": 5.2},
+  {"kind": "callout", "label": "שימו לב", "text": "המייל הייעודי לא מחליף Support case. לפי נועם, הדרך המהירה היא לפתוח קריאה בצ'אט או בטלפון, בין אם זו תקלה קריטית ובין אם שאלה כללית."},
+  {"kind": "image", "file": "c_028.jpg", "caption": "Nimbus Support Newsletter: תקציר דו-חודשי של אירועים, הכרזות ותוכן טכני נבחר", "width": 5.2},
+  {"kind": "body", "text": "הניוזלטר יוצא כבר כמעט שנה, פעם בחודשיים, והאחרון נשלח לפני שבוע. הוא כולל אירועים שצוות התמיכה בישראל מקיים ללקוחות נימבוס בלבד בקומה 28 (בחינם ובהרשמה), הכרזות בתחומי cloud operations, ובלוגים. נרשמים דרך צוות הלקוח או ב-QR שבשקף."},
+  {"kind": "image", "file": "c_032.jpg", "caption": "Nimbus Support Customers Community: \"Your cloud journey shouldn't be a solo mission\"", "width": 5.2},
+  {"kind": "body", "text": "הקהילה נפגשת פעם ברבעון בקומה 28, סביב Best Practices של Cloud Operations (governance, אופטימיזציית עלויות, יעילות, אמינות) ושירותים חדשים. המטרה היא גם שלקוחות יציגו את המסע שלהם וייצרו קשרים זה עם זה."},
+  {"kind": "image", "file": "c_033.jpg", "caption": "המפגש הבא של הקהילה (invite only, ללקוחות נימבוס): יום רביעי, 4 בנובמבר 2026, בבוקר", "width": 4.0},
+  {"kind": "body", "text": "במפגש יוצגו שני Frontier Agents חדשים: Well-Architected ו-FinOps. בנוסף ידברו על AI Ops ו-Ops for AI ועל דרכים לשריין capacity לאירועים קריטיים."},
+  {"kind": "image", "file": "c_034.jpg", "caption": "AWS Roadmap Items of Interest: מייל שבועי עם כל ההכרזות, הבלוגים וסרטוני היוטיוב של השבוע", "width": 5.2},
+  {"kind": "body", "text": "לקוחות Enterprise מקבלים אותו ממילא. לקוחות אחרים יכולים להצטרף דרך QR בשקף. לפי נועם, AWS מכריזה על 30 עד 50 דברים בשבוע."},
+
+  {"kind": "pagebreak"},
+  {"kind": "h1", "text": "4. צלילת עומק: One Gateway to All Your MCPs with AgentCore"},
+  {"kind": "image", "file": "c_040.jpg", "caption": "Amazon Bedrock AgentCore Gateway: Single MCP Organizational Endpoint. לירן סהייק, Solutions Architect", "width": 5.2},
+  {"kind": "body", "text": "לירן סהייק, ארכיטקט ב-Global Enterprise, הוביל את החלק הזה. ברק ומאיר הצטרפו לדיון והעבירו שאלות מהצ'אט. לירן פתח בציר זמן קצר:"},
+  {"kind": "image", "file": "c_041.jpg", "caption": "From words to action: ChatGPT (נובמבר 2022), Function calling (יוני 2023), MCP (נובמבר 2024), AgentCore Gateway (preview ביולי 2025, GA באוקטובר 2025)", "width": 6.0},
+
+  {"kind": "h2", "text": "4.1 למה צריך Gateway"},
+  {"kind": "quote", "text": "מצאנו איזשהו גיטהאב MCP, מצאנו איזה אטלסיאן MCP, מי מריץ אותו, מי פיתח אותו, מה קורה עם הקוד שלנו, לא יודע, אבל השתמשנו", "by": "לירן סהייק"},
+  {"kind": "image", "file": "c_042.jpg", "caption": "ארבע הבעיות: חיבור לשרתי MCP ציבוריים ממקור לא ידוע, פרומפטים ו-PII שמגיעים לצד שלישי, עשרות MCPs שפוגעים בביצועים ומייקרים, ו-AI שהופך ל-shadow infrastructure", "width": 6.0},
+  {"kind": "image", "file": "c_043.jpg", "caption": "Bad practice: IDE עם credential סטטי שניגש לשרתי MCP לא מוכרים, מרוחקים ומקומיים, בלי בקרה ובלי governance", "width": 6.0},
+  {"kind": "body", "text": "התרחיש שלירן תיאר: מפתח ב-IDE (VS Code, Cursor, Claude Code, Kiro, Codex) מחזיק כנראה credential סטטי, למשל טוקן של GitHub, ומתחבר לשרת MCP. במקרה הטוב השרת רץ מקומית, ובמקרה הרע הוא נמצא במקום לא ידוע. מידע רגיש ו-PII יכולים לזלוג לצד שלישי, ואין סטנדרט ואין governance בארגון."},
+
+  {"kind": "h2", "text": "4.2 מה זה AgentCore Gateway"},
+  {"kind": "image", "file": "c_044.jpg", "caption": "הארכיטקטורה: לקוחות MCP (Claude, Codex, IDE, Agent) מדברים MCP עם Gateway אחד. מאחוריו שרתי MCP, REST APIs לפי OpenAPI ו-Lambda", "width": 6.0},
+  {"kind": "bullets", "items": [
+   ["Endpoint אחד: ", "אין יותר רשימת שרתי MCP שכל אחד מגדיר לעצמו. אותו endpoint משמש מפתחים, אייג'נטים ומחלקות שונות. לשאלה מהמנחים, גם משתמשים עסקיים: Quick הוא לקוח MCP רגיל."],
+   ["יכולות: ", "גילוי כלים סמנטי, יירוט של כל בקשה וכל תשובה, אכיפת Cedar policies, ואימות inbound ו-outbound (יחד עם AgentCore Identity, במקום credentials סטטיים)."],
+   ["שרתים שאינם שלכם: ", "ה-Gateway עובד גם מול שרתי MCP ב-URL מרוחק, לא רק מול מה שרץ ב-AgentCore Runtime."]
+  ]},
+  {"kind": "callout", "label": "שאלה של לקוח (הועברה על ידי מאיר)", "text": "איך אוכפים שהמפתחים יעבדו רק מול ה-MCP האחד, כשבכל Claude Code יש קובץ MCP JSON מקומי? לפי לירן, IT דוחף את ההגדרה המרכזית למחשבים של המפתחים, ושינויים עוברים דרך הארגון. לדבריו, אם אתם מקימים Gateway, סביר שה-IDE והכלים שלכם כבר תומכים בניהול מרכזי כזה."},
+
+  {"kind": "h2", "text": "4.3 חיפוש סמנטי"},
+  {"kind": "image", "file": "c_045.jpg", "caption": "האזהרה של Kiro: \"You have 71 MCP tools enabled. We recommend disabling servers or tools to keep this below 50\"", "width": 6.0},
+  {"kind": "body", "text": "כל שרת MCP חושף כלים, שהם בעצם APIs. כל קריאת tools/list שולחת למודל את המטא-דאטה של כל הכלים. עם הרבה שרתים הביצועים יורדים, מתחילות הזיות והעלות עולה, ובסוף מפעילים ומכבים שרתים ידנית (\"עכשיו אני על GitHub, נכבה את Atlassian\"). אצל אייג'נטים זה עוד יותר קשה."},
+  {"kind": "image", "file": "c_046.jpg", "caption": "בלי חיפוש סמנטי: המטא-דאטה של כל הכלים (GitHub, Atlassian, GitLab) נכנסת לקונטקסט של המודל", "width": 6.0},
+  {"kind": "image", "file": "c_047.jpg", "caption": "הפתרון: גילוי כלים בחיפוש סמנטי מובנה, חשיפת search ו-execute_tool בלבד למודל, ופחות מטא-דאטה", "width": 6.0},
+  {"kind": "body", "text": "החיפוש הסמנטי הוא checkbox ביצירת ה-Gateway. הוא מוסיף כלי search מובנה, והצוות מממש execute_tool גנרי. הלקוח רואה שני כלים בלבד, אבל כל השרתים והכלים שמאחור נשארים זמינים, וכל שרת חדש מתווסף אוטומטית לכל הלקוחות. ההדגמה:"},
+  {"kind": "image", "file": "c_049.jpg", "caption": "הדגמה, בלי Gateway: tools/list על GitHub + Atlassian + Slack מחזיר 42 כלים (עמוד 1 מתוך 3)", "width": 6.0},
+  {"kind": "image", "file": "c_050.jpg", "caption": "המשך הרשימה: כלי Atlassian ו-Slack, עד כלי 42", "width": 6.0},
+  {"kind": "image", "file": "c_053.jpg", "caption": "עם Gateway וחיפוש סמנטי: אותה פקודה מחזירה שני כלים בלבד, x_amz_bedrock_agentcore_search ו-execute_tool", "width": 6.0},
+  {"kind": "image", "file": "c_056.jpg", "caption": "\"list my github repos\": החיפוש הסמנטי מחזיר 10 כלי GitHub רלוונטיים, ממוינים לפי רלוונטיות", "width": 6.0},
+  {"kind": "body", "text": "אחד המנחים נתן דוגמה מעולם האנליטיקס: לפרומפט \"מצא את כל הקוד שמדבר עם ה-Redshift cluster בחשבון X\", ה-Gateway יבין לבד שצריך את ה-MCP של Redshift ואת Git, בלי להדליק ולכבות שרתים."},
+  {"kind": "callout", "label": "שאלה מהצ'אט", "text": "האם זה מאט את הצ'אט ומוריד אמינות, כי צריך לחפש ואז להפעיל? לפי לירן, החיפוש הסמנטי מהיר מאוד, והמודל מקבל הרבה פחות מידע. מודל שמקבל מאות כלים צריך זמן להבין מה רלוונטי, כך שייתכן שהדרך עם החיפוש אפילו מהירה יותר. לגבי אמינות, החיפוש מתמקד בבקשה הנוכחית ומנותק משאר השיחה, ולכן אמור להיות אמין יותר מלתת למודל לבחור לבד מתוך הכל. וגם חוסכים בטוקנים."},
+
+  {"kind": "h2", "text": "4.4 Lambda interceptors"},
+  {"kind": "image", "file": "c_058.jpg", "caption": "שתי פונקציות Lambda בתוך ה-Gateway: REQUEST (validate, transform, block) ו-RESPONSE (filter, transform, mask), עם Amazon Comprehend לזיהוי PII", "width": 6.0},
+  {"kind": "body", "text": "Request interceptor יושב ברמת ה-Gateway, לא ברמת שרת או כלי בודד, ובודק כל payload לפני שהוא מגיע לשרת ה-MCP, ובטח לפני שהוא מגיע לצד שלישי. הלוגיקה היא Lambda שאתם כותבים: חסימה, הסתרה או כל דבר אחר, לפי צורכי הארגון. אחד המנחים הוסיף שבארגונים פיננסיים אפשר לזהות כך גם מספרי כרטיסי אשראי, למשל בטיקט ב-Jira. מגדירים פעם אחת, וזה חל על כל השרתים."},
+  {"kind": "image", "file": "c_059.jpg", "caption": "הדגמה: Request interceptor חוסם קומיט של סיסמה", "width": 5.2},
+  {"kind": "image", "file": "c_060.jpg", "caption": "האייג'נט מתבקש \"Commit my file\". הקובץ secrets.txt מכיל \"The password is FakeDemoPassword42!\"", "width": 6.0},
+  {"kind": "image", "file": "c_061.jpg", "caption": "Comprehend מזהה PASSWORD ו-Lambda חוסמת: Target invoked: false, File committed: false", "width": 6.0},
+  {"kind": "body", "text": "הבקשה לא עזבה את ה-Gateway. היא לא הגיעה לשרת ה-MCP ולא ל-GitHub. לירן הדגיש שזה חשוב במיוחד כששרת ה-MCP אינו שלכם ויושב ב-URL מרוחק."},
+  {"kind": "image", "file": "c_063.jpg", "caption": "הדגמה: Response interceptor מזהה NAME, EMAIL ו-PHONE בתשובה ומחזיר ללקוח [REDACTED_NAME], [REDACTED_EMAIL] ו-[REDACTED_PHONE]", "width": 6.0},
+  {"kind": "callout", "label": "לא AI Firewall", "text": "אחד המנחים: זה לא AI Firewall, אבל זה נותן הגנה על סוגי מידע ובקשות שלא אמורים לעבור. לירן: זו לא שכבה שמבטיחה שמידע רגיש לא יצא מהמחשב, כי אותו מידע אפשר לשלוח גם בקריאת API רגילה. זו שכבת הגנה נוספת, שבמובן מסוים הופכת את העבודה לבטוחה יותר מבעבר."},
+  {"kind": "body", "text": "מאיר העלה שאלה של לקוחות: לפני שבקשה יוצאת ל-MCP, לבדוק את ההרשאות של המפתח במערכות חיצוניות (למשל לאיזו קבוצה הוא שייך) ורק אז להחליט. לדבריו, Lambda interceptor יכול לעשות את זה, ו-Cedar מכסה חלק מהמקרים."},
+
+  {"kind": "h2", "text": "4.5 Cedar policies"},
+  {"kind": "image", "file": "c_064.jpg", "caption": "Cedar policies: ה-Gateway מקבל JWT חתום עם role, בודק מול AgentCore Policy (עובד עד 500$, מנהל עד 5,000$) ומחליט ALLOW או DENY", "width": 6.0},
+  {"kind": "body", "text": "ה-interceptors בינאריים: חוסמים או לא, מסתירים או לא. Cedar נועד למקרה שבו אותו כלי צריך להתנהג אחרת לפי מי שמבקש, אדם או אייג'נט, עובד או מנהל, כשלכל הארגון יש endpoint אחד. Cedar policies הן חלק מ-AgentCore Policies. ההחלטה מתקבלת לפי ה-JWT (sub, audience ושאר ה-claims) ולפי ה-payload, למשל הסכום. לירן הציע דוגמה נוספת: ב-GitHub מנהלים יקבלו write ועובדים רק read."},
+  {"kind": "image", "file": "c_066.jpg", "caption": "עובד מבקש זיכוי של 800$ (80000 סנט): role=employee, ‏Cedar DENY, Limit: USD 500, ‏Target invoked: false", "width": 6.0},
+  {"kind": "image", "file": "c_068.jpg", "caption": "מנהל, אותו סכום: role=manager, ‏Cedar ALLOW, Limit: USD 5,000, ‏Refund processed", "width": 6.0},
+  {"kind": "table", "headers": ["", "Lambda interceptor", "Cedar policy"], "widths": [1.4, 2.6, 2.6], "rows": [
+   ["מתאים ל", "כללים גורפים: חסום/אל תחסום, הסתר/אל תסתיר (סיסמאות, PII)", "התנהגות שונה לפי זהות ותפקיד, עם אותו כלי"],
+   ["מה בודק", "כל ה-payload של הבקשה והתשובה, ויכול לפנות למערכות חיצוניות", "ה-JWT וה-payload (למשל סכום) מול מדיניות"],
+   ["מחיר", "קוד ותחזוקה שלכם", "הגדרה הצהרתית, פחות תחזוקה"]
+  ]},
+  {"kind": "body", "text": "אחד המנחים המליץ להתחיל מ-Cedar, כי interceptor הוא ברמה גבוהה יותר ודורש יותר תחזוקה, ולעבור ל-Lambda רק כש-Cedar לא מכסה את הצורך. לירן הסכים, והוסיף שכלל גורף כמו חסימת סיסמאות שייך ל-interceptor. כאן ההקלטה נקטעת."},
+
+  {"kind": "h1", "text": "5. מה לקחת מזה"},
+  {"kind": "bullets", "items": [
+   ["מפת הכלים: ", "למפות אילו שרתי MCP כבר בשימוש בארגון ומי מריץ אותם. זו בדיוק בעיית ה-shadow infrastructure מהשקף."],
+   ["נקודת ריכוז: ", "Gateway אחד הוא המקום לכל הבקרות: הרשאות, חסימה, הסתרה ולוגים. כל שרת חדש מקבל אותן אוטומטית."],
+   ["חיפוש סמנטי: ", "שווה להפעיל ברגע שעוברים עשרות כלים. 42 כלים הם כבר בעיה, ולפי לירן התמיכה היא עד מאות."],
+   ["חלוקת עבודה: ", "Cedar להרשאות לפי תפקיד, Lambda לכללים גורפים ולבדיקות תוכן (Comprehend)."],
+   ["אכיפה בצד הלקוח: ", "ה-Gateway לא מונע ממפתח להוסיף MCP משלו ב-IDE. צריך גם ניהול מרכזי של הגדרות ה-MCP בכלים עצמם."]
+  ]},
+
+  {"kind": "h1", "text": "6. שאלות פתוחות"},
+  {"kind": "table", "headers": ["שאלה", "למה זה חשוב"], "widths": [3.2, 3.4], "rows": [
+   ["מה ה-latency והעלות של interceptor עם Comprehend על כל בקשה?", "זה רץ על כל קריאה לכל כלי. לא נאמר בוובינר."],
+   ["איך execute_tool הגנרי מטפל בכלי שהחיפוש לא החזיר?", "בהדגמה החיפוש החזיר 10 כלים. לא הוצג מה קורה כשהכלי הנכון לא ביניהם."],
+   ["החיפוש הסמנטי מסומן כ-beta?", "כך נאמר בעל-פה. כדאי לבדוק בתיעוד לפני שימוש בייצור."],
+   ["מה נאמר בסוף על Cedar מול Lambda ובשאלות ותשובות?", "ההקלטה נעצרה ב-10:55."]
+  ]},
+
+  {"kind": "h1", "text": "7. מילון מונחים"},
+  {"kind": "table", "headers": ["מונח", "פירוש"], "widths": [1.8, 4.8], "rows": [
+   ["MCP", "Model Context Protocol: הסטנדרט לחיבור מודלים ואייג'נטים לכלים ולמקורות מידע"],
+   ["AgentCore Gateway", "שירות מנוהל ב-Bedrock AgentCore שנותן endpoint MCP אחד מול שרתי MCP, REST APIs ו-Lambda"],
+   ["tools/list", "הקריאה שבה לקוח MCP מבקש את רשימת הכלים של השרת"],
+   ["execute_tool", "כלי גנרי שהלקוח מממש כדי להפעיל כלי שהחיפוש מצא"],
+   ["Interceptor", "פונקציית Lambda שה-Gateway מריץ על כל בקשה או תשובה"],
+   ["Cedar", "שפת מדיניות של AWS להחלטות ALLOW/DENY"],
+   ["JWT", "טוקן זהות חתום שה-Gateway קורא ממנו role ו-claims"],
+   ["Amazon Comprehend", "שירות NLP של AWS, כאן לזיהוי PII וסיסמאות"],
+   ["TAM", "Technical Account Manager"],
+   ["נימבוס", "מכרז הענן הממשלתי בישראל"]
+  ]}
+ ]
+}

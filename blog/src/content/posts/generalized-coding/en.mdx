@@ -1,0 +1,123 @@
+---
+title: "Generalized Coding: the GLM-5.4 launch and the loop with no ceiling"
+description: "Z.ai coined Generalized Coding with GLM-5.4 and admitted it gets stuck in marathon thinking. What happened, and what ceiling your agent needs."
+lang: en
+key: generalized-coding
+term: "generalized coding"
+kind: warstory
+pubDate: 2026-12-01
+tags: ["generalized-coding", "glm", "loop-transformer", "coding-agents", "reasoning-budget"]
+hook: "number"
+cover: illus
+tldr: ["Put timeout and max_output_tokens in the harness. Don't ask the model to stop.", "Run the same task at low, high and max, and pick the lowest that passes.", "Pin the model ID and keep base_url in an environment variable."]
+hero: /posts/generalized-coding/hero-en.jpg
+diagram: /posts/generalized-coding/diagram.svg
+sources:
+  - { title: "GLM-5.4: Toward generalized coding with our first loop transformer", url: "https://z.ai/blog/glm-5.4", date: "2026-11-23" }
+  - { title: "GLM-5.4: Toward Generalized Coding with Our First Loop Transformer", url: "https://simonwillison.net/2026/Nov/23/glm-54", date: "2026-11-25" }
+  - { title: "AI Coding Agents Explained: Benefits, Risks, and Best Practices | GAP", url: "https://www.growthaccelerationpartners.com?p=28973", date: "" }
+opinion: "We judge a term by what it changes day to day, and Generalized Coding doesn't change anything yet: it showed up in a product launch post before it showed up in a paper. The Loop Transformer, on the other hand, is a real change, and two AI companies shipped it in the same week. But the lesson from this launch isn't in the architecture, it's in the limitations line: a model that decides on its own how long to think needs a system that decides when to stop. We prefer determinism wherever we can get it, and a time and token cap is the cheapest determinism there is. And a model that thinks better still doesn't replace a loop that checks what comes out of it."
+madeWith: { model: "claude-opus-5-5", sourceCount: 3, reviewedBy: "Koby Almog" }
+---
+
+750 billion parameters. That's GLM-5.4, which Z.ai launched on November 23, 2026. Their claim is that it reaches the level of models with 2 to 3 trillion parameters. They didn't add parameters. They run some of the layers several times on every token. In the same post they also coined the term Generalized Coding, and within a week it was in every feed.
+
+But the line worth reading in this launch isn't the headline. It's in the third paragraph, under limitations. If you run a coding agent in production, that's the one you need to read.
+
+## Nov 23: Z.ai calls it Generalized Coding
+
+Roughly, according to Z.ai, Generalized Coding is when code becomes the foundation for solving many more kinds of tasks, not just writing software. They list large-scale software engineering, cyber, 3D modeling and physical control. Their argument is that all of these are very long reasoning chains, and more parameters or more memorized data won't solve them.
+
+The architecture is a Loop Transformer. In a regular transformer, each layer runs once per forward pass. Here, a group of layers with the same parameters runs for several iterations and refines the hidden states from the previous pass. More depth, same parameter count.
+
+The idea isn't new, and they say so themselves: the Universal Transformer proposed it back in 2018. The difference is that they didn't train from scratch. Looped models trained from scratch still lag behind regular models at the same compute budget. So they took a trained base model and continued training it into a looped structure.
+
+And they're not alone. Three days earlier, on November 20, Thinking Machines Lab released Inkling 2 Mini, which runs its middle layers three times per token. Two AI companies, same week, same direction.
+
+<figure><img src="/posts/generalized-coding/src1.jpg" alt="Z.ai didn't train a loop from scratch: they took a trained base model and added shared depth, which is how 750B claims the level of 2T–3T (credit: Z.ai)" loading="lazy" /><figcaption>Z.ai didn't train a loop from scratch: they took a trained base model and added shared depth, which is how 750B claims the level of 2T–3T (credit: Z.ai)</figcaption></figure>
+
+## The line in the third paragraph
+
+> Most notably, it tends to get caught in overly long "marathon thinking" loops, though this prolonged reflection and self-correction does consistently improve accuracy beyond its parameter count.
+>
+> — Z.ai, GLM-5.4 launch blog
+
+Read that again. An AI company writes in its own launch post that the model gets stuck in overly long thinking loops, and in the same sentence sells it as a feature because it improves accuracy. We think both halves are true. That's exactly the problem.
+
+If you run an agent, "too long but more accurate" means latency you can't predict, token usage you can't predict, and an agent stuck on one step while CI waits. The accuracy is theirs. The bill is yours.
+
+<figure><img src="/posts/generalized-coding/diagram.svg" alt="How the mechanism works" loading="lazy" /><figcaption>How the mechanism works</figcaption></figure>
+
+## From the outside: Simon Willison tries to reach the model
+
+The same day, Simon Willison tried the model. First, GLM-5.4 isn't available on the regular API, so he had to sign up for the Coding Plan, Z.ai's developer subscription. Then it turned out both tracks sit on the same OpenAI-compatible Responses API, at `https://api.z.ai/api/v1`, and the Coding Plan key just worked there.
+
+Beyond that, there are no open weights. Z.ai wrote that they plan to release them "after completing necessary safety hardening". So right now there's a subscription, one endpoint, and no way to run the model yourself.
+
+Willison's informal test, the SVG pelican, ran at low, high and max. He also ran GLM-5.3 at the same levels, and in his view the quality is similar to 5.4. New architecture, same pelican.
+
+<figure><img src="/posts/generalized-coding/v2-strip-en.jpg" alt="Two AI companies shipped a looped model the same week, and in Willison's test it still looks like the previous generation (Z.ai, Simon Willison)" loading="lazy" /><figcaption>Two AI companies shipped a looped model the same week, and in Willison's test it still looks like the previous generation (Z.ai, Simon Willison)</figcaption></figure>
+
+## The first fix: another plugin
+
+What Willison did next is exactly what happens from the outside at every launch. He built a new plugin, llm-glm, for his llm tool, and then found that Tommy Hughes's llm-zai already existed. He released his anyway, because llm-zai doesn't support the new model yet, and wrote that he'll probably retire it once the other plugin is updated.
+
+That's not his mistake, it's a symptom. Same endpoint, same API, and you still need new code, because the model ID and access by subscription type changed. If that's what it looks like for one of the most experienced people in the field, think about what happens in your harness when someone decides on a Thursday evening to "switch to the new model".
+
+And the first fix that comes to mind: set effort to max, because it's the smart model. On a model whose own vendor says it gets stuck in marathon thinking, max is exactly where the problem blows up.
+
+> **My take:** A term that first shows up in a product launch post, before there's a single paper about it, is branding first. The Loop Transformer is a real change, and I expect to see more of it. But right now Generalized Coding describes an intention, not something you can do on Monday morning.
+
+## The real cause: two loops, a ceiling on only one
+
+In practice there are two loops here, and they're easy to confuse. The first is inside the model: the shared block runs a fixed number of passes per token. In Inkling 2 Mini it's 3x. Fixed depth, predictable cost.
+
+The second is the marathon thinking. The model decides to keep thinking, correct itself, and think again. That has no built-in ceiling. Z.ai themselves describe it as a tendency of the model, not a parameter you can tune.
+
+Meanwhile, according to Anthropic's 2026 Agentic Coding Trends Report, developers use AI in about 60% of their work, but fully delegate only 0% to 20% of tasks. The bottleneck moved from typing to review and validation. A model that thinks longer doesn't fix that. It just moves the cost somewhere else.
+
+In short, Generalized Coding means agents with longer chains. And long chains with no ceiling are exactly what this model admits it does.
+
+<figure><img src="/posts/generalized-coding/v3-svg-en.jpg" alt="Z.ai fixed the loop inside the model in advance. Only you can stop the marathon thinking, in the harness (Z.ai, Thinking Machines via Simon Willison)" loading="lazy" /><figcaption>Z.ai fixed the loop inside the model in advance. Only you can stop the marathon thinking, in the harness (Z.ai, Thinking Machines via Simon Willison)</figcaption></figure>
+
+## What to check this week
+
+The ceiling belongs in the harness, not the prompt. "Think briefly" is a request. A timeout is a rule.
+
+- **A time cap and a token cap on every call.** `timeout` in the client and `max_output_tokens` in the request. If the response comes back with a `status` of `incomplete`, that's a failure, not an answer.
+- **The lowest effort that passes the eval.** Run the same task at low, high and max, and pick the lowest one that passes your tests.
+- **A pinned model ID.** Not a latest alias. Switching models is a deploy, with an eval before it.
+- **base_url and model in environment variables.** Z.ai's endpoint is OpenAI-compatible, so switching providers should be a config change, not a new plugin.
+
+This script runs one task at three levels and prints time, tokens and status. 90 seconds and 8,000 tokens are my starting point, not a Z.ai number. Check the exact model ID in their docs.
+
+```python title="effort_budget.py"
+import os, sys, time
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=os.environ.get("LLM_BASE_URL", "https://api.z.ai/api/v1"),
+    api_key=os.environ["LLM_API_KEY"],
+)
+MODEL = os.environ.get("LLM_MODEL", "glm-5.4")
+MAX_SECONDS = 90
+MAX_OUT_TOKENS = 8000
+TASK = open(sys.argv[1]).read()
+
+for effort in ["low", "high", "max"]:
+    t0 = time.time()
+    try:
+        r = client.with_options(timeout=MAX_SECONDS).responses.create(
+            model=MODEL,
+            input=TASK,
+            reasoning={"effort": effort},
+            max_output_tokens=MAX_OUT_TOKENS,
+        )
+    except Exception as e:
+        print(f"{effort:>4}  FAIL  {type(e).__name__}")
+        continue
+    secs = time.time() - t0
+    print(f"{effort:>4}  {secs:6.1f}s  {r.usage.output_tokens:6d} tokens  {r.status}")
+```
+
+Run `python effort_budget.py task.md`, where task.md is a real task from your backlog, not hello world. If max comes back `incomplete` or FAIL, you've found the marathon thinking. In your numbers, not in their launch post.

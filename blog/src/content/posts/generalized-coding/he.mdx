@@ -1,0 +1,123 @@
+---
+title: "Generalized Coding: ההשקה של GLM-5.4 והלולאה שאין לה תקרה"
+description: "Z.ai טבעה את Generalized Coding בהשקת GLM-5.4 והודתה שהמודל נתקע ב-marathon thinking. מה קרה, ואיזו תקרה לשים ב-agent שלכם."
+lang: he
+key: generalized-coding
+term: "generalized coding"
+kind: warstory
+pubDate: 2026-12-01
+tags: ["generalized-coding", "glm", "loop-transformer", "coding-agents", "reasoning-budget"]
+hook: "number"
+cover: illus
+tldr: ["שימו timeout ו-max_output_tokens ב-harness, לא בבקשה מהמודל.", "הריצו אותה משימה ב-low, high ו-max ובחרו את הנמוך שעובר.", "הצמידו model ID והחזיקו base_url במשתנה סביבה."]
+hero: /posts/generalized-coding/hero.jpg
+diagram: /posts/generalized-coding/diagram.svg
+sources:
+  - { title: "GLM-5.4: Toward generalized coding with our first loop transformer", url: "https://z.ai/blog/glm-5.4", date: "2026-11-23" }
+  - { title: "GLM-5.4: Toward Generalized Coding with Our First Loop Transformer", url: "https://simonwillison.net/2026/Nov/23/glm-54", date: "2026-11-25" }
+  - { title: "AI Coding Agents Explained: Benefits, Risks, and Best Practices | GAP", url: "https://www.growthaccelerationpartners.com?p=28973", date: "" }
+opinion: "אנחנו שופטים מונח לפי מה שהוא משנה ביום-יום, ו-Generalized Coding עדיין לא משנה כלום: הוא הופיע בפוסט השקה של מוצר לפני שהופיע במאמר. Loop Transformer, לעומת זאת, הוא שינוי אמיתי, ושתי חברות AI הוציאו אותו באותו שבוע. אבל הלקח מההשקה הזו הוא לא בארכיטקטורה, הוא בשורת ה-limitations: מודל שמחליט לבד כמה לחשוב צריך מערכת שמחליטה מתי לעצור. אנחנו מעדיפים דטרמיניזם איפה שאפשר, ותקרת זמן וטוקנים היא הדטרמיניזם הכי זול שיש. ומודל שחושב יותר טוב עדיין לא מחליף לולאה שבודקת את מה שיצא ממנו."
+madeWith: { model: "claude-opus-5-5", sourceCount: 3, reviewedBy: "Koby Almog" }
+---
+
+750 מיליארד פרמטרים. זה GLM-5.4, ש-Z.ai השיקה ב-23 בנובמבר 2026. הטענה שלהם היא שהוא מגיע לרמה של מודלים עם 2 עד 3 טריליון פרמטרים. הם לא הוסיפו פרמטרים. הם מריצים חלק מהשכבות כמה פעמים על כל token. באותו פוסט הם גם טבעו את המונח Generalized Coding, ותוך שבוע הוא כבר מסתובב בכל פיד.
+
+אבל השורה ששווה לקרוא בהשקה הזו היא לא הכותרת. היא בפסקה השלישית, תחת ה-limitations. ומי שמריץ coding agent ב-production צריך לקרוא דווקא אותה.
+
+## 23 בנובמבר: Z.ai קוראת לזה Generalized Coding
+
+בגדול, לפי Z.ai, Generalized Coding זה המצב שבו קוד הופך לבסיס לפתרון של הרבה יותר סוגי משימות, לא רק לכתיבת תוכנה. הם מונים software engineering בהיקף גדול, cyber, מידול 3D ושליטה פיזית. לטענתם כל אלה הן שרשראות הסקה ארוכות מאוד, ועוד פרמטרים ועוד שינון של דאטה לא יפתרו אותן.
+
+הארכיטקטורה היא Loop Transformer. בטרנספורמר רגיל כל שכבה רצה פעם אחת ב-forward pass. פה קבוצת שכבות עם אותם פרמטרים רצה כמה איטרציות ומחדדת את ה-hidden states מהסבב הקודם. יותר עומק, אותו מספר פרמטרים.
+
+הרעיון לא חדש, והם אומרים את זה בעצמם: Universal Transformer הציע את זה כבר ב-2018. ההבדל הוא שהם לא אימנו מאפס. מודלים בלולאה שמאומנים מאפס עדיין מפגרים אחרי מודלים רגילים באותו תקציב מחשוב. אז הם לקחו מודל בסיס מאומן והמשיכו לאמן אותו למבנה של לולאה.
+
+ורגע, הם לא לבד. שלושה ימים קודם, ב-20 בנובמבר, Thinking Machines Lab הוציאו את Inkling 2 Mini, שמריץ את השכבות האמצעיות שלוש פעמים לכל token. שתי חברות AI, אותו שבוע, אותו כיוון.
+
+<figure><img src="/posts/generalized-coding/src1.jpg" alt="Z.ai לא אימנו לולאה מאפס: הם לקחו מודל בסיס מאומן והוסיפו לו עומק משותף, וככה 750B מתיימר לרמה של 2T–3T (credit: Z.ai)" loading="lazy" /><figcaption>Z.ai לא אימנו לולאה מאפס: הם לקחו מודל בסיס מאומן והוסיפו לו עומק משותף, וככה 750B מתיימר לרמה של 2T–3T (credit: Z.ai)</figcaption></figure>
+
+## השורה בפסקה השלישית
+
+> Most notably, it tends to get caught in overly long "marathon thinking" loops, though this prolonged reflection and self-correction does consistently improve accuracy beyond its parameter count.
+>
+> — Z.ai, בלוג ההשקה של GLM-5.4
+
+תקראו את זה שוב. חברת AI כותבת בפוסט ההשקה שלה שהמודל נתקע בלולאות חשיבה ארוכות מדי, ובאותו משפט מוכרת את זה כיתרון כי זה משפר דיוק. נראה לי ששני החלקים נכונים. וזו בדיוק הבעיה.
+
+למי שמריץ agent, "ארוך מדי אבל מדויק יותר" אומר latency שאי אפשר לצפות מראש, כמות טוקנים שאי אפשר לצפות מראש, ו-agent שתקוע בצעד אחד בזמן שה-CI מחכה. הדיוק הוא שלהם. החשבון הוא שלכם.
+
+<figure><img src="/posts/generalized-coding/diagram.svg" alt="איך המנגנון עובד" loading="lazy" /><figcaption>איך המנגנון עובד</figcaption></figure>
+
+## מבחוץ: Simon Willison מנסה להגיע למודל
+
+באותו יום Simon Willison ניסה את המודל. קודם כל, GLM-5.4 לא זמין ב-API הרגיל, אז הוא נאלץ להירשם ל-Coding Plan, המנוי של Z.ai למפתחים. ואז התברר ששני המסלולים יושבים על אותו Responses API תואם OpenAI, ב-`https://api.z.ai/api/v1`, והמפתח של ה-Coding Plan פשוט עבד שם.
+
+חוץ מזה, אין מודל פתוח. Z.ai כתבו שהם מתכננים לשחרר אותו "after completing necessary safety hardening". כלומר כרגע יש מנוי, endpoint אחד, ואין דרך להריץ את המודל אצלכם.
+
+והמבחן הלא-רשמי של Willison, הפליקן ב-SVG, רץ ב-low, high ו-max. הוא הריץ גם את GLM-5.3 באותן רמות, ולדעתו באיכות הם דומים ל-5.4. ארכיטקטורה חדשה, אותו פליקן.
+
+<figure><img src="/posts/generalized-coding/v2-strip-he.jpg" alt="שתי חברות AI הוציאו מודל לולאה באותו שבוע, ובבדיקה של Willison זה עדיין נראה כמו הדור הקודם (Z.ai, Simon Willison)" loading="lazy" /><figcaption>שתי חברות AI הוציאו מודל לולאה באותו שבוע, ובבדיקה של Willison זה עדיין נראה כמו הדור הקודם (Z.ai, Simon Willison)</figcaption></figure>
+
+## התיקון הראשון: עוד plugin
+
+מה ש-Willison עשה אחר כך זה בדיוק מה שקורה מבחוץ בכל השקה. הוא בנה plugin חדש, llm-glm, לכלי llm שלו, ואז גילה ש-llm-zai של Tommy Hughes כבר קיים. הוא שחרר את שלו בכל זאת, כי llm-zai עוד לא תומך במודל החדש, וכתב שכנראה יוריד אותו כשה-plugin השני יתעדכן.
+
+זו לא טעות שלו, זה סימפטום. אותו endpoint ואותו API, ועדיין צריך קוד חדש, כי ה-model ID והגישה לפי סוג המנוי השתנו. ואם ככה זה נראה אצל אחד האנשים הכי מנוסים בתחום, תחשבו מה קורה ב-harness שלכם כשמישהו מחליט ביום חמישי בערב "לעבור למודל החדש".
+
+והתיקון הראשון שקופץ לראש: לשים effort על max, כי זה המודל החכם. על מודל שהחברה עצמה כותבת שהוא נתקע ב-marathon thinking, דווקא ב-max הבעיה תתפוצץ.
+
+> **הדעה שלי:** מונח שמופיע לראשונה בפוסט השקה של מוצר, לפני שיש עליו מאמר אחד, הוא קודם כל מיתוג. Loop Transformer הוא שינוי אמיתי, ואני מצפה לראות עוד ממנו. אבל Generalized Coding כרגע מתאר כוונה, לא משהו שאפשר לעשות ביום ראשון בבוקר.
+
+## הסיבה האמיתית: שתי לולאות, תקרה רק לאחת
+
+בפועל יש פה שתי לולאות, וקל לבלבל ביניהן. הראשונה בתוך המודל: הבלוק המשותף רץ מספר קבוע של סבבים לכל token. ב-Inkling 2 Mini זה פי 3. עומק קבוע, עלות צפויה.
+
+השנייה היא ה-marathon thinking. המודל מחליט להמשיך לחשוב, לתקן את עצמו, ולחשוב שוב. לזה אין תקרה מובנית. Z.ai עצמם מתארים את זה כנטייה של המודל, לא כפרמטר שאפשר לכוונן.
+
+ובמקביל, לפי ה-Agentic Coding Trends Report של אנטרופיק ל-2026, מפתחים משתמשים ב-AI בערך ב-60% מהעבודה, אבל מעבירים אליו לגמרי רק 0% עד 20% מהמשימות. צוואר הבקבוק עבר מהקלדה לבדיקה ולוולידציה. מודל שחושב יותר זמן לא פותר את זה. הוא רק מעביר את העלות למקום אחר.
+
+בקיצור, Generalized Coding אומר agents עם שרשראות ארוכות יותר. ושרשראות ארוכות בלי תקרה זה בדיוק מה שהמודל הזה מודה שהוא עושה.
+
+<figure><img src="/posts/generalized-coding/v3-svg-he.jpg" alt="את הלולאה בתוך המודל Z.ai קבעה מראש. את ה-marathon thinking רק אתם יכולים לעצור, ב-harness (Z.ai, Thinking Machines דרך Simon Willison)" loading="lazy" /><figcaption>את הלולאה בתוך המודל Z.ai קבעה מראש. את ה-marathon thinking רק אתם יכולים לעצור, ב-harness (Z.ai, Thinking Machines דרך Simon Willison)</figcaption></figure>
+
+## מה לבדוק אצלכם השבוע
+
+התקרה צריכה לשבת ב-harness, לא ב-prompt. "תחשוב בקצרה" זו בקשה. timeout זה חוק.
+
+- **תקרת זמן ותקרת טוקנים לכל קריאה.** `timeout` בקליינט ו-`max_output_tokens` בבקשה. אם התשובה חוזרת עם `status` של `incomplete`, זה כישלון, לא תשובה.
+- **ה-effort הכי נמוך שעובר את ה-eval.** תריצו אותה משימה ב-low, high ו-max, ותבחרו את הנמוך שעובר את הטסטים שלכם.
+- **model ID מוצמד.** לא alias של latest. מעבר מודל הוא deploy, עם eval לפניו.
+- **base_url ומודל במשתני סביבה.** ה-endpoint של Z.ai תואם OpenAI, אז החלפת ספק צריכה להיות שינוי config, לא plugin חדש.
+
+הסקריפט הזה מריץ משימה אחת בשלוש רמות ומדפיס זמן, טוקנים וסטטוס. 90 שניות ו-8,000 טוקנים הם נקודת ההתחלה שלי, לא מספר של Z.ai. את ה-model ID המדויק תבדקו ב-docs שלהם.
+
+```python title="effort_budget.py"
+import os, sys, time
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=os.environ.get("LLM_BASE_URL", "https://api.z.ai/api/v1"),
+    api_key=os.environ["LLM_API_KEY"],
+)
+MODEL = os.environ.get("LLM_MODEL", "glm-5.4")
+MAX_SECONDS = 90
+MAX_OUT_TOKENS = 8000
+TASK = open(sys.argv[1]).read()
+
+for effort in ["low", "high", "max"]:
+    t0 = time.time()
+    try:
+        r = client.with_options(timeout=MAX_SECONDS).responses.create(
+            model=MODEL,
+            input=TASK,
+            reasoning={"effort": effort},
+            max_output_tokens=MAX_OUT_TOKENS,
+        )
+    except Exception as e:
+        print(f"{effort:>4}  FAIL  {type(e).__name__}")
+        continue
+    secs = time.time() - t0
+    print(f"{effort:>4}  {secs:6.1f}s  {r.usage.output_tokens:6d} tokens  {r.status}")
+```
+
+תריצו `python effort_budget.py task.md`, כש-task.md הוא משימה אמיתית מה-backlog שלכם, לא hello world. אם max חוזר `incomplete` או FAIL, מצאתם את ה-marathon thinking. במספרים שלכם, לא בפוסט ההשקה שלהם.

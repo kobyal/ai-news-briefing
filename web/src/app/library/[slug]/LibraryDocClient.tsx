@@ -28,9 +28,9 @@ function useIsNarrow(): boolean {
   return narrow;
 }
 
-function trackDownload(item: LibraryItem, format: "pdf" | "docx") {
+function trackDownload(item: LibraryItem, format: "pdf" | "docx", en = false) {
   window.gtag?.("event", "download", {
-    file_name: `${item.slug}.${format}`,
+    file_name: `${item.slug}${en ? "_en" : ""}.${format}`,
     file_extension: format,
     // AnalyticsEvents only fires outbound_click for OTHER hosts — these files
     // are first-party, so the download signal has to be fired here.
@@ -79,6 +79,15 @@ export default function LibraryDocClient({
   const dir = isHe ? "rtl" : "ltr";
   const title = isHe && item.title_he ? item.title_he : item.title;
   const blurb = isHe ? (item.blurb_he || item.description) : (item.description || item.blurb_he);
+  // Bilingual documents: the viewer and the primary buttons follow the site
+  // language; the other edition gets its own button.
+  const en = !isHe && !!item.pdf_en;
+  const pdf = en ? item.pdf_en! : item.pdf;
+  const pdfBytes = en ? item.pdf_en_bytes : item.pdf_bytes;
+  const docx = en ? item.docx_en : item.docx;
+  const docxBytes = en ? item.docx_en_bytes : item.docx_bytes;
+  const other = item.pdf_en ? (en ? { href: item.pdf, label: "עברית · PDF", bytes: item.pdf_bytes }
+    : { href: item.pdf_en, label: "English · PDF", bytes: item.pdf_en_bytes }) : null;
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
@@ -135,23 +144,34 @@ export default function LibraryDocClient({
 
         <div className="flex gap-3 mb-7" style={{ flexWrap: "wrap" }}>
           <a
-            href={item.pdf}
+            href={pdf}
             download
-            onClick={() => trackDownload(item, "pdf")}
+            onClick={() => trackDownload(item, "pdf", en)}
             style={{ ...BTN, background: "var(--accent-primary)", color: "#fff" }}
           >
             ⬇ {isHe ? "הורדת PDF" : "Download PDF"}
-            <span style={{ opacity: 0.75, fontWeight: 500 }}>{formatBytes(item.pdf_bytes)}</span>
+            <span style={{ opacity: 0.75, fontWeight: 500 }}>{formatBytes(pdfBytes || 0)}</span>
           </a>
-          {item.docx && (
+          {other && (
             <a
-              href={item.docx}
+              href={other.href}
               download
-              onClick={() => trackDownload(item, "docx")}
+              onClick={() => trackDownload(item, "pdf", !en)}
+              style={{ ...BTN, background: "#fff", color: "#4a4a6a", border: "1.5px solid #e0e0ec" }}
+            >
+              ⬇ {other.label}
+              <span style={{ opacity: 0.7, fontWeight: 500 }}>{formatBytes(other.bytes || 0)}</span>
+            </a>
+          )}
+          {docx && (
+            <a
+              href={docx}
+              download
+              onClick={() => trackDownload(item, "docx", en)}
               style={{ ...BTN, background: "#fff", color: "#4a4a6a", border: "1.5px solid #e0e0ec" }}
             >
               ⬇ {isHe ? "הורדת Word" : "Download Word"}
-              <span style={{ opacity: 0.7, fontWeight: 500 }}>{formatBytes(item.docx_bytes)}</span>
+              <span style={{ opacity: 0.7, fontWeight: 500 }}>{formatBytes(docxBytes || 0)}</span>
             </a>
           )}
           {item.video_url && (
@@ -173,7 +193,7 @@ export default function LibraryDocClient({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.cover} alt="" style={{ width: "100%", maxWidth: "320px", margin: "0 auto 14px", borderRadius: "8px", border: "1px solid #ededf5" }} />
               <a
-                href={item.pdf}
+                href={pdf}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ ...BTN, background: "#4a4a6a", color: "#fff" }}
@@ -183,7 +203,7 @@ export default function LibraryDocClient({
             </div>
           ) : (
             <iframe
-              src={`${item.pdf}#view=FitH`}
+              src={`${pdf}#view=FitH`}
               title={item.title}
               style={{ width: "100%", height: "min(85vh, 1000px)", border: "none", display: "block" }}
             />

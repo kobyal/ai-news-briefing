@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from build_library_manifest import COLLECTIONS, newest  # noqa: E402
+from build_library_manifest import COLLECTIONS, source_files  # noqa: E402
 from shared.aws_config import AWS_PROFILE, AWS_REGION, CLOUDFRONT_DIST_ID, S3_BUCKET  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
@@ -51,18 +51,15 @@ ASSET_CACHE = "public, max-age=31536000, immutable"
 MANIFEST_CACHE = "public, max-age=300, s-maxage=300"
 
 
-def _source_files(collection_id: str, slug: str) -> tuple[Path | None, Path | None]:
-    """Locate a document's local PDF/DOCX.
+def _source_files(collection_id: str, slug: str) -> dict[str, tuple[Path | None, Path | None]]:
+    """Locate a document's local PDF/DOCX per language ({"he": …, "en": …}).
 
     Derived from COLLECTIONS rather than stored in the manifest — the manifest
     is published publicly, and absolute home-directory paths have no business
     in it.
     """
     spec = next((c for c in COLLECTIONS if c["id"] == collection_id), None)
-    if not spec:
-        return None, None
-    out_dir = spec["root"] / "sessions" / slug / "out"
-    return newest(out_dir, "*.pdf"), newest(out_dir, "*.docx")
+    return source_files(spec, slug) if spec else {}
 
 
 def _aws(*args: str) -> subprocess.CompletedProcess:
@@ -155,16 +152,25 @@ def main() -> int:
         remote = {} if args.force else _remote_sizes(prefix)
 
         for item in coll["items"]:
-            src_pdf, src_docx = _source_files(coll["id"], item["slug"])
-            if not src_pdf or not src_pdf.exists():
+            files = _source_files(coll["id"], item["slug"])
+            if not files:
                 print(f"  ⚠ {item['code']}: source PDF missing — skipped")
                 failed += 1
                 continue
+            # Same primary/English split as the manifest: HE first, else EN.
+            src_pdf, src_docx = files.get("he") or files["en"]
+            en_pdf, en_docx = files["en"] if "he" in files and "en" in files else (None, None)
 
-            jobs = [(src_pdf, item["pdf"].lstrip("/"), "application/pdf")]
-            if src_docx and src_docx.exists():
-                jobs.append((src_docx, item["docx"].lstrip("/"),
-                             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+            # Manifest URLs may carry a ?v= cache-buster (pinned docs) — the S3 key doesn't.
+            key = lambda url: url.split("?")[0].lstrip("/")  # noqa: E731
+            docx_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            jobs = [(src_pdf, key(item["pdf"]), "application/pdf")]
+            if src_docx:
+                jobs.append((src_docx, key(item["docx"]), docx_type))
+            if en_pdf and item.get("pdf_en"):
+                jobs.append((en_pdf, key(item["pdf_en"]), "application/pdf"))
+                if en_docx and item.get("docx_en"):
+                    jobs.append((en_docx, key(item["docx_en"]), docx_type))
 
             # Cover: rendered on demand, only when it isn't already up there.
             cover_key = item["cover"].lstrip("/")

@@ -40,11 +40,36 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 OUT_PATH = Path(__file__).resolve().parents[1] / "docs" / "data" / "library.json"
 
 # ── Collections ────────────────────────────────────────────────────────────────
-# Order = page order: the rolling talks collection first so the newest document
-# is above the fold, the one-off event archives after it.
+# Order = page order: a live event first while it's running, then the rolling
+# talks collection, then the one-off event archives.
 # `root` is the recording-to-pdf project dir. Everything else is presentation:
 # the title/blurb the /library index shows for the collection as a whole.
 COLLECTIONS = [
+    {
+        # Filled during re:Invent week by the recording-to-review session
+        # ("Sandra"): every session ships in Hebrew AND English
+        # (out/<Name>_HE.pdf + out/<Name>_EN.pdf, content.json + content_en.json),
+        # and `pinned` slugs (the running AI-announcements roundup) sit above the rest.
+        "id": "aws-reinvent-2026",
+        "root": Path.home() / "vscode/projects/aws-reinvent-2026/04-reviews",
+        "title": "AWS re:Invent 2026",
+        "title_he": "AWS re:Invent 2026 (לאס וגאס)",
+        "blurb": (
+            "Write-ups of the official re:Invent 2026 recordings that matter for AI — keynotes, "
+            "agent and model launches, Bedrock, AgentCore and Kiro sessions — in Hebrew and "
+            "English, with the speakers' slides."
+        ),
+        "blurb_he": (
+            "סיכומים של ההקלטות הרשמיות מ-re:Invent 2026 שחשובות למי שעובד עם AI — הקיינוטים, "
+            "השקות של סוכנים ומודלים, וסשנים על Bedrock, AgentCore ו-Kiro — בעברית ובאנגלית, "
+            "עם הסליידים של המרצים."
+        ),
+        "date": "2026-11-30",
+        "lang": "he",
+        "source_label": "AWS Events (official recordings)",
+        "bilingual": True,
+        "pinned": ["ai-roundup"],
+    },
     {
         # Rolling collection: agents/active/library-agent adds one talk per run.
         "id": "talks",
@@ -140,6 +165,22 @@ def newest(out_dir: Path, pattern: str) -> Path | None:
     return max(out_dir.glob(pattern), key=lambda p: p.stat().st_mtime, default=None)
 
 
+def source_files(spec: dict, slug: str) -> dict[str, tuple[Path | None, Path | None]]:
+    """A session's local (pdf, docx) per language: {"he": …, "en": …}.
+
+    Single-language collections take the newest PDF in out/; bilingual ones pick
+    by the _HE / _EN suffix. Shared with publish_library so both resolve the
+    same files. A language whose PDF is missing is left out.
+    """
+    out_dir = spec["root"] / "sessions" / slug / "out"
+    if not spec.get("bilingual"):
+        langs = {"he": ("*.pdf", "*.docx")}
+    else:
+        langs = {"he": ("*_HE.pdf", "*_HE.docx"), "en": ("*_EN.pdf", "*_EN.docx")}
+    files = {lang: (newest(out_dir, pdf), newest(out_dir, docx)) for lang, (pdf, docx) in langs.items()}
+    return {lang: f for lang, f in files.items() if f[0]}
+
+
 def _pdf_pages(pdf: Path) -> int:
     """Page count via pdfinfo (poppler) — for collections without an index document."""
     res = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True)
@@ -180,7 +221,7 @@ def _page_counts(root: Path) -> dict[str, int]:
     return counts
 
 
-def _doc_details(session_dir: Path) -> dict:
+def _doc_details(session_dir: Path, name: str = "content.json") -> dict:
     """Hebrew title, speakers, duration and blurb — from the document's own content.
 
     The event metadata is English-only; the generated document carries the
@@ -188,7 +229,7 @@ def _doc_details(session_dir: Path) -> dict:
     That's the copy worth showing on the site, so pull it from content.json
     rather than re-deriving or hand-writing it.
     """
-    content = session_dir / "content.json"
+    content = session_dir / name
     if not content.exists():
         return {}
     data = json.loads(content.read_text(encoding="utf-8"))
@@ -238,12 +279,19 @@ def build_collection(spec: dict) -> dict | None:
             skipped += 1
             continue
 
-        out_dir = root / "sessions" / slug / "out"
-        pdf = newest(out_dir, "*.pdf")
-        docx = newest(out_dir, "*.docx")
-        if not pdf:
+        files = source_files(spec, slug)
+        if not files:
             skipped += 1
             continue
+        # The primary document is the Hebrew one; an English-only session
+        # (bilingual collection, HE not rendered yet) falls back to EN.
+        primary = "he" if "he" in files else "en"
+        pdf, docx = files[primary]
+        pdf_en, docx_en = files["en"] if primary == "he" and "en" in files else (None, None)
+        pinned = slug in spec.get("pinned", [])
+        # Documents cache as immutable; a pinned one is re-rendered in place all
+        # week, so its URLs carry the render time (publish strips the query).
+        ver = f"?v={int(pdf.stat().st_mtime)}" if pinned else ""
 
         meta = entry.get("meta", {})
         level, topics = _parse_tags(meta.get("tags", ""))
@@ -252,15 +300,18 @@ def build_collection(spec: dict) -> dict | None:
         # don't have them, so those keep coming from the slug and the document.
         code = entry.get("code") or _session_code(slug)
         details = _doc_details(root / "sessions" / slug)
+        details_en = _doc_details(root / "sessions" / slug, "content_en.json")
 
         items.append({
             "slug": slug,
             "code": code,
             "title": entry.get("title") or meta.get("title") or slug,
             "title_he": details.get("title_he", ""),
-            "description": (meta.get("description") or "").strip(),
+            "description": (meta.get("description") or details_en.get("blurb_he", "")).strip(),
             "blurb_he": details.get("blurb_he", ""),
-            "speakers": entry.get("speakers") or details.get("speakers", ""),
+            # The page treats speakers as one string; an index may carry a list.
+            "speakers": (", ".join(entry["speakers"]) if isinstance(entry.get("speakers"), list)
+                         else entry.get("speakers") or details.get("speakers", "")),
             "minutes": entry.get("minutes") or details.get("minutes", 0),
             "track": meta.get("track") or "",
             # Talks are filtered by subject; summit items keep filtering by track.
@@ -275,6 +326,7 @@ def build_collection(spec: dict) -> dict | None:
             # Koby's own recordings, filed by the recording-to-review project
             # under the agreed "rv-" slug prefix — the page filters/badges them.
             **({"origin": "recording"} if slug.startswith("rv-") else {}),
+            **({"pinned": True} if pinned else {}),
             # Paths are relative to the site root — publish_library.py puts the
             # files at exactly these keys on S3.
             #
@@ -283,10 +335,15 @@ def build_collection(spec: dict) -> dict | None:
             # exclude the assets (they aren't in web/out, so `--delete` would
             # wipe them) — and an exclude on `library/*` would also skip
             # uploading the library PAGES. Separate prefixes, no collision.
-            "pdf": f"/library-assets/{spec['id']}/{slug}.pdf",
+            "pdf": f"/library-assets/{spec['id']}/{slug}.pdf{ver}",
             "pdf_bytes": pdf.stat().st_size,
-            "docx": f"/library-assets/{spec['id']}/{slug}.docx" if docx else "",
+            "docx": f"/library-assets/{spec['id']}/{slug}.docx{ver}" if docx else "",
             "docx_bytes": docx.stat().st_size if docx else 0,
+            # The English edition (bilingual collections only).
+            **({"pdf_en": f"/library-assets/{spec['id']}/{slug}_en.pdf{ver}",
+                "pdf_en_bytes": pdf_en.stat().st_size,
+                "docx_en": f"/library-assets/{spec['id']}/{slug}_en.docx{ver}" if docx_en else "",
+                "docx_en_bytes": docx_en.stat().st_size if docx_en else 0} if pdf_en else {}),
             "cover": f"/library-assets/{spec['id']}/covers/{slug}.png",
         })
 
@@ -294,6 +351,7 @@ def build_collection(spec: dict) -> dict | None:
         items.sort(key=lambda it: (it.get("added", ""), it["code"]), reverse=True)
     else:
         items.sort(key=lambda it: it["code"])
+    items.sort(key=lambda it: not it.get("pinned"))  # stable: pinned first, order kept
     print(f"  ✓ {spec['id']}: {len(items)} documents ({skipped} skipped)")
 
     return {
@@ -339,7 +397,7 @@ def main() -> int:
     out.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     total = sum(len(c["items"]) for c in collections)
-    size = sum(it["pdf_bytes"] + it["docx_bytes"] for c in collections for it in c["items"])
+    size = sum(it["pdf_bytes"] + it["docx_bytes"] + it.get("pdf_en_bytes", 0) + it.get("docx_en_bytes", 0) for c in collections for it in c["items"])
     print(f"→ {out} · {total} documents · {size / 1e6:.0f}MB of assets")
     return 0
 

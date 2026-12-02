@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FilterCarousel } from "@/components/ui/FilterCarousel";
+import { Collapsible } from "@/components/ui/Collapsible";
 import { fetchArchive } from "@/lib/api";
 import { useLang } from "@/context/LangContext";
 import {
@@ -80,11 +81,11 @@ function DocCard({ item, isHe, category }: { item: LibraryItem; isHe: boolean; c
   const title = isHe && item.title_he ? item.title_he : item.title;
   const src = item.added ? sourceLabel(item.video_url) : "";
   return (
-    <Link
-      href={`/library/${item.slug}/`}
-      className="group block rounded-2xl overflow-hidden transition-shadow hover:shadow-md"
+    <div
+      className="rounded-2xl overflow-hidden transition-shadow hover:shadow-md flex flex-col"
       style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}
     >
+    <Link href={`/library/${item.slug}/`} className="block flex-1">
       {/* The cover is the document's own title block, cropped at publish time
           (publish_library.COVER_CROP) so the title stays legible in a card. */}
       <div style={{ aspectRatio: "900 / 470", overflow: "hidden", background: "#f7f7fb", borderBottom: "1px solid var(--border-subtle)" }}>
@@ -147,6 +148,61 @@ function DocCard({ item, isHe, category }: { item: LibraryItem; isHe: boolean; c
         </div>
       </div>
     </Link>
+    {item.pdf_en && (
+      <div className="px-4 pb-4" dir={isHe ? "rtl" : "ltr"}><LangButtons item={item} /></div>
+    )}
+    </div>
+  );
+}
+
+/** עברית / English PDF links for a bilingual document. */
+function LangButtons({ item }: { item: LibraryItem }) {
+  const btn: React.CSSProperties = {
+    fontSize: "12px", fontWeight: 600, padding: "6px 12px", borderRadius: "8px",
+    border: "1.5px solid #e0e0ec", color: "#4a4a6a", background: "#fff", textDecoration: "none",
+  };
+  return (
+    <div className="flex items-center gap-2" style={{ flexWrap: "wrap" }}>
+      <a href={item.pdf} target="_blank" rel="noopener noreferrer" style={btn} dir="rtl">עברית · PDF</a>
+      <a href={item.pdf_en} target="_blank" rel="noopener noreferrer" style={btn} dir="ltr">English · PDF</a>
+    </div>
+  );
+}
+
+/** A pinned overview document (e.g. the event's AI-announcements roundup) —
+ *  wide, accented, above the collection's filters and grid. */
+function PinnedCard({ item, isHe }: { item: LibraryItem; isHe: boolean }) {
+  const title = isHe && item.title_he ? item.title_he : item.title;
+  const blurb = isHe ? (item.blurb_he || item.description) : (item.description || item.blurb_he);
+  return (
+    <div
+      className="flex rounded-2xl overflow-hidden mb-6"
+      dir={isHe ? "rtl" : "ltr"}
+      style={{ flexWrap: "wrap", background: "var(--bg-surface)", border: "2px solid var(--accent-primary)", boxShadow: "0 4px 18px rgba(79,70,229,0.08)" }}
+    >
+      <Link href={`/library/${item.slug}/`} style={{ flex: "1 1 260px", maxWidth: "100%", background: "#f7f7fb" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={item.cover} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", aspectRatio: "900 / 470" }} />
+      </Link>
+      <div className="p-5" style={{ flex: "2 1 320px", minWidth: 0 }}>
+        <span style={{ fontSize: "11px", fontWeight: 700, color: "#fff", background: "var(--accent-primary)", padding: "3px 9px", borderRadius: "5px" }}>
+          {isHe ? "📌 סקירה מרוכזת · מתעדכנת לאורך השבוע" : "📌 Overview · updated through the week"}
+        </span>
+        <Link href={`/library/${item.slug}/`}>
+          <h3 style={{ fontFamily: "var(--font-display)", fontSize: "19px", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.35, margin: "10px 0 6px" }}>
+            {title}
+          </h3>
+        </Link>
+        {blurb && (
+          <p style={{ fontSize: "13.5px", color: "#6b6b8a", lineHeight: 1.6, marginBottom: "12px", maxWidth: "70ch" }}>{blurb}</p>
+        )}
+        {item.pdf_en ? <LangButtons item={item} /> : (
+          <Link href={`/library/${item.slug}/`} style={{ fontSize: "13px", fontWeight: 600, color: "var(--accent-primary)" }}>
+            {isHe ? "לקריאה ←" : "Read →"}
+          </Link>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -161,14 +217,25 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
   );
 }
 
-function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: boolean }) {
+// Above this many results a collection's grid is split into collapsible
+// groups (topic / track) so it scans as a table of contents, not a wall.
+const GROUP_THRESHOLD = 12;
+
+function CollectionSection({ coll, isHe, open, onToggle }: {
+  coll: LibraryCollection; isHe: boolean; open: boolean; onToggle: () => void;
+}) {
   // Talks filter by curated topic; event collections by their own tracks.
   const byTopic = !!coll.categories?.length;
+  // Pinned overview docs sit above the filters; everything below works on the rest.
+  const pinned = coll.items.filter((it) => it.pinned);
+  const items = coll.items.filter((it) => !it.pinned);
   const groupOf = (it: LibraryItem) => (byTopic ? it.category || "" : it.track);
   const [group, setGroup] = useState<string | null>(null);
   const [length, setLength] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [mine, setMine] = useState(false);
+  // Open groups; null = the default (first group open).
+  const [openGroups, setOpenGroups] = useState<Set<string> | null>(null);
 
   const catById = useMemo(
     () => new Map((coll.categories || []).map((c) => [c.id, c])),
@@ -181,14 +248,14 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
     (!mine || it.origin === "recording") &&
     (!q || [it.title, it.title_he, it.speakers, it.blurb_he, it.description, it.channel, ...(it.topics || [])]
       .some((f) => (f || "").toLowerCase().includes(q)));
-  const recordingCount = coll.items.filter((it) => it.origin === "recording").length;
+  const recordingCount = items.filter((it) => it.origin === "recording").length;
   const lengthTest = LENGTHS.find((l) => l.key === length)?.test;
 
   // Each row's counts reflect the OTHER active filters, so a chip never
   // promises results that clicking it won't show.
   const groups = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const it of coll.items) {
+    for (const it of items) {
       if (!matchesQuery(it) || (lengthTest && !lengthTest(it.minutes))) continue;
       const g = groupOf(it);
       if (g) counts.set(g, (counts.get(g) || 0) + 1);
@@ -200,33 +267,73 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coll, q, length, mine]);
 
-  const lengthCounts = LENGTHS.map((l) => coll.items.filter((it) =>
+  const lengthCounts = LENGTHS.map((l) => items.filter((it) =>
     l.test(it.minutes) && matchesQuery(it) && (!group || groupOf(it) === group)).length);
-  const showLengths = byTopic && coll.items.some((it) => it.minutes > 0);
+  const showLengths = byTopic && items.some((it) => it.minutes > 0);
 
-  const shown = coll.items.filter((it) =>
+  const shown = items.filter((it) =>
     (!group || groupOf(it) === group) && (!lengthTest || lengthTest(it.minutes)) && matchesQuery(it));
   const filtered = !!(group || length || q || mine);
   const groupLabel = (k: string) => {
     const c = catById.get(k);
-    return c ? (isHe ? c.title_he : c.title) : k;
+    return c ? (isHe ? c.title_he : c.title) : k || (isHe ? "אחר" : "Other");
   };
 
-  return (
-    <section className="mb-14">
-      <div dir={isHe ? "rtl" : "ltr"} className="mb-5">
-        <h2 style={{ fontFamily: "var(--font-display)", fontSize: "20px", fontWeight: 800, color: "var(--text-primary)", marginBottom: "6px" }}>
-          {isHe ? coll.title_he : coll.title}
-          <span style={{ fontSize: "13px", fontWeight: 600, color: "#9a9ab8", marginInlineStart: "10px" }}>
-            {isHe ? `${coll.items.length} מסמכים` : `${coll.items.length} documents`}
-          </span>
-        </h2>
-        <p style={{ fontSize: "13.5px", color: "#6b6b8a", lineHeight: 1.6, maxWidth: "70ch" }}>
-          {isHe ? coll.blurb_he : coll.blurb}
-        </p>
-      </div>
+  // Grouped view: only when there's a lot to show and no single group is picked.
+  const grouped = !group && shown.length > GROUP_THRESHOLD;
+  const sections = grouped
+    ? [...groups.map(([k]) => k), ""].map((k) => [k, shown.filter((it) => groupOf(it) === k)] as const)
+        .filter(([, list]) => list.length > 0)
+    : [];
+  // A search/length/source filter expands every group — the point is to see the hits.
+  const forceOpen = !!(q || length || mine);
+  const isGroupOpen = (k: string) =>
+    forceOpen || (openGroups ? openGroups.has(k) : k === sections[0]?.[0]);
+  const toggleGroup = (k: string) => {
+    const next = new Set(openGroups ?? (sections[0] ? [sections[0][0]] : []));
+    if (next.has(k)) next.delete(k); else next.add(k);
+    setOpenGroups(next);
+  };
+  const grid = (list: readonly LibraryItem[]) => (
+    <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+      {list.map((item) => (
+        <DocCard key={item.slug} item={item} isHe={isHe} category={item.category ? catById.get(item.category) : undefined} />
+      ))}
+    </div>
+  );
+  const dateLabel = coll.date
+    ? new Date(coll.date).toLocaleDateString(isHe ? "he-IL" : "en-US", { year: "numeric", month: "long", day: "numeric" })
+    : (isHe ? "מתעדכן מדי יום" : "updated daily");
 
-      <div dir={isHe ? "rtl" : "ltr"} className="mb-5">
+  return (
+    <Collapsible
+      id={`c-${coll.id}`}
+      open={open}
+      onToggle={onToggle}
+      rtl={isHe}
+      className="mb-5 rounded-2xl"
+      style={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", scrollMarginTop: "80px" }}
+      headerStyle={{ padding: "18px 20px", color: "#9a9ab8" }}
+      header={
+        <div>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: "20px", fontWeight: 800, color: "var(--text-primary)", lineHeight: 1.3 }}>
+            {isHe ? coll.title_he : coll.title}
+            <span style={{ display: "inline-block", fontSize: "13px", fontWeight: 600, color: "#9a9ab8", marginInlineStart: "10px" }}>
+              {isHe ? `${coll.items.length} מסמכים` : `${coll.items.length} documents`}
+            </span>
+          </h2>
+          <p style={{ fontSize: "12px", color: "#9a9ab8", marginTop: "2px" }}>{dateLabel} · {coll.source_label}</p>
+        </div>
+      }
+    >
+    <section className="px-5 pb-6" dir={isHe ? "rtl" : "ltr"}>
+      <p className="mb-5" style={{ fontSize: "13.5px", color: "#6b6b8a", lineHeight: 1.6, maxWidth: "70ch" }}>
+        {isHe ? coll.blurb_he : coll.blurb}
+      </p>
+
+      {pinned.map((it) => <PinnedCard key={it.slug} item={it} isHe={isHe} />)}
+
+      <div className="mb-5">
         {byTopic && (
           <div className="mb-3">
             <input
@@ -294,7 +401,7 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
 
         {filtered && (
           <div className="flex items-center gap-3" style={{ fontSize: "12.5px", color: "#6b6b8a" }}>
-            <span>{isHe ? `מוצגים ${shown.length} מתוך ${coll.items.length}` : `Showing ${shown.length} of ${coll.items.length}`}</span>
+            <span>{isHe ? `מוצגים ${shown.length} מתוך ${items.length}` : `Showing ${shown.length} of ${items.length}`}</span>
             <button
               onClick={() => { setGroup(null); setLength(null); setQuery(""); setMine(false); }}
               style={{ color: "var(--accent-primary)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", fontSize: "12.5px" }}
@@ -305,18 +412,47 @@ function CollectionSection({ coll, isHe }: { coll: LibraryCollection; isHe: bool
         )}
       </div>
 
+      {grouped && !forceOpen && (
+        <div className="flex gap-3 mb-3" style={{ fontSize: "12px" }}>
+          {[
+            [isHe ? "פתח הכול" : "Expand all", () => setOpenGroups(new Set(sections.map(([k]) => k)))] as const,
+            [isHe ? "סגור הכול" : "Collapse all", () => setOpenGroups(new Set())] as const,
+          ].map(([label, fn]) => (
+            <button key={label} onClick={fn} style={{ color: "var(--accent-primary)", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {shown.length === 0 ? (
         <div className="text-center py-12 rounded-2xl" style={{ color: "#9a9ab8", background: "#fff", border: "1px dashed #e0e0ec" }}>
           {isHe ? "אין מסמכים שמתאימים לסינון" : "No documents match these filters"}
         </div>
+      ) : grouped ? (
+        sections.map(([k, list]) => (
+          <Collapsible
+            key={k}
+            open={isGroupOpen(k)}
+            onToggle={() => toggleGroup(k)}
+            rtl={isHe}
+            style={{ borderTop: "1px solid var(--border-subtle)" }}
+            headerStyle={{ padding: "12px 2px", color: CATEGORY_COLOR[k] || NEUTRAL }}
+            header={
+              <span style={{ fontSize: "14.5px", fontWeight: 700, color: "var(--text-primary)" }}>
+                {groupLabel(k)}
+                <span style={{ display: "inline-block", fontSize: "12px", fontWeight: 600, color: "#9a9ab8", marginInlineStart: "8px" }}>{list.length}</span>
+              </span>
+            }
+          >
+            <div className="pb-5">{grid(list)}</div>
+          </Collapsible>
+        ))
       ) : (
-        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
-          {shown.map((item) => (
-            <DocCard key={item.slug} item={item} isHe={isHe} category={item.category ? catById.get(item.category) : undefined} />
-          ))}
-        </div>
+        grid(shown)
       )}
     </section>
+    </Collapsible>
   );
 }
 
@@ -324,6 +460,9 @@ export default function LibraryPage() {
   const { isHe } = useLang();
   const [collections, setCollections] = useState<LibraryCollection[] | null>(null);
   const [archive, setArchive] = useState<string[]>([]);
+  // Open collections; null = the default (the first one — page order puts the
+  // live/newest collection first — open, the rest collapsed).
+  const [openIds, setOpenIds] = useState<Set<string> | null>(null);
   const today = new Date().toISOString().split("T")[0];
 
   useEffect(() => {
@@ -331,7 +470,19 @@ export default function LibraryPage() {
     fetchLibrary().then((m) => setCollections(m?.collections ?? [])).catch(() => setCollections([]));
   }, []);
 
-  const total = (collections ?? []).reduce((n, c) => n + c.items.length, 0);
+  // A collection that's announced but has no documents yet stays off the page.
+  const visible = (collections ?? []).filter((c) => c.items.length > 0);
+  const total = visible.reduce((n, c) => n + c.items.length, 0);
+  const isOpen = (id: string) => (openIds ? openIds.has(id) : id === visible[0]?.id);
+  const setOpen = (id: string, on: boolean) => {
+    const next = new Set(openIds ?? (visible[0] ? [visible[0].id] : []));
+    if (on) next.add(id); else next.delete(id);
+    setOpenIds(next);
+  };
+  const jumpTo = (id: string) => {
+    setOpen(id, true);
+    requestAnimationFrame(() => document.getElementById(`c-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-base)" }}>
@@ -357,18 +508,33 @@ export default function LibraryPage() {
             </a>
             {isHe ? " — קוד פתוח" : " — open source"}
           </p>
+          {/* Table of contents — every collection at a glance; a click opens it. */}
+          {visible.length > 1 && (
+            <div className="flex gap-2 mt-5" style={{ flexWrap: "wrap" }}>
+              {visible.map((c) => (
+                <button key={c.id} onClick={() => jumpTo(c.id)} style={chipStyle(isOpen(c.id), NEUTRAL)}>
+                  {isHe ? c.title_he : c.title} · {c.items.length}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {collections === null ? (
           <div className="text-center py-16" style={{ color: "#9a9ab8" }}>
             {isHe ? "טוען…" : "Loading…"}
           </div>
-        ) : collections.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div className="text-center py-16 rounded-2xl" style={{ color: "#9a9ab8", background: "#fff", border: "1px solid #ededf5" }}>
             {isHe ? "אין מסמכים זמינים" : "No documents available"}
           </div>
         ) : (
-          collections.map((coll) => <CollectionSection key={coll.id} coll={coll} isHe={isHe} />)
+          visible.map((coll) => (
+            <CollectionSection
+              key={coll.id} coll={coll} isHe={isHe}
+              open={isOpen(coll.id)} onToggle={() => setOpen(coll.id, !isOpen(coll.id))}
+            />
+          ))
         )}
       </main>
       <Footer />

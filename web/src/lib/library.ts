@@ -31,6 +31,12 @@ export interface LibraryItem {
   pdf_bytes: number;
   docx: string;
   docx_bytes: number;
+  // The English edition — bilingual collections only (re:Invent 2026).
+  pdf_en?: string;
+  pdf_en_bytes?: number;
+  docx_en?: string;
+  docx_en_bytes?: number;
+  pinned?: boolean;        // an overview doc shown above the collection's grid
   cover: string;
 }
 

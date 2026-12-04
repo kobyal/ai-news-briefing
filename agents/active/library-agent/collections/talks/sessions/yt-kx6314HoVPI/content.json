@@ -1,0 +1,440 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "איך coding agents עובדים: SWE-agent ו-Claude Code — הרצאה 15 בקורס CS329Z של Stanford, עם John Yang",
+ "subtitle": "איך ה-benchmarks וה-harnesses התפתחו יחד: מ-HumanEval ו-SWE-bench ועד מודל שמפנים את תפקיד ה-harness",
+ "meta": [
+  "John Yang · Stanford Online · 3 בדצמבר 2026",
+  "משך: כ-83 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "John Yang",
+ "topics": [
+  "Coding Agents",
+  "SWE-bench",
+  "Agent Harness Design",
+  "AI Evaluation"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "זו ההרצאה האחרונה של John Yang בקורס CS329Z: Engineering AI Agents ב-Stanford (הרצאה 15), כפי שפורסמה בערוץ Stanford Online. Yang הוא דוקטורנט ב-Stanford ומהיוצרים המרכזיים של SWE-bench ושל SWE-agent. ההרצאה מגדירה מה זה coding agent, עוברת בקצרה על ההיסטוריה של \"מכונות שכותבות קוד\", ואז עוקבת אחרי ההתפתחות של ה-benchmarks ושל ה-harnesses יחד, מ-2020 ועד היום.\n\nהטענה המרכזית היא ש-evaluation ו-agent design התפתחו ביחד. כל benchmark חשף כשל, ה-harness עקף אותו, ובסוף ה-post-training הכניס את התיקון לתוך המודל עצמו. בגלל זה ה-harnesses של היום, כמו mini-SWE-agent והלולאה של Claude Code, פשוטים בכוונה, והחזית עוברת ל-evals של יצירת artifacts גדולים, cybersecurity ו-proactivity. חשוב לדעת: למרות הכותרת, Claude Code מוזכר בהרצאה רק בקצרה. רובה עוסק ב-SWE-agent, ב-SWE-bench ובשושלת שנבנתה סביבם."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות עם חותמות זמן, ומה לא נאמר בהרצאה."
+    ],
+    [
+     "2. מהו coding agent: ",
+     "ההגדרה המינימלית שמשמשת את ההרצאה."
+    ],
+    [
+     "3. היסטוריה קצרה: ",
+     "מקומפיילרים ו-program synthesis ועד CodeBLEU."
+    ],
+    [
+     "4. הערכה, חלק א׳: ",
+     "שלוש תצפיות שהובילו מ-HumanEval דרך InterCode ל-SWE-bench."
+    ],
+    [
+     "5. Agents: ",
+     "ה-harness כהחלטת תכנון, מ-SWE-agent ועד mini-SWE-agent ו-Claude Code. זה הפרק החשוב ביותר."
+    ],
+    [
+     "6. הערכה, חלק ב׳: ",
+     "מה בא אחרי ש-SWE-bench כמעט נפתר."
+    ],
+    [
+     "7–8. ",
+     "המלצות לפעולה, שאלות פתוחות ומילון מונחים."
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך הופק אוטומטית מהתמלול ומהשקפים של ההקלטה. שמות ומונחים עלולים להופיע משובשים בגלל זיהוי הדיבור (ASR). למשל, התמלול כותב \"Cloud Code\" במקום Claude Code ו-\"Sweebench\" במקום SWE-bench. בכל מקום שבו שם לא היה ודאי, הדבר מצוין. הציטוטים מובאים מילה במילה מהתמלול ונבדקו מול חותמת הזמן שלהם. לא נוסף שום מידע ממקורות חיצוניים. בתמלול חסרים כמה קטעים, והם מפורטים בפרק 1."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "Yang מספר את סיפור ה-AI לקוד כסדרה של תצפיות. כל תצפית חשפה פער בין מה שנמדד לבין עבודה אמיתית של מפתחים: דמיון טקסטואלי במקום הרצה, generation חד-פעמי במקום אינטראקציה, ובעיות מסוג LeetCode במקום codebase אמיתי. כל פער כזה הוליד benchmark חדש, וכל benchmark הוליד harness חדש. השורה התחתונה שלו: ה-harness הוא פתרון זמני, והמודלים כבר הפנימו את רוב מה שהוא עשה בשבילם."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "coding agent הוא ReAct בטרמינל: ",
+     "הסביבה היא CLI, הפעולות הן פקודות bash והתצפיות הן ה-stdout. אין כאן קסם מעבר ללולאה הזו [4:37]."
+    ],
+    [
+     "הרצה ניצחה דמיון טקסטואלי: ",
+     "HumanEval (OpenAI, 2021) החליף את CodeBLEU בבדיקות input/output וקיבע את pass@k, כי קוד שונה מהפתרון הרפרנס יכול להיות נכון, וקוד דומה לו יכול להיות שגוי [24:48]."
+    ],
+    [
+     "אינטראקציה עוזרת, אבל המודלים לא היו מוכנים: ",
+     "ב-InterCode הלולאה האינטראקטיבית שיפרה את התוצאות מכ-40% לכ-60%. המודלים, שאומנו כמודלי צ'אט, נזקקו ל-observations מעובדים כדי לתפקד בטרמינל [35:35]."
+    ],
+    [
+     "SWE-bench נבחר בגלל scalability: ",
+     "זוגות של issue ו-PR קיימים ב-GitHub בכמויות. הקושי החדש היה localization: מודלים בזבזו כ-90% מה-trajectory בשיטוט חסר מטרה ב-codebase [40:21]."
+    ],
+    [
+     "ה-harness משנה את התוצאה בסדר גודל: ",
+     "אותו מודל עלה מ-1.31% ל-12.47% מתוך 2,294 בעיות במעבר מ-RAG ל-SWE-agent, עם editor ייעודי, linter וצופה קבצים במינון מדוד [52:42]."
+    ],
+    [
+     "agent-based ניצח את workflow-based: ",
+     "AutoCodeRover ו-Agentless הראו שגם workflows קשיחים יכולים להיות חזקים, ולפי Yang, OpenAI השתמשה בגישה כזו תקופה ארוכה. ככל שהמודלים השתפרו, התעשייה עברה ל-harnesses שמשאירים למודל את ההחלטות [1:00:37] [1:05:20]."
+    ],
+    [
+     "המודל הפנים את ה-harness: ",
+     "המעבדות עושות post-training עם harnesses שונים, ולכן ה-harness יכול להיות מינימלי. mini-SWE-agent כתוב בכ-100 שורות, ולפי הקוד של Claude Code שדלף, גם הלולאה שלו פשוטה מאוד [1:08:26] [1:10:04]."
+    ],
+    [
+     "SWE-bench כמעט נפתר, וה-evals זזים הלאה: ",
+     "התוצאות עלו מכ-2% לכ-98% לפי ה-model card של Opus 5.5. החזית החדשה היא יצירת artifacts מאפס, cybersecurity תחרותי ומציאת באגים בלי שמישהו מתאר אותם [1:13:11] [1:19:27]."
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "חסרים קטעים בתמלול: ",
+     "בין השאר 9:18–12:21, 20:04–23:13, 31:00–34:04, כ-42:00–45:03, 54:17–57:25, 1:05:20–1:08:26 ו-1:16:18–1:19:27. התמלול גם נקטע לפני שקף הסיכום, ולכן החלקים האלה לא מכוסים כאן."
+    ],
+    [
+     "Claude Code בלי מדידה: ",
+     "למרות הכותרת, לא הוצגה השוואה מדודה בין Claude Code לבין OpenHands או SWE-agent. הטענה שהלולאה פשוטה נשענת על קוד שדלף, בלי פירוט."
+    ],
+    [
+     "ה-98% לא מגובה: ",
+     "המספר צוטט בעל פה מתוך model card, בלי מתודולוגיה ובלי ציון ה-subset. גם מועד הנטישה של SWE-bench Verified לא עקבי: פעם נאמר \"2025\" ופעם \"between like 2023 and 2026\"."
+    ],
+    [
+     "live-SWE-agent בלי מספרים: ",
+     "נאמר רק שהביצועים \"even better\" מאלה של mini-SWE-agent."
+    ],
+    [
+     "אין נתוני עלות או latency, ",
+     "מלבד עמודת העלות שמופיעה בטבלאות השקפים."
+    ],
+    [
+     "טענת ה-post-training היא השערה: ",
+     "הטענה שמעבדות מאמנות את המודלים על harnesses של מתחרים מוצגת כהערכה (\"I think what happened\"), לא כעובדה מתועדת."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. מהו coding agent"
+  },
+  {
+   "kind": "image",
+   "file": "k_006.jpg",
+   "caption": "ההגדרה: מעריכים coding agents על משימות שאפשר לבצע בטרמינל, כמו תיקון GitHub issue או כתיבת codebase מאפס. האיור מהמאמר של SWE-bench מציג issue ו-codebase שנכנסים למודל, PR שנוצר, ו-unit tests שעוברים או נכשלים.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Yang מתחיל מהשלטים על כביש 101 ומרשימת המוצרים שבשקף: OpenHands, Claude Code, Codex, Cursor, Devin, Factory, Antigravity, GitHub Copilot, xAI Grok Code ועוד. משם הוא מגיע להגדרה מינימלית. ReAct הוא פרדיגמה מושגית שלא קובעת מה הסביבה, מה הפעולות ומה התצפיות. coding agent הוא המימוש שלה בטרמינל: המודל מוציא פקודות bash ומקבל stdout, או בודק אילו קבצים השתנו. במילים שלו: \"It's just like React instantiated like for the terminal.\" [4:37]\n\nלצד ה-scaffold, צריך להגדיר גם את סוג המשימות. בהתחלה הן התמקדו בהשלמת פונקציות ובתיקון unit tests, אבל התברר שהסביבה הזו מתאימה כמעט לכל דבר. הדוגמה שלו היא trajectory מתוך ProgramBench, שבו המודל צריך לכתוב codebase שמחקה התנהגות של executable קיים, למשל לשחזר את FFmpeg. המודל מתחיל בסקירת הסביבה, קורא קבצים ואז מפעיל את ה-executable כדי ללמוד אותו [6:09]."
+  },
+  {
+   "kind": "h1",
+   "text": "3. מכונות שכותבות קוד: היסטוריה קצרה"
+  },
+  {
+   "kind": "image",
+   "file": "k_010.jpg",
+   "caption": "ציר זמן מ-1965 ועד 2025: מערכות תכנות עברו מסינתזה סימבולית לסינתזה נוירונית. רמת ה-specification עולה מקוד, דרך formal spec ו-examples & tests, עד שפה טבעית, ובסוף הציר HumanEval (2021).",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Yang מודה שהפרק הזה כמעט לא קשור למודלי שפה (\"If anything, the content is like very independent of like language models and agents\" [3:02]), אבל לדעתו הוא נחוץ כדי להבין מה בנה את התחום. לפי השקפים, הקומפיילרים של שנות ה-50 נחשבים ל\"מכונות הראשונות שכותבות קוד\", כי הם מתרגמים שפה ברמה גבוהה ל-assembly. אפשר לראות כל שפת תכנות כשכבת הפשטה מעל השכבה שמתחתיה [9:18]. בשנות ה-60 הופיעה program synthesis בשני סוגים: deductive, שמסתמכת על spec פורמלי ונשארה רלוונטית כשצריך הוכחת נכונות (\"satellite to the moon\"), ו-inductive, שבונה תוכנית בהדרגה מזוגות input/output [12:21].\n\nבשנות ה-2010 טען המאמר \"On the Naturalness of Software\" שהפער בין שפה טבעית לשפת תכנות קטן משנראה [13:53]. אחריו הגיעו שיטות נוירוניות כמו DeepCoder ו-Neural Programmer-Interpreters, ואחריהן Code2Vec, שהשם של מחברו מתומלל \"Yuri Alon\" וכנראה מדובר ב-Uri Alon [16:59]. NL2Bash של Victoria Lin (2018) עדיין היה seq2seq טהור, בלי אינטראקציה, ונבדק בהתאמת טקסט מקורבת. Daniel Fried מ-Meta הראה שקוד הוא תחום טוב ל-fill-in-the-middle [18:32]. CodeBLEU (Ren et al., 2020) התאים את BLEU לקוד, ובעצם סגר את עידן ההערכה לפי דמיון [20:04]."
+  },
+  {
+   "kind": "h1",
+   "text": "4. הערכה, חלק א׳: שלוש תצפיות שהובילו ל-SWE-bench"
+  },
+  {
+   "kind": "image",
+   "file": "k_019.jpg",
+   "caption": "תצפית 1, דמיון קוד לא באמת חשוב: פונקציית factorial רפרנס ושני מועמדים. Candidate A שונה ממנה בכתיבה אבל עובר את הבדיקות. Candidate B קרוב אליה בטקסט ומקבל ציון דמיון גבוה, אבל נכשל.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "תצפית 1: קוד יכול להיראות שונה לגמרי ולהשיג אותה מטרה. Yang מנצל את הדוגמה כדי לשאול שאלה רחבה יותר: האם חשוב לנו שהמודל יכתוב כמו מפתח אנושי, או רק שיפתור את הבעיה? הדוגמה שלו היא Claude Code מלפני כשנה, שהגזים ב-try/except. ההשערה היא שב-RL המודל קיבל תמריץ לא להציף שגיאות, ולכן העלים אותן במקום לפתור את הבעיה [23:13]. HumanEval (OpenAI, 2021, בראשות Mark Chen) קבע הערכה מבוססת הרצה, בזמן שהשם Codex עוד ציין מודל ולא harness [24:48]. הוא גם קיבע את pass@k: מייצרים כ-100 פתרונות ומחשבים את הסיכוי להצלחה ב-K ניסיונות, בלי תלות בסדר שלהם [26:23].\n\nתצפית 2: תכנות הוא תהליך אינטראקטיבי. InterCode לקח את MBPP, HumanEval, NL2Bash ו-BIRD-SQL והריץ עליהם לולאת ReAct בתוך Docker. לדברי Yang, \"before Sweebench was Sweebench and before Terminalbench was Terminalbench, there was intercode\" [29:27]. הגדרת ה-\"try again\" אמנם דלפה מידע, כי המודל קיבל הודעה שהפתרון שגוי, אבל השיפור מכ-40% לכ-60% הראה ששני דברים נכונים בו-זמנית: אינטראקציה עוזרת, ומודלי הצ'אט עדיין לא היו מוכנים לה [35:35]. גרף ההצלחה כפונקציה של מספר התורות היה, לדבריו, מעין גרף test-time compute מוקדם. המודלים החלשים נעצרו ברמה קבועה, ורק GPT-4 המשיך לעלות. לפי Yang, תמונות כאלה עוררו את ההתעניינות באלגוריתמים כמו GRPO [37:14]. לשאלה מהקהל על reward באינטראקציה מרובת תורות הוא ענה שבקוד שולטים outcome rewards, כי process rewards נוטים ל-reward hacking: \"under sufficient RL pressure, the model will decide, okay, I'm just going to like write you like a paragraph and get like a lot of reward.\" [31:00]"
+  },
+  {
+   "kind": "image",
+   "file": "k_034.jpg",
+   "caption": "תצפית 3, משימות אמיתיות קשות בהרבה: טבלת התוצאות המקורית של SWE-bench. לפי השקף, Claude 3 Opus פתר 3.79%, Claude 2 פתר 1.97% ו-GPT-4-turbo פתר 1.31%. לצד הטבלה מוצג גרף שבו הביצועים יורדים ככל שהקלט ארוך יותר.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "תצפית 3: בעיות בסגנון LeetCode משקפות את שלב הראיון, לא את העבודה עצמה. Yang מדגיש שהמניע ל-SWE-bench היה scalability, לא רק ריאליזם. אפשר להושיב 15 אנשים שיכתבו משימה ביום, \"That is terminal bench\", אבל אלף משימות כאלה לוקחות המון זמן. זוגות issue ו-PR קיימים ב-GitHub באופן טבעי [38:47]. המעבר מקובץ בודד ל-codebase שלם יצר בעיית משנה חדשה, localization: \"the models look at the code base and they spend 90% of the turn, 90% of an agent trajectory aimlessly looking around\" [40:21]. בספטמבר 2023 הביצועים היו גרועים מאוד [41:56]. שקף הסיכום של החלק הזה מנסח את המעבר: ב-2020 המודל ייצר תוכנית ישירות מ-prompt ונמדד לפי דמיון סמנטי, וב-2024 הוא מפתח בתוך טרמינל ונמדד לפי unit tests נסתרים."
+  },
+  {
+   "kind": "h1",
+   "text": "5. Agents: ה-harness כהחלטת תכנון"
+  },
+  {
+   "kind": "image",
+   "file": "k_040.jpg",
+   "caption": "\"Why can't we just plug GPT-4 into the terminal?\" הגישה הפשוטה ביותר: המודל מוציא פקודות bash ומקבל בחזרה את ה-stdout כמו שהוא. הטענה בשקף: בני אדם בונים תוכנה עם bash, VSCode ו-vim, אבל מודלים מתקשים לפרש פלט גולמי של טרמינל.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Yang ממסגר את הפרק כרצף: קודם שואלים אם אפשר לשפר את ה-harness, שהוא השכבה הקרובה ביותר ל-inference. אחר כך מתערבים ב-post-training, והיום אפילו ב-pre-training, עד לשאלה \"can AI do AI research\" [45:03]. ה-baselines המקוריים של SWE-bench לא היו agentic בכלל. הם השתמשו ב-RAG: BM25 מאחזר את הקבצים הרלוונטיים, והמודל כותב patch בפורמט diff, שהוא פורמט קשה לייצור [46:35].\n\nהניסיון הנאיבי לחבר InterCode ל-SWE-bench נכשל בגלל דברים קטנים. פקודת rm -rf לא מחזירה פלט, וכשהפלט הריק הועבר כמו שהוא למודל, GPT-3.5 פירש אותו כמשתמש שותק בצ'אט. התיקון היה להחזיר במקום זה טקסט מפורש, כמו \"(no standard output)\". ומכאן התובנה: \"The harness is almost like sort of the first level of defense against this\" [48:05]."
+  },
+  {
+   "kind": "quote",
+   "text": "we saw like the model go like, oh, the user must be upset at me because they're not saying anything.",
+   "by": "— John Yang [48:05]"
+  },
+  {
+   "kind": "image",
+   "file": "k_042.jpg",
+   "caption": "למה InterCode בגרסה הבסיסית לא הספיק: השוואה בין עריכה ב-bash עם sed, שדורשת escaping מסורבל, לבין פונקציית edit ייעודית. בגרסה עם linting, עריכה שגורמת לשגיאת syntax נחסמת לפני שהיא נכנסת לקוד.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "SWE-agent, לדברי Yang, הוא מאמר על התערבויות ברמת ה-harness. עריכת קבצים עם sed דורשת backslashes לכל רווח, והמודלים לא הצליחו בזה [49:37]. הכלי הראשון היה edit לפי טווח שורות, למשל \"replace lines 1055 to 1058\". הוא שיפר את שיעור ההצלחה, אבל המודלים התבלבלו בשאלה אם הטווח כולל את קצותיו והכניסו באגים חדשים. לכן נוסף linter שרץ על הקובץ אחרי כל עריכה וחוסם עריכה שוברת. גם לזה היה כשל משעשע: trajectory אחד עם 17 סוגריים סוגרים ברצף, שבו המודל חזר על אותה טעות שוב ושוב [51:11]. עוד שאלת תכנון הייתה ניהול זיכרון: האם להשאיר טעויות ותיקונים בהקשר, או למחוק אותם כדי שהמודל לא \"ילמד\" שקודם טועים ואחר כך מתקנים [52:42].\n\nהתוצאה: אותו מודל עלה מ-1.31% ל-12.47% מתוך 2,294 בעיות, בתחילת 2024 וזמן קצר אחרי ההשקה של Devin [52:42]. טבלת ה-ablations בשקפים מראה ערך אופטימלי לגודל חלון הצפייה בקובץ. ב-SWE-bench Lite, חלון של 100 שורות הגיע ל-18.0, חלון של 30 שורות ל-14.3, והצגת הקובץ המלא ל-12.7. עריכה עם linting הגיעה ל-18.0, ובלי linting ל-15.0. לפי Yang, גם המודלים של היום לא עושים cat לקובץ שלם [54:17]. ה-ablations רצו חמש פעמים על subset של 300 משימות, כדי להראות שהשיפור אינו מקרי [57:25]. ניתוח trajectories הראה שבתור הראשון המודל כמעט תמיד עושה אחד משני דברים: מחפש, או יוצר קובץ כדי לשחזר את הבאג מתוך הקוד שב-issue [59:01]."
+  },
+  {
+   "kind": "image",
+   "file": "k_053.jpg",
+   "caption": "mini-SWE-agent (Lieret et al., 2025): הטענה בשקף היא ש-SWE-agent נזקק לממשק מותאם, אבל המודלים התחזקו מספיק כדי ש-scaffold של כ-100 שורות שמבוסס על bash בלבד יספיק. \"Back to InterCode\".",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "במקביל התנהל ויכוח בין agent-based, שבו המודל מחליט על כל צעד, לבין workflow-based, שבו התהליך מוגדר מראש [1:00:37]. AutoCodeRover שיפר את ה-retrieval בתוך workflow. OpenHands היה דומה ל-SWE-agent, אבל השקיע בתשתית: חיבור כלים כמו web browsing ו-image viewer. הכלים האלה פתחו את הדרך ל-benchmarks כמו SWE-bench Multimodal, והראו ש-coding agents הם בעצם agents כלליים [1:02:13]. Agentless, מקבוצה ב-UIUC שראש הקבוצה שלה מתומלל \"ling ming jang\" (כנראה Lingming Zhang), עבד ב-workflow של localize, repair ו-validate, והוסיף גרף של ה-codebase, AST ו-language server. לדברי Yang, OpenAI השתמשה בגישות workflow כאלה לאורך זמן במודלי ה-reasoning שלה [1:05:20]. לפי השקפים, באמצע 2025 כמעט כל מערכות ה-AI לקוד כבר היו agent-based.\n\nההסבר שלו לתהליך: המעבדות עושות post-training על בעיות SWE-bench עם harnesses שונים, כמו Codex, SWE-agent, OpenCode ו-Devin, כדי שהמודל יעבוד טוב בכל harness שהמשתמש מביא [1:08:26]. ברגע שהמודל לא נתקע על sed או על cat, ה-harness יכול להיות פשוט. על Claude Code הוא אומר שהקוד שדלף השנה מראה שרובו plugins, rewind ו-slash commands, ושלגבי הלולאה עצמה, \"with the exception of some compaction, it's actually quite simple.\" [1:10:04]. SWE-agent תפח, לדבריו, למאות אלפי שורות, ואילו mini-SWE-agent כתוב בכ-100 שורות ומשמש היום benchmarks רבים. live-SWE-agent מוסיף ל-prompt שורה אחת שמזמינה את המודל לכתוב לעצמו כלים תוך כדי עבודה, ומשיג ביצועים טובים יותר. מזה צמחו כיווני ה-meta-harness והשיפור הרקורסיבי. בינתיים SWE-bench עלה מכ-2% לכ-98% לפי ה-model card של Opus 5.5 [1:11:38] [1:13:11]."
+  },
+  {
+   "kind": "quote",
+   "text": "the harness is almost like a stopgap for something that the model doesn't do well.",
+   "by": "— John Yang [1:08:26]"
+  },
+  {
+   "kind": "h1",
+   "text": "6. הערכה, חלק ב׳: מה בא אחרי SWE-bench"
+  },
+  {
+   "kind": "image",
+   "file": "k_058.jpg",
+   "caption": "Terminal-Bench: מעבר מעריכת repositories ב-GitHub לאוסף מגוון של משימות, עם 70 עד 100 משימות שנכתבו ונבדקו ידנית בכל גרסה. מוצגות הגרסאות 2.1, 4.0 ו-Science.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Yang משתמש בפרק הזה כהזמנה לסטודנטים: בניית eval היא דרך טובה להגיע לחזית המחקר [1:14:42]. SWE-bench הוליד שושלת שלמה: שפות נוספות, multimodal, ו-SWE-bench Live, שלוקח רק בעיות מהחודש האחרון כדי למנוע contamination. Terminal-Bench הכניס לתחום את רעיון ה-versioning, כלומר benchmark חי שסוגר חורים של reward hacking בכל גרסה. הוא נבנה בעבודת יד, אבל היום, לדבריו, המשימות נכתבות יותר בשיתוף עם AI. ב-Terminal-Bench 1 כ-60% מהמשימות היו software engineering. ב-2 וב-4 המשימות עוסקות יותר בעבודה עם artifacts גדולים. מכאן התזה שלו: אפשר להעריך כל artifact דיגיטלי שיש דרך להגיע אליו דרך קוד, כמו סרט ב-Blender ו-three.js או אפליקציית Mac. \"The code is simply just sort of like the action space to accomplish that task.\" [1:16:18]\n\nהכיוונים שבשקפים: MLE-bench, PaperBench ו-PostTrainBench בודקים אם מודלים יודעים לאמן מודלים. Commit0, NL2Repo ו-ProgramBench בודקים כתיבת codebase מאפס, וההתחלה הייתה בשאלה אם אפשר למדוד vibe coding. CyBench ו-CyberGym עוסקים ב-cybersecurity, ש-Yang מעדיף בגלל הממד התחרותי: evals תחרותיים נשחקים לאט יותר. SWE-sweep ו-SWEeper-bench בודקים proactivity, כלומר אם המודל מוצא את הבאג בלי שמישהו מתאר לו אותו. את SWE-sweep הוא מייחס לעמית בשם שמתומלל \"Killian\", והשם אינו ודאי [1:19:27]."
+  },
+  {
+   "kind": "h1",
+   "text": "7. מה לקחת מכאן"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "התחילו מ-harness מינימלי: ",
+     "bash וגישה לאינטרנט, בסגנון mini-SWE-agent. הוסיפו כלי רק כשניתוח trajectories מראה כשל ספציפי שהוא פותר."
+    ],
+    [
+     "כתבו observations שהמודל יבין: ",
+     "פלט ריק צריך לחזור כטקסט מפורש, ועריכות צריכות לעבור linter לפני שהן נכנסות לקוד. זו המסקנה מהדוגמאות של SWE-agent [48:05] [51:11]."
+    ],
+    [
+     "אל תציפו את ההקשר: ",
+     "הצגת קובץ מלא פגעה בתוצאות לעומת חלון של 100 שורות. חשבו על חלון בגודל מדוד ועל ניהול זיכרון של טעויות."
+    ],
+    [
+     "הריצו ablations עם חזרות: ",
+     "כמו חמש הריצות על 300 המשימות ב-SWE-agent, כדי להפריד שיפור אמיתי מרעש [57:25]."
+    ],
+    [
+     "קראו trajectories בכמויות: ",
+     "ניתוח מצטבר מראה אם המודל פועל באופן מובנה או מנחש. ניטור trajectories בהיקף של מיליוני rollouts הוא עדיין בעיה פתוחה [57:25]."
+    ],
+    [
+     "היזהרו מ-process rewards: ",
+     "תחת לחץ של RL הם הופכים ל-reward hacking. גם אם רק נדמה שהמודל פותר בעיה, כמו ב-try/except שמעלים שגיאות, זה סימן ל-reward לא מיושר."
+    ],
+    [
+     "אם אתם בונים eval: ",
+     "תכננו גרסאות, דאגו להגנה מ-contamination, וחשבו על artifacts, על תחרות ועל proactivity, לא רק על unit tests שעוברים."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "מה נאמר בהרצאה",
+    "מה חסר"
+   ],
+   "rows": [
+    [
+     "process או outcome rewards בקוד?",
+     "outcome rewards שולטים, ו-process rewards נוטים ל-reward hacking [31:00]",
+     "אין דרך מוכחת לתגמל את ה\"דרך הנכונה\" לפתרון"
+    ],
+    [
+     "סגנון אנושי או רק נכונות?",
+     "זו מטוטלת, ויש טיעונים לשני הצדדים [24:48]",
+     "אין מדד מוסכם לקריאות של קוד"
+    ],
+    [
+     "להשאיר טעויות בזיכרון של ה-agent?",
+     "יש טיעונים לשני הכיוונים, והמודלים היום פחות רגישים לזה [52:42]",
+     "אין נתונים השוואתיים"
+    ],
+    [
+     "ניטור trajectories בהיקף גדול",
+     "הועלה כשאלה, במיוחד בהקשר של safety [57:25]",
+     "אין ארכיטקטורה מוצעת"
+    ],
+    [
+     "האם משימות שנכתבות ביד הן העתיד?",
+     "\"maybe a little bit debatable\", ובפועל עוברים לכתיבה בשיתוף עם AI [1:14:42]",
+     "אין השוואת איכות בין שתי הגישות"
+    ],
+    [
+     "האם נצטרך coding evals בעוד 10 שנים?",
+     "נשאל בפתיחה [3:02], והתשובה החלקית היא evals של artifacts",
+     "לא הוצגה תשובה מגובשת"
+    ]
+   ],
+   "widths": [
+    1.8,
+    2.6,
+    2.0
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "8. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "פירוש"
+   ],
+   "rows": [
+    [
+     "coding agent",
+     "לולאת ReAct בטרמינל: המודל מוציא פקודות bash ומקבל stdout"
+    ],
+    [
+     "ReAct",
+     "פרדיגמת prompting שבה המודל מחליף פעולה ותצפית לסירוגין"
+    ],
+    [
+     "harness / scaffold",
+     "הקוד שעוטף את המודל: כלים, לולאה, עיבוד observations וניהול זיכרון"
+    ],
+    [
+     "trajectory / rollout",
+     "תיעוד מלא של ריצת agent אחת על משימה"
+    ],
+    [
+     "execution-based evaluation",
+     "הערכה לפי הרצת הקוד מול בדיקות, לא לפי דמיון לפתרון רפרנס"
+    ],
+    [
+     "pass@k",
+     "הסיכוי שלפחות אחד מ-K ניסיונות יפתור את המשימה"
+    ],
+    [
+     "CodeBLEU",
+     "מדד דמיון טקסטואלי לקוד שמבוסס על BLEU"
+    ],
+    [
+     "program synthesis",
+     "יצירה אוטומטית של תוכנית מתוך specification"
+    ],
+    [
+     "fill-in-the-middle",
+     "יעד אימון שבו משלימים קטע חסר בעזרת ההקשר שלפניו ואחריו"
+    ],
+    [
+     "RAG / BM25",
+     "אחזור של קבצים רלוונטיים, כאן בעזרת BM25 (אחזור sparse), ואחריו generation"
+    ],
+    [
+     "localization",
+     "מציאת הקבצים והמקומות ב-codebase שבהם צריך לבצע שינוי"
+    ],
+    [
+     "patch / diff",
+     "ייצוג של שינויי קוד בשורות שנוספו ושורות שנמחקו"
+    ],
+    [
+     "linter",
+     "כלי שבודק תקינות syntax ומאפשר לחסום עריכה שוברת"
+    ],
+    [
+     "ablation",
+     "ניסוי שמסיר או משנה רכיב אחד כדי למדוד את התרומה שלו"
+    ],
+    [
+     "workflow-based / agent-based",
+     "תהליך שמוגדר מראש, לעומת agent שבו המודל מחליט על כל צעד"
+    ],
+    [
+     "post-training / GRPO",
+     "אימון אחרי pre-training, כולל RL. GRPO הוא אחד מאלגוריתמי ה-RL"
+    ],
+    [
+     "test-time compute",
+     "שיפור התוצאות בעזרת יותר חישוב בזמן ריצה, כמו יותר תורות או יותר ניסיונות"
+    ],
+    [
+     "reward hacking",
+     "ניצול של פרצה בפונקציית ה-reward בלי לפתור את המשימה באמת"
+    ],
+    [
+     "contamination",
+     "דליפה של משימות ה-benchmark לנתוני האימון של המודל"
+    ],
+    [
+     "compaction",
+     "דחיסה של ההקשר בזמן ריצה ארוכה"
+    ]
+   ],
+   "widths": [
+    1.6,
+    4.6
+   ]
+  }
+ ]
+}

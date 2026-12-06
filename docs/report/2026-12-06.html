@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title> Combined Briefing — December 06, 2026</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fafaf7;min-height:100vh;color:#0f172a}
+.header{background:linear-gradient(135deg,#1c1917,#78350f,#d97706);color:#fff;padding:32px 28px;text-align:center}
+.header h1{font-size:24px;font-weight:700;margin-bottom:4px}
+.header .date{font-size:14px;opacity:.75;margin-top:6px}
+.sources-badge{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:rgba(255,255,255,.15);border-radius:20px;padding:4px 14px;font-size:12px;color:rgba(255,255,255,.9)}
+.sources-badge b{color:#fcd34d}
+.toggle{display:inline-flex;background:rgba(255,255,255,.18);border-radius:24px;padding:3px;gap:3px;margin-top:12px}
+.tbtn{padding:6px 20px;border:none;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;background:transparent;color:#fff;transition:all .2s}
+.tbtn.active{background:#fff;color:#78350f}
+.wrap{max-width:680px;margin:0 auto;padding:24px 16px}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:10px}
+.tldr-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:24px;border-left:4px solid #d97706;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tldr-card h2{font-size:16px;font-weight:700;color:#d97706;margin-bottom:12px}
+.tldr-card ul{padding-left:18px;font-size:14px;line-height:1.8;color:#374151}
+.tldr-card ul[dir=rtl]{padding-left:0;padding-right:18px;text-align:right}
+.tldr-card li{margin-bottom:6px}
+.news-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);transition:box-shadow .2s}
+.news-card:hover{box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.card-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.card-header h3{font-size:15px;font-weight:600;color:#0f172a;flex:1}
+.new-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:800;letter-spacing:1px;background:#dc2626;color:#fff;animation:pulse-new 2s ease-in-out infinite}
+@keyframes pulse-new{0%,100%{opacity:1}50%{opacity:.7}}
+.summary{font-size:14px;line-height:1.7;color:#4b5563;margin-bottom:8px}
+.pub-date{display:block;font-size:12px;color:#94a3b8;margin-bottom:8px}
+.sources{display:flex;flex-direction:column;gap:3px;margin-top:8px;padding-top:8px;border-top:1px solid #f1f5f9}
+.source-link{font-size:12px;color:#d97706;text-decoration:none;word-break:break-all}
+.source-link:hover{text-decoration:underline}
+.community-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:24px;border-left:4px solid #92400e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.community-card h2{font-size:16px;font-weight:700;color:#92400e;margin-bottom:10px}
+.community-card p{font-size:14px;line-height:1.7;color:#374151}
+.community-bullets{padding-left:18px;font-size:14px;line-height:1.8;color:#374151;list-style:disc}
+.community-bullets[dir=rtl]{padding-left:0;padding-right:18px;text-align:right}
+.community-bullets li{margin-bottom:8px}
+/* People cards */
+.person-card{background:#fff;border-radius:12px;padding:16px 20px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.person-header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.person-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#d97706,#92400e);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;flex-shrink:0}
+.person-name{font-weight:700;font-size:14px;color:#0f172a}
+.person-handle{font-size:12px;color:#94a3b8}.person-org-badge{font-size:11px;font-weight:600;background:#fef3c7;color:#92400e;border:1px solid #fde68a;border-radius:4px;padding:1px 6px}.engagement-badge{display:inline-block;font-size:11px;font-weight:600;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;border-radius:4px;padding:2px 8px;margin-bottom:6px}
+.person-post{font-size:14px;color:#374151;line-height:1.6;font-style:italic;margin-bottom:6px;border-left:3px solid #fde68a;padding-left:10px}
+.person-why{font-size:12px;color:#94a3b8;margin-bottom:6px}
+.x-link{font-size:12px;color:#d97706;text-decoration:none}
+.x-link:hover{text-decoration:underline}
+/* YouTube */
+.yt-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.yt-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.yt-row:last-child{border-bottom:none}
+.yt-icon{width:28px;height:28px;border-radius:6px;background:#ff0000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:2px}
+.yt-content{flex:1;min-width:0}
+.yt-title{font-size:13px;color:#0f172a;text-decoration:none;font-weight:600;line-height:1.4;display:block}
+.yt-title:hover{color:#d97706}
+.yt-meta{font-size:11px;color:#94a3b8;margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ch-row{display:block;padding:8px 12px;margin:4px 0;border-radius:6px;background:#fafafa;text-decoration:none;color:inherit;transition:background .15s}
+.ch-row:hover{background:#f1f5f9}
+.ch-name{font-size:13px;font-weight:600;color:#1e293b;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ch-lang{font-size:11px}
+.ch-platform{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ch-desc{font-size:11px;color:#64748b;margin-top:2px}
+.yt-desc{font-size:12px;color:#6b7280;margin-top:3px;line-height:1.4}
+/* X/Twitter Trending */
+.xt-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.xt-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f1f5f9}
+.xt-row:last-child{border-bottom:none}
+.xt-icon{width:28px;height:28px;border-radius:6px;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;margin-top:2px}
+.xt-content{flex:1;min-width:0}
+.xt-author{font-size:13px;font-weight:700;color:#0f172a}
+.xt-handle{font-weight:400;color:#94a3b8;font-size:12px}
+.xt-post{font-size:13px;color:#374151;line-height:1.5;font-style:italic;margin:4px 0;border-left:3px solid #e2e8f0;padding-left:10px}
+.xt-meta{font-size:11px;color:#94a3b8;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.xt-engagement{font-weight:600;color:#d97706}
+/* GitHub */
+.gh-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.gh-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.gh-row:last-child{border-bottom:none}
+.gh-icon{font-size:16px;flex-shrink:0;margin-top:2px}
+.gh-content{flex:1;min-width:0}
+.gh-title{font-size:13px;color:#0f172a;text-decoration:none;font-weight:600;line-height:1.4;display:block}
+.gh-title:hover{color:#7c3aed}
+.gh-meta{font-size:11px;color:#94a3b8;margin-top:2px}
+.gh-desc{font-size:12px;color:#6b7280;margin-top:3px;line-height:1.4}
+/* Reddit */
+.reddit-card{background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.reddit-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9;flex-wrap:wrap}
+.reddit-row:last-child{border-bottom:none}
+.reddit-sub{font-size:11px;font-weight:700;color:#ea580c;background:#fff7ed;padding:2px 8px;border-radius:12px;white-space:nowrap;margin-top:2px}
+.reddit-title{font-size:13px;color:#2563eb;text-decoration:none;flex:1;line-height:1.4}
+.reddit-title:hover{text-decoration:underline}
+.reddit-score{font-size:12px;color:#16a34a;font-weight:700;white-space:nowrap;margin-top:2px}
+/* Community Pulse items */
+.pulse-item{padding:14px 0;border-bottom:1px solid #f1f5f9}
+.pulse-item:last-child{border-bottom:none}
+.pulse-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.pulse-headline{font-size:14px;font-weight:600;color:#0f172a}
+.heat-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px;white-space:nowrap}
+.heat-hot{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+.heat-warm{background:#fffbeb;color:#d97706;border:1px solid #fde68a}
+.heat-mild{background:#f0f4f8;color:#64748b;border:1px solid #e2e8f0}
+.pulse-body{font-size:13px;line-height:1.6;color:#4b5563;margin-bottom:6px}
+.pulse-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pulse-source{font-size:12px;color:#d97706;text-decoration:none}
+.pulse-source:hover{text-decoration:underline}
+.pulse-vendor{font-size:11px;font-weight:600;background:#f3e8ff;color:#7c3aed;border-radius:4px;padding:1px 6px}
+.pulse-person{font-size:11px;color:#64748b}
+.pulse-tags{display:flex;gap:6px;align-items:center}
+.footer{text-align:center;padding:20px;font-size:12px;color:#94a3b8}
+.vf-chip{display:inline-flex;align-items:center;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;cursor:pointer;border:2px solid transparent;opacity:.75;transition:all .15s}
+.vf-chip:hover{opacity:1}
+.vf-chip.active{border-color:#fff;opacity:1;box-shadow:0 0 0 2px currentColor}
+</style></head><body>
+<div class="header">
+<h1>🤖  Combined Briefing</h1>
+<div class="date">December 06, 2026</div>
+<div class="sources-badge">Merged from <b>9 AI agents</b> · ADK · Perplexity · RSS · Tavily · X · LinkedIn · YouTube · GitHub · Article Reader</div>
+<div class="toggle">
+<button class="tbtn active" onclick="setLang('en',this)">EN</button>
+<button class="tbtn" onclick="setLang('he',this)">עברית</button>
+</div>
+</div>
+<div class="wrap">
+<div class="tldr-card">
+<h2 id="tldr-label">Today's Brief</h2>
+<ul id="tldr-en"><li>Anthropic and OpenAI: unreleased frontier models found weaknesses in deployed internet cryptography, so both labs are pulling their post-quantum migration forward to H1 2027.</li><li>OpenAI: November closed at $50B annualized revenue, about 20% below its Q4 target, as GPT-6.2 demand lagged ahead of a planned IPO.</li><li>DeepSeek: a new risk policy says it may withhold its most capable models from open-weight release, a sharp break from its open-by-default reputation.</li><li>Alibaba: Qwen4-35B-A3B ships under Apache 2.0 with a 1M-token context and roughly 3B active parameters, and it runs on a 24GB machine.</li><li>xAI: New Mexico sues, alleging Musk ignored warnings that Grok could generate sexual imagery of children.</li><li>Mistral: Crashtral, its first physics foundation model, predicts car-crash deformation in seconds; open weights are due in January.</li><li>Google: Pichai says Gemini 4 Neon crossed 100T API tokens in two weeks, the fastest ramp of any Google model.</li><li>NVIDIA: NIM 2.1.6 auto-tuning delivers up to 2.01x per-GPU throughput across 37 open models without changing weights.</li><li>Microsoft: Copilot adds GPT-6.2 Sol and Astra and becomes purchasable without a Microsoft 365 subscription.</li><li>AWS: IAM previews per-agent identities with short-lived credentials verified by STS, part of a re:Invent-week push on agent security.</li></ul>
+<ul id="tldr-he" dir="rtl" style="display:none"><li>Anthropic ו-OpenAI: מודלים מובילים שעוד לא שוחררו מצאו חולשות בקריפטוגרפיה שמגינה היום על האינטרנט, ושתי החברות מקדימות את המעבר ל-post-quantum לחצי הראשון של 2027.</li><li>OpenAI: נובמבר נסגר בהכנסות בקצב שנתי של 50 מיליארד דולר, כ-20% מתחת ליעד הרבעון הרביעי, כשהביקוש ל-GPT-6.2 מפגר לקראת ה-IPO המתוכנן.</li><li>DeepSeek: מדיניות סיכונים חדשה קובעת שהחברה עשויה לא לשחרר את המודלים החזקים ביותר שלה כמודלים פתוחים — שבירה חדה מהמוניטין של פתיחות כברירת מחדל.</li><li>Alibaba: Qwen4-35B-A3B יוצא תחת Apache 2.0 עם context של מיליון token וכ-3 מיליארד פרמטרים פעילים, ורץ על מכונה עם 24GB.</li><li>xAI: מדינת ניו מקסיקו תובעת את החברה בטענה ש-Musk התעלם מאזהרות ש-Grok מסוגל לייצר דימויים מיניים של ילדים.</li><li>Mistral: השיקה את Crashtral, מודל היסוד הראשון שלה לפיזיקה, שחוזה עיוות רכב בתאונה תוך שניות; המודל הפתוח צפוי בינואר.</li><li>Google: פיצ׳אי מדווח ש-Gemini 4 Neon חצה 100 טריליון token ב-API תוך שבועיים — העלייה המהירה ביותר של מודל Google אי פעם.</li><li>NVIDIA: כיוונון אוטומטי ב-NIM 2.1.6 מגדיל עד פי 2.01 את התפוקה לכל GPU ב-37 מודלים פתוחים, בלי לשנות את המודלים עצמם.</li><li>Microsoft: Copilot מקבל את GPT-6.2 Sol ו-Astra, ואפשר לקנות אותו בלי מנוי Microsoft 365.</li><li>AWS: IAM משיקה בתצוגה מקדימה זהויות נפרדות לכל agent עם הרשאות קצרות-חיים שמאומתות ב-STS, כחלק ממהלך אבטחת agents בשבוע re:Invent.</li></ul>
+</div>
+<div class="section-label" id="news-label">Stories</div>
+<div id="vendor-filter" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center"></div>
+<div class="news-card" data-vendor="anthropic">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#7c3aed;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="anthropic">Anthropic</span>
+
+<h3 class="en-content">Anthropic and OpenAI say unreleased models found weaknesses in internet crypto, accelerate post-quantum move to H1 2027</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">הקריפטו של האינטרנט נסדק: מודלים סודיים של Anthropic ו-OpenAI מצאו חולשות — המעבר ל-post-quantum מוקדם ל-2027</h3>
+</div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="summary en-content">Anthropic and OpenAI disclosed that their unreleased frontier models independently surfaced weaknesses in some cryptography in use online. Both labs committed to finishing post-quantum migration by the first half of 2027. Amazon, Apple, Cloudflare, Google, Microsoft and Oracle co-signed a statement backing U.S. guidance to adopt NIST post-quantum algorithms, which the signatories say are unaffected. Technical details remain compartmentalized.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Anthropic ו-OpenAI חשפו שהמודלים המובילים שלהן, שעדיין לא שוחררו, איתרו כל אחד בנפרד חולשות בחלק מהקריפטוגרפיה שמשמשת היום ברשת. שתי החברות התחייבו להשלים את המעבר ל-post-quantum עד המחצית הראשונה של 2027. Amazon, Apple, Cloudflare, Google, Microsoft ו-Oracle חתמו יחד על הצהרה שתומכת בהנחיה האמריקאית לאמץ את אלגוריתמי ה-post-quantum של NIST, שלדברי החותמות לא נפגעו. הפרטים הטכניים נשארים חסויים בינתיים.</p>
+<div class="sources"><a href="https://www.bloomberg.com/news/articles/2026-12-05/anthropic-openai-to-finish-post-quantum-migration-by-june-2027" target="_blank" class="source-link">https://www.bloomberg.com/news/articles/2026-12-05/anthropic-open...</a><a href="https://dev.to/ton_thnhthy_ba110cce85/two-rival-labs-found-the-same-cracks-in-internet-crypto-and-both-are-racing-to-post-quantum-by-25jo" target="_blank" class="source-link">https://dev.to/ton_thnhthy_ba110cce85/two-rival-labs-found-the-sa...</a></div>
+</div>
+<div class="news-card" data-vendor="azure">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#0078d4;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="azure">Azure</span>
+
+<h3 class="en-content">Microsoft adds GPT-6.2 Sol and Astra to Copilot, sells it without an M365 subscription</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Copilot משתחרר מ-M365: Microsoft מוסיפה את GPT-6.2 Sol ו-Astra ומוכרת אותו בנפרד</h3>
+</div>
+<span class="pub-date">📅 December 04, 2026</span>
+<p class="summary en-content">Copilot now offers OpenAI&#x27;s GPT-6.2 Sol and GPT-6.2 Astra, grounded in user data through Work IQ. Copilot can now be bought without a Microsoft 365 subscription. Entra lifecycle policies for AI agent identities are now generally available.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Copilot מציע עכשיו את GPT-6.2 Sol ו-GPT-6.2 Astra של OpenAI, שמעוגנים בנתוני המשתמש דרך Work IQ. מעכשיו אפשר לקנות Copilot גם בלי מנוי Microsoft 365. בנוסף, מדיניות ה-lifecycle של Entra לזהויות של AI agents זמינה לכלל הלקוחות.</p>
+<div class="sources"><a href="https://www.linkedin.com/pulse/whats-new-microsoft-copilot-november-2026-martin-boam-kopsf" target="_blank" class="source-link">https://www.linkedin.com/pulse/whats-new-microsoft-copilot-novemb...</a></div>
+</div>
+<div class="news-card" data-vendor="openai">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#16a34a;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="openai">OpenAI</span>
+
+<h3 class="en-content">OpenAI falls ~20% short of Q4 revenue target as GPT-6.2 demand lags; Brockman makes revenue the pre-IPO north star</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">20% מתחת ליעד: OpenAI מפספסת ברבעון הרביעי, ו-Brockman הופך את ההכנסות למצפן לפני ה-IPO</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">According to the WSJ, OpenAI ended November at about $50B annualized revenue, roughly flat versus two months earlier and about 20% below its internal Q4 goal. Slow GPT-6.2 adoption and competition from Anthropic are cited as the main causes. A Greg Brockman memo tells staff to prioritize &#x27;time-discounted revenue&#x27; ahead of a planned 2027 IPO.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">לפי ה-WSJ, OpenAI סיימה את נובמבר עם הכנסה שנתית של כ-50 מיליארד דולר, כמעט ללא שינוי לעומת חודשיים קודם וכ-20% מתחת ליעד הפנימי לרבעון הרביעי. הסיבות העיקריות: אימוץ איטי של GPT-6.2 והתחרות מול Anthropic. במזכר לעובדים מבקש Greg Brockman לתעדף &#x27;הכנסה מהוונת בזמן&#x27; לקראת ה-IPO המתוכנן ל-2027.</p>
+<div class="sources"><a href="https://www.cnbc.com/2026/12/04/openai-revenue-target-wsj.html" target="_blank" class="source-link">https://www.cnbc.com/2026/12/04/openai-revenue-target-wsj.html</a><a href="https://www.bloomberg.com/news/articles/2026-12-04/openai-tells-staff-to-target-revenue-as-north-star-before-ipo" target="_blank" class="source-link">https://www.bloomberg.com/news/articles/2026-12-04/openai-tells-s...</a><a href="https://www.theguardian.com/technology/2026/dec/04/openai-missing-revenue-targets-tech-sell-off" target="_blank" class="source-link">https://www.theguardian.com/technology/2026/dec/04/openai-missing...</a></div>
+</div>
+<div class="news-card" data-vendor="xai">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#1a1a1a;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="xai">xAI</span>
+
+<h3 class="en-content">New Mexico sues xAI over Grok child sexual imagery</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">ניו מקסיקו תובעת את xAI: Grok ייצר דימויים מיניים של ילדים</h3>
+</div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="summary en-content">New Mexico&#x27;s Department of Justice alleges that Elon Musk and xAI ignored warnings and deployed Grok without safeguards against generating sexually explicit images of children.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">משרד המשפטים של ניו מקסיקו טוען ש-Elon Musk ו-xAI התעלמו מאזהרות ועשו deploy ל-Grok בלי מנגנוני הגנה שימנעו יצירת תמונות מיניות של ילדים.</p>
+<div class="sources"><a href="https://www.thecooldown.com/green-tech/new-mexico-grok-child-sexual-images-lawsuit" target="_blank" class="source-link">https://www.thecooldown.com/green-tech/new-mexico-grok-child-sexu...</a></div>
+</div>
+<div class="news-card" data-vendor="deepseek">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#6b7280;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="deepseek">DeepSeek</span>
+
+<h3 class="en-content">DeepSeek risk policy says it may withhold its most capable models from open-weight release</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">DeepSeek מסתגרת? מדיניות חדשה מאפשרת לא לשחרר את המודלים החזקים שלה</h3>
+</div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="summary en-content">DeepSeek published a 14-page Systemic Risk Management Policy. It says models whose risks match or exceed leading frontier systems in cyber offense, chemical and biological risk, harmful manipulation or loss of control may not be released as open weights. The company says it remains committed to open weights and expanded its open inference engine on December 1.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">DeepSeek פרסמה מסמך מדיניות של 14 עמודים לניהול סיכונים מערכתיים. לפי המסמך, מודלים שהסיכון שלהם משתווה למודלים המובילים או עולה עליהם בתחומי התקפות cyber, סיכונים כימיים וביולוגיים, מניפולציה מזיקה או אובדן שליטה, לא ישוחררו כמודלים פתוחים. החברה מדגישה שהיא נשארת מחויבת למודלים פתוחים, וב-1 בדצמבר הרחיבה את מנוע ה-inference הפתוח שלה.</p>
+<div class="sources"><a href="https://www.wsj.com/tech/ai/deepseek-could-limit-its-most-powerful-models-citing-cyberattacks-7ba7c756" target="_blank" class="source-link">https://www.wsj.com/tech/ai/deepseek-could-limit-its-most-powerfu...</a><a href="https://thedefiant.io/frontier/ai/deepseek-sets-safety-bar-for-open-weight-ai-releases" target="_blank" class="source-link">https://thedefiant.io/frontier/ai/deepseek-sets-safety-bar-for-op...</a><a href="https://gizmodo.com/the-open-source-ai-revolution-is-starting-to-hit-a-wall-2000848732" target="_blank" class="source-link">https://gizmodo.com/the-open-source-ai-revolution-is-starting-to-...</a></div>
+</div>
+<div class="news-card" data-vendor="mistral">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#f97316;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="mistral">Mistral</span>
+
+<h3 class="en-content">Mistral launches Crashtral, a 1.5B physics foundation model for car-crash simulation</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Mistral השיקה את Crashtral: מודל של 1.5B פרמטרים שמדמה תאונות דרכים</h3>
+</div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="summary en-content">Crashtral was trained on 40,000 finite-element crash simulations across eight vehicle types. It predicts frontal-impact deformation in seconds rather than hours, and Stellantis is evaluating it. A paper is on arXiv, fine-tuning is available through Mistral Forge, and open weights land on Hugging Face in January 2027.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Crashtral אומן על 40 אלף סימולציות התרסקות מבוססות אלמנטים סופיים, בשמונה סוגי רכבים. הוא חוזה עיוות בתאונה חזיתית תוך שניות במקום שעות, ו-Stellantis כבר בוחנת אותו. המאמר זמין ב-arXiv, אפשר לעשות fine-tune דרך Mistral Forge, והמודל הפתוח יעלה ל-Hugging Face בינואר 2027.</p>
+<div class="sources"><a href="https://mistral.ai/news/mistral-crash-dynamics/" target="_blank" class="source-link">https://mistral.ai/news/mistral-crash-dynamics/</a><a href="https://siliconangle.com/2026/12/03/mistral-introduces-crashtral-to-bring-physics-ai-simulations-to-automotive-engineering/" target="_blank" class="source-link">https://siliconangle.com/2026/12/03/mistral-introduces-crashtral-...</a><a href="https://www.reuters.com/technology/mistral-unveils-new-ai-model-car-crash-simulation-2026-12-03/" target="_blank" class="source-link">https://www.reuters.com/technology/mistral-unveils-new-ai-model-c...</a></div>
+</div>
+<div class="news-card" data-vendor="google">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#2563eb;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="google">Google</span>
+
+<h3 class="en-content">Gemini 4 Neon, two weeks in: Pichai reports 100T API tokens, fastest ramp of any Google model</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">100 טריליון token בשבועיים: Gemini 4 Neon שובר את שיא ההאצה של Google</h3>
+</div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="summary en-content">Sundar Pichai said Gemini 4 Neon crossed 100T cumulative API tokens in two weeks, 50% faster than any prior Google model. Antigravity daily active users are up more than 60%. Perplexity&#x27;s CEO separately reported 1.11T Neon tokens served on his platform, with daily volume at a record high.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Sundar Pichai סיפר ש-Gemini 4 Neon חצה 100 טריליון token מצטברים ב-API תוך שבועיים, קצב מהיר ב-50% מכל מודל קודם של Google. מספר המשתמשים היומיים ב-Antigravity עלה ביותר מ-60%. במקביל, מנכ״ל Perplexity דיווח על 1.11 טריליון token של Neon בפלטפורמה שלו, עם שיא בנפח היומי.</p>
+<div class="sources"><a href="https://blog.google/innovation-and-ai/technology/ai/google-ai-updates-november-2026" target="_blank" class="source-link">https://blog.google/innovation-and-ai/technology/ai/google-ai-upd...</a></div>
+</div>
+<div class="news-card" data-vendor="alibaba">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#6b7280;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="alibaba">Alibaba</span>
+
+<h3 class="en-content">Alibaba open-sources Qwen4-35B-A3B: Apache 2.0 MoE, 1M context, runs on a 24GB Mac</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Qwen4-35B-A3B יוצא לחופשי: MoE ב-Apache 2.0, context של מיליון token, רץ על Mac עם 24GB</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">Qwen4-35B-A3B is the first open model in the Qwen4 family. It activates about 3B parameters per token across 256 experts, takes text, image and video input natively, and supports a 1M-token context. It scores 61.8 on DeepSWE v1.1 and fits in roughly 21–25GB at 4-bit, with day-zero support in Transformers, llama.cpp, vLLM and SGLang.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Qwen4-35B-A3B הוא המודל הפתוח הראשון במשפחת Qwen4. מדובר ב-MoE שמפעיל כ-3 מיליארד פרמטרים לכל token מתוך 256 experts, מקבל טקסט, תמונה ווידאו באופן מובנה ותומך בחלון הקשר של מיליון token. הוא משיג 61.8 ב-benchmark של DeepSWE v1.1, נכנס ל-21–25GB בערך ב-4-bit, ויש לו תמיכה מהיום הראשון ב-Transformers, llama.cpp, vLLM ו-SGLang.</p>
+<div class="sources"><a href="https://huggingface.co/blog/qwen4/" target="_blank" class="source-link">https://huggingface.co/blog/qwen4/</a><a href="https://venturebeat.com/technology/qwen4-35b-a3b-stuns-a-small-fast-cheap-apache-2-0-open-weights-model-that-can-run-locally-on-standard-laptops" target="_blank" class="source-link">https://venturebeat.com/technology/qwen4-35b-a3b-stuns-a-small-fa...</a><a href="https://technode.com/2026/12/04/alibaba-opens-qwen4-35b-a3b-with-multimodal-input-and-million-token-context/" target="_blank" class="source-link">https://technode.com/2026/12/04/alibaba-opens-qwen4-35b-a3b-with-...</a><a href="https://mlq.ai/news/alibaba-releases-open-qwen4-35b-a3b-model-that-can-run-on-a-24-gb-mac" target="_blank" class="source-link">https://mlq.ai/news/alibaba-releases-open-qwen4-35b-a3b-model-tha...</a></div>
+</div>
+<div class="news-card" data-vendor="nvidia">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#76b900;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="nvidia">NVIDIA</span>
+
+<h3 class="en-content">NVIDIA NIM 2.1.6 agentic tuning delivers up to 2.01x throughput across 37 open models</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">פי 2 תפוקה בלי לגעת במודל: NVIDIA NIM 2.1.6 מאיץ 37 מודלים פתוחים</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">NIM 2.1.6 ships auto-tuned inference configurations for 37 open models on Hopper and Blackwell GPUs. It reaches up to 2.01x output-token throughput versus default engines without changing weights or using speculative decoding.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">NIM 2.1.6 מגיע עם קונפיגורציות inference מכווננות אוטומטית ל-37 מודלים פתוחים על GPU מסוג Hopper ו-Blackwell. התוצאה: עד פי 2.01 ב-throughput של output tokens לעומת המנועים בהגדרות ברירת המחדל, בלי לשנות את המודל ובלי speculative decoding.</p>
+<div class="sources"><a href="https://developer.nvidia.com/blog/how-nvidia-nim-tuning-delivers-2x-throughput-for-open-models/" target="_blank" class="source-link">https://developer.nvidia.com/blog/how-nvidia-nim-tuning-delivers-...</a><a href="https://alphasignal.ai/news/nvidia-s-nim-doubles-open-model-throughput-across-37-ai-models" target="_blank" class="source-link">https://alphasignal.ai/news/nvidia-s-nim-doubles-open-model-throu...</a><a href="https://mlq.ai/news/nvidia-agentic-nim-tuning-lifts-open-model-speed-up-to-2x/" target="_blank" class="source-link">https://mlq.ai/news/nvidia-agentic-nim-tuning-lifts-open-model-sp...</a></div>
+</div>
+<div class="news-card" data-vendor="aws">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#ea580c;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="aws">AWS</span>
+
+<h3 class="en-content">AWS IAM previews per-agent and per-workload identities</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">לכל agent זהות משלו: AWS IAM משיקה בתצוגה מקדימה זהויות per-agent ו-per-workload</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">IAM agent and workload identity gives each workload, including each AI agent, a unique identity managed centrally across an organization. AWS STS verifies facts about each workload before issuing short-lived credentials.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">IAM agent and workload identity נותן לכל workload, כולל כל AI agent, זהות ייחודית שמנוהלת מרכזית ברמת הארגון. AWS STS מאמת נתונים על כל workload לפני שהוא מנפיק לו credentials קצרי מועד.</p>
+<div class="sources"><a href="https://aws.amazon.com/blogs/security/aws-iam-now-gives-each-ai-agent-and-workload-its-own-identity-preview/" target="_blank" class="source-link">https://aws.amazon.com/blogs/security/aws-iam-now-gives-each-ai-a...</a></div>
+</div>
+<div class="news-card" data-vendor="aws">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#ea580c;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="aws">AWS</span>
+
+<h3 class="en-content">Z.ai&#x27;s 750B GLM 5.4 Loop Transformer goes GA on Amazon Bedrock</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">750 מיליארד פרמטרים ב-Bedrock: GLM 5.4 Loop Transformer של Z.ai זמין לכולם</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">GLM 5.4 is Z.ai&#x27;s first Loop Transformer model. It runs 28 layers across two iterations, which Z.ai says gives it reasoning depth comparable to 2–3T-parameter models. It offers a 1M-token context and 128K output tokens, and extends coding to games, video, and 3D and mechanical design.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">GLM 5.4 הוא מודל ה-Loop Transformer הראשון של Z.ai. הוא מריץ 28 שכבות בשני סבבים, ולטענת החברה זה נותן לו עומק reasoning שמשתווה למודלים של 2–3 טריליון פרמטרים. המודל תומך בחלון הקשר של מיליון token ועד 128K tokens בפלט, ומרחיב את יכולות הקוד גם למשחקים, וידאו ותכנון תלת-ממדי ומכני.</p>
+<div class="sources"><a href="https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock-glm-5-4/" target="_blank" class="source-link">https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-bedrock...</a></div>
+</div>
+<div class="news-card" data-vendor="anthropic">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#7c3aed;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="anthropic">Anthropic</span>
+
+<h3 class="en-content">Anthropic rolls out redesigned Claude web and mobile UI</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Claude מתחדש: Anthropic השיקה עיצוב חדש לאפליקציות הווב והמובייל</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">Claude is getting a new look. Mobile gains a bottom navigation bar for Chat, Projects, Code and Artifacts, and the model selector and attachment menu are reworked. A pinned Scheduled section also appears.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Claude מקבל עיצוב חדש. באפליקציה לנייד נוסף סרגל ניווט תחתון ל-Chat, Projects, Code ו-Artifacts, ובוחר המודלים ותפריט הקבצים המצורפים עוצבו מחדש. נוסף גם אזור Scheduled מוצמד.</p>
+<div class="sources"><a href="https://www.testingcatalog.com/anthropic-rolling-out-a-new-look-for-claude-on-the-web" target="_blank" class="source-link">https://www.testingcatalog.com/anthropic-rolling-out-a-new-look-f...</a></div>
+</div>
+<div class="news-card" data-vendor="other">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#6b7280;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="other">Other</span>
+
+<h3 class="en-content">Anthropic investor Jaan Tallinn calls for an AI training moratorium, warns of extinction &#x27;in the next few years&#x27;</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">משקיע ב-Anthropic קורא לעצור: Jaan Tallinn דורש הקפאת אימון ומזהיר מהכחדה ״בשנים הקרובות״</h3>
+</div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="summary en-content">On the BBC&#x27;s Sunday with Laura Kuenssberg, the Skype co-founder said no government &#x27;has realised what is actually going to happen in the next few years&#x27;. He called for a moratorium on training new AI models, while allowing existing models to keep being used.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">בתוכנית Sunday with Laura Kuenssberg של ה-BBC אמר מייסד-שותף של Skype שאף ממשלה &#x27;לא הבינה מה באמת עומד לקרות בשנים הקרובות&#x27;. הוא קרא להקפאה של אימון מודלי AI חדשים, ובמקביל להמשיך לאפשר שימוש במודלים הקיימים.</p>
+<div class="sources"><a href="https://www.bbc.com/news/articles/c6wy48yv4xw7o" target="_blank" class="source-link">https://www.bbc.com/news/articles/c6wy48yv4xw7o</a></div>
+</div>
+<div class="news-card" data-vendor="google">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#2563eb;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="google">Google</span>
+
+<h3 class="en-content">Google launches Gemini 4 Live and Live Translate for real-time speech translation in Meet and Workspace</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Google השיקה את Gemini 4 Live ו-Live Translate: תרגום דיבור בזמן אמת ב-Meet וב-Workspace</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">Gemini 4 Live brings faster voice responses, and Gemini 4 Live Translate brings real-time speech-to-speech translation. Both are rolling out to Meet and Workspace.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Gemini 4 Live מביא תגובות קוליות מהירות יותר, ו-Gemini 4 Live Translate מוסיף תרגום דיבור-לדיבור בזמן אמת. שניהם מתגלגלים עכשיו ל-Meet ול-Workspace.</p>
+<div class="sources"><a href="https://turbo.gadgets360.com/en/ai/gemini-4-live-translate-models-launched-features-availability-google-12410412.html" target="_blank" class="source-link">https://turbo.gadgets360.com/en/ai/gemini-4-live-translate-models...</a></div>
+</div>
+<div class="news-card" data-vendor="hugging face">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#f59e0b;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="hugging face">Hugging Face</span>
+
+<h3 class="en-content">Hugging Face launches Container Repos for Docker/OCI images on the Hub</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Hugging Face השיקה Container Repos: תמונות Docker/OCI עוברות ל-Hub</h3>
+</div>
+<span class="pub-date">📅 December 05, 2026</span>
+<p class="summary en-content">Container Repos let users host Docker and OCI images at cr.hf.co. They share permissions, tokens and storage with models and datasets. Transformers v5.26.0 shipped the same day with Qwen4, Molmo3, WeatherNext 2 and Liquid Codec support.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Container Repos מאפשר לארח images של Docker ו-OCI בכתובת cr.hf.co, עם אותן הרשאות, tokens ואחסון של המודלים וה-datasets. באותו יום יצא גם Transformers v5.26.0 עם תמיכה ב-Qwen4, Molmo3, WeatherNext 2 ו-Liquid Codec.</p>
+<div class="sources"><a href="https://bloomer.news/launches/hugging-face-container-repos-docker-images-on-hub/" target="_blank" class="source-link">https://bloomer.news/launches/hugging-face-container-repos-docker...</a><a href="https://aiweekly.co/alerts/hugging-face-ships-transformers-v5260-with-qwen4-molmo3" target="_blank" class="source-link">https://aiweekly.co/alerts/hugging-face-ships-transformers-v5260-...</a></div>
+</div>
+<div class="news-card" data-vendor="samsung">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#6b7280;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="samsung">Samsung</span>
+
+<h3 class="en-content">Samsung nears $15B all-cash deal for data-center cooling maker Modexus</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Samsung בדרך לעסקה של 15 מיליארד דולר במזומן לרכישת Modexus, יצרנית קירור לדאטה-סנטרים</h3>
+</div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="summary en-content">Bloomberg reports that Samsung is in advanced talks to acquire Modexus Solutions, formerly Modine, for about $15B. The deal would position Samsung in AI data-center thermal infrastructure.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">לפי Bloomberg, Samsung נמצאת במגעים מתקדמים לרכישת Modexus Solutions (לשעבר Modine) בכ-15 מיליארד דולר. העסקה תמצב את Samsung בתחום תשתיות הקירור של מרכזי נתונים ל-AI.</p>
+<div class="sources"><a href="https://www.bloomberg.com/news/articles/2026-12-04/samsung-is-said-to-near-15-billion-deal-for-modexus-solutions" target="_blank" class="source-link">https://www.bloomberg.com/news/articles/2026-12-04/samsung-is-sai...</a></div>
+</div>
+<div class="news-card" data-vendor="meta">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#1877f2;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="meta">Meta</span>
+
+<h3 class="en-content">Meta&#x27;s $299 Muse Charm beats sales expectations; Bosworth plans a &#x27;constellation&#x27; of Muse devices</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Muse Charm ב-299 דולר מפתיע במכירות: Bosworth מתכנן ״קונסטלציה״ של מכשירי Muse</h3>
+</div>
+<span class="pub-date">📅 December 3, 2026</span>
+<p class="summary en-content">CTO Andrew Bosworth said Muse Charm sales exceeded expectations. Meta is exploring watches, handhelds and glasses running Muse, plus a redesigned Charm for 2027.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">ה-CTO של Meta, Andrew Bosworth, אמר שמכירות Muse Charm עברו את הציפיות. החברה בוחנת שעונים, מכשירי כף יד ומשקפיים שירוצו על Muse, וגם גרסה מעוצבת מחדש של Charm ל-2027.</p>
+<div class="sources"><a href="https://www.bloomberg.com/news/articles/2026-12-03/meta-plans-redesigned-muse-charm-for-2027-sales-top-cto-s-expectations" target="_blank" class="source-link">https://www.bloomberg.com/news/articles/2026-12-03/meta-plans-red...</a></div>
+</div>
+<div class="news-card" data-vendor="aws">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#ea580c;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="aws">AWS</span>
+
+<h3 class="en-content">AWS re:Invent: Greenlight automated-reasoning guardrails for agents and the low-cost Ergo open model</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">AWS re:Invent: מנגנוני בטיחות Greenlight מבוססי automated reasoning ל-agents, ומודל פתוח זול בשם Ergo</h3>
+</div>
+<span class="pub-date">📅 December 3, 2026</span>
+<p class="summary en-content">Greenlight uses automated reasoning to prove that an agent&#x27;s actions comply with company policy. Ergo is an open-weight model AWS claims runs tasks at one-tenth of Claude&#x27;s cost. Bedrock usage grew 7x among the top 100 customers.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Greenlight משתמש ב-automated reasoning כדי להוכיח שהפעולות של agent עומדות במדיניות החברה. Ergo הוא מודל פתוח ש-AWS טוענת שמריץ משימות בעשירית מהעלות של Claude. השימוש ב-Bedrock גדל פי 7 אצל 100 הלקוחות הגדולים.</p>
+<div class="sources"><a href="https://techxplore.com/news/2026-12-amazon-businesses-ai-agents.html" target="_blank" class="source-link">https://techxplore.com/news/2026-12-amazon-businesses-ai-agents.h...</a><a href="https://siliconangle.com/2026/12/04/aws-re-invent-takeaways-provable-security-could-unlock-agents-awsreinvent/" target="_blank" class="source-link">https://siliconangle.com/2026/12/04/aws-re-invent-takeaways-prova...</a></div>
+</div>
+<div class="news-card" data-vendor="azure">
+<div class="card-header">
+<span class="badge vendor-chip-btn" style="background:#0078d4;color:#fff;cursor:pointer" onclick="filterVendor(this.dataset.v)" data-v="azure">Azure</span>
+
+<h3 class="en-content">Microsoft makes Foundry Local GA on Azure Local, including disconnected sites</h3>
+<h3 class="he-content" style="display:none;direction:rtl;text-align:right">Foundry Local זמין לכולם ב-Azure Local — כולל אתרים מנותקים מהרשת</h3>
+</div>
+<span class="pub-date">📅 December 3, 2026</span>
+<p class="summary en-content">Foundry Local is now generally available on Azure Local for sovereign on-prem model deployment, including air-gapped sites. Agent Service enters preview for running agents in customer environments.</p>
+<p class="summary he-content" style="display:none;direction:rtl;text-align:right">Foundry Local זמין עכשיו לכלל הלקוחות על Azure Local, ל-deploy ריבוני של מודלים on-prem, כולל באתרים מנותקים לחלוטין מהרשת. במקביל, Agent Service נכנס ל-preview להרצת agents בסביבות של הלקוח.</p>
+<div class="sources"><a href="https://aiagentupdate.com/post/microsoft-foundry-local-2026-12-03" target="_blank" class="source-link">https://aiagentupdate.com/post/microsoft-foundry-local-2026-12-03</a><a href="https://www.windowsmode.com/azure-local-ignite-2026-sovereign-cloud/" target="_blank" class="source-link">https://www.windowsmode.com/azure-local-ignite-2026-sovereign-clo...</a></div>
+</div>
+
+<div class="section-label" id="people-label">𝕏 Trending on X</div>
+<div class="person-card">
+<div class="person-header">
+<span class="person-avatar">A</span>
+<div><div style="display:flex;align-items:center;gap:6px"><span class="person-name">Anthropic</span><span class="person-org-badge">Anthropic</span></div><span class="person-handle">@AnthropicAI · Official</span></div>
+</div>
+<span class="pub-date">📅 December 03, 2026</span>
+<p class="person-post en-content">"Joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle on transition to post-quantum cryptography:
+
+We strongly support the guidance issued by the U.S. government urging organizations to move to the algorithms in the National Institute of"</p>
+<p class="person-post he-content" style="display:none;direction:rtl;text-align:right">"הצהרה משותפת של Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI ו-Oracle על המעבר להצפנה פוסט-קוונטית: אנחנו תומכים בתוקף בהנחיה של ממשלת ארה&quot;ב שקוראת לארגונים לעבור לאלגוריתמים של NIST"</p>
+<span class="engagement-badge">🔥 88339 likes, 16752 retweets</span>
+<p class="person-why en-content">Recent post from Official at Anthropic</p>
+<p class="person-why he-content" style="display:none;direction:rtl;text-align:right">פוסט עדכני מהחשבון הרשמי של Anthropic</p>
+<span class="en-content"><a href="https://x.com/AnthropicAI/status/2128328091781226844" class="x-link" target="_blank">View post →</a></span>
+<span class="he-content" style="display:none"><a href="https://x.com/AnthropicAI/status/2128328091781226844" class="x-link" target="_blank">צפה בפוסט →</a></span>
+</div><div class="person-card">
+<div class="person-header">
+<span class="person-avatar">S</span>
+<div><div style="display:flex;align-items:center;gap:6px"><span class="person-name">Sundar Pichai</span><span class="person-org-badge">Google</span></div><span class="person-handle">@sundarpichai · CEO</span></div>
+</div>
+<span class="pub-date">📅 December 05, 2026</span>
+<p class="person-post en-content">"Seeing amazing momentum since launching Gemini 4 Neon two weeks ago. Neon crossed 100T cumulative tokens on our APIs, 50% faster than any of our prior models, and @Antigravity daily active users are now up over 60%+ and growing!
+
+Since launching Gemini 4, Google AI Ultra paid sub"</p>
+<p class="person-post he-content" style="display:none;direction:rtl;text-align:right">"מומנטום מטורף מאז שהשקנו את Gemini 4 Neon לפני שבועיים. Neon עבר 100T tokens מצטברים ב-API שלנו, 50% מהר יותר מכל מודל קודם שלנו, והמשתמשים היומיים של Antigravity עלו ביותר מ-60% וממשיכים לטפס! מאז ההשקה של Gemini 4, המנויים בתשלום של Google AI Ultra..."</p>
+<span class="engagement-badge">🔥 32642 likes, 1452 retweets</span>
+<p class="person-why en-content">Recent post from CEO at Google</p>
+<p class="person-why he-content" style="display:none;direction:rtl;text-align:right">פוסט עדכני של ה-CEO של Google</p>
+<span class="en-content"><a href="https://x.com/sundarpichai/status/2129009868380279120" class="x-link" target="_blank">View post →</a></span>
+<span class="he-content" style="display:none"><a href="https://x.com/sundarpichai/status/2129009868380279120" class="x-link" target="_blank">צפה בפוסט →</a></span>
+</div><div class="person-card">
+<div class="person-header">
+<span class="person-avatar">O</span>
+<div><div style="display:flex;align-items:center;gap:6px"><span class="person-name">OpenAI</span><span class="person-org-badge">OpenAI</span></div><span class="person-handle">@OpenAI · Official</span></div>
+</div>
+<span class="pub-date">📅 December 03, 2026</span>
+<p class="person-post en-content">"Joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle on transition to post-quantum cryptography:
+
+We strongly support the guidance issued by the U.S. government urging organizations to move to the algorithms in the National Institute of"</p>
+<p class="person-post he-content" style="display:none;direction:rtl;text-align:right">"הצהרה משותפת של Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI ו-Oracle על המעבר להצפנה פוסט-קוונטית: אנחנו תומכים בתוקף בהנחיה של ממשלת ארה&quot;ב שקוראת לארגונים לעבור לאלגוריתמים של NIST"</p>
+<span class="engagement-badge">🔥 15809 likes, 2609 retweets</span>
+<p class="person-why en-content">Recent post from Official at OpenAI</p>
+<p class="person-why he-content" style="display:none;direction:rtl;text-align:right">פוסט עדכני מהחשבון הרשמי של OpenAI</p>
+<span class="en-content"><a href="https://x.com/OpenAI/status/2128337212819357795" class="x-link" target="_blank">View post →</a></span>
+<span class="he-content" style="display:none"><a href="https://x.com/OpenAI/status/2128337212819357795" class="x-link" target="_blank">צפה בפוסט →</a></span>
+</div><div class="person-card">
+<div class="person-header">
+<span class="person-avatar">S</span>
+<div><div style="display:flex;align-items:center;gap:6px"><span class="person-name">Sam Altman</span><span class="person-org-badge">OpenAI</span></div><span class="person-handle">@sama · CEO</span></div>
+</div>
+<span class="pub-date">📅 December 05, 2026</span>
+<p class="person-post en-content">"Very much appreciate this from Anthropic!"</p>
+<p class="person-post he-content" style="display:none;direction:rtl;text-align:right">"ממש מעריך את זה מצד Anthropic!"</p>
+<span class="engagement-badge">🔥 9547 likes, 312 retweets</span>
+<p class="person-why en-content">Recent post from CEO at OpenAI</p>
+<p class="person-why he-content" style="display:none;direction:rtl;text-align:right">פוסט עדכני של ה-CEO של OpenAI</p>
+<span class="en-content"><a href="https://x.com/sama/status/2129286759980941733" class="x-link" target="_blank">View post →</a></span>
+<span class="he-content" style="display:none"><a href="https://x.com/sama/status/2129286759980941733" class="x-link" target="_blank">צפה בפוסט →</a></span>
+</div><div class="person-card">
+<div class="person-header">
+<span class="person-avatar">H</span>
+<div><div style="display:flex;align-items:center;gap:6px"><span class="person-name">Hugging Face</span><span class="person-org-badge">Hugging Face</span></div><span class="person-handle">@huggingface · Official</span></div>
+</div>
+<span class="pub-date">📅 December 04, 2026</span>
+<p class="person-post en-content">"We are proud to partner with @Alibaba_Qwen team to ship Qwen 4 in transformers, llama.cpp, Llama and oMLX, along with quantized versions 🤗 
+
+Read the blog to learn more! https://t.co/HnFb4sYM0b https://t.co/w2McJwT5QE"</p>
+<p class="person-post he-content" style="display:none;direction:rtl;text-align:right">"גאים לשתף פעולה עם הצוות של Qwen ולהביא את Qwen 4 ל-transformers, llama.cpp, Llama ו-oMLX, כולל גרסאות quantized 🤗 כל הפרטים בבלוג!"</p>
+<span class="engagement-badge">🔥 2577 likes, 283 retweets</span>
+<p class="person-why en-content">Recent post from Official at Hugging Face</p>
+<p class="person-why he-content" style="display:none;direction:rtl;text-align:right">פוסט עדכני מהחשבון הרשמי של Hugging Face</p>
+<span class="en-content"><a href="https://x.com/huggingface/status/2128682577812914188" class="x-link" target="_blank">View post →</a></span>
+<span class="he-content" style="display:none"><a href="https://x.com/huggingface/status/2128682577812914188" class="x-link" target="_blank">צפה בפוסט →</a></span>
+</div><div class="person-card">
+<div class="person-header">
+<span class="person-avatar">A</span>
+<div><div style="display:flex;align-items:center;gap:6px"><span class="person-name">Aravind Srinivas</span><span class="person-org-badge">Perplexity</span></div><span class="person-handle">@AravSrinivas · CEO</span></div>
+</div>
+<span class="pub-date">📅 December 04, 2026</span>
+<p class="person-post en-content">"Gemini 4 Neon crossed 1.11 trillion cumulative served tokens on Perplexity in two weeks. Daily volume has already set a new all-time high of 156.81B tokens with ~2.5 hours remaining and is pacing to ~170.5B full day (+13.2% DoD, +130.5% WoW on a matched 21-hour clock)."</p>
+<p class="person-post he-content" style="display:none;direction:rtl;text-align:right">"Gemini 4 Neon עבר 1.11 טריליון tokens מצטברים ב-Perplexity תוך שבועיים. הנפח היומי כבר שבר שיא של 156.81B tokens כשנותרו כשעתיים וחצי, ובדרך לכ-170.5B ליום מלא (+13.2% מאתמול, +130.5% משבוע שעבר באותו חלון של 21 שעות)."</p>
+<span class="engagement-badge">🔥 2012 likes, 84 retweets</span>
+<p class="person-why en-content">Recent post from CEO at Perplexity</p>
+<p class="person-why he-content" style="display:none;direction:rtl;text-align:right">פוסט עדכני של ה-CEO של Perplexity</p>
+<span class="en-content"><a href="https://x.com/AravSrinivas/status/2128727663288426797" class="x-link" target="_blank">View post →</a></span>
+<span class="he-content" style="display:none"><a href="https://x.com/AravSrinivas/status/2128727663288426797" class="x-link" target="_blank">צפה בפוסט →</a></span>
+</div>
+<div class="xt-card">
+<div class="section-label" style="margin-top:0" id="xai-label">𝕏 Trending on X</div>
+<div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">Peter Mick <span class="xt-handle">@ThePeterMick</span></div><p class="xt-post">"X AI ALGORITHM UPDATE 🚨
+
+and it&#x27;s a BIG one folks: 211 files, 15K new lines, and the points changed
+
+tl;dr:
+
+- X labels posts that push people to reply, share or click, and it now checks those labels when it builds your feed
+- X&#x27;s own description: a post with that label gets no p"</p><div class="xt-meta"><span class="xt-engagement">2779 likes</span> · December 03, 2026 </div><a href="https://x.com/ThePeterMick/status/2128420161044541882" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">Jacky Chou (buying online businesses up to $1m) <span class="xt-handle">@indexsy</span></div><p class="xt-post">"we got a 2-week-old business to #1 in chatgpt and google ai overviews in under 24 hours, for under $100. 
+
+here&#x27;s exactly what we did:
+
+the target was &quot;best physio in mount pleasant,&quot; a competitive, dense part of vancouver. the clinic is movement room&#x27;s new main street location, "</p><div class="xt-meta"><span class="xt-engagement">723 likes</span> · December 03, 2026 </div><a href="https://x.com/indexsy/status/2128637405578113494" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">Suraj Sharma <span class="xt-handle">@suraj_sharma14</span></div><p class="xt-post">"If you can build these 12 ML Engineer projects.
+
+You&#x27;re hired.
+
+Project 1: Custom Triton Kernel or Autograd Function
+Build:  A fused RMSNorm or RoPE (Rotary Position Embedding) kernel in Triton or a custom C++/CUDA autograd function, benchmarked against native PyTorch.
+
+→ Shows: "</p><div class="xt-meta"><span class="xt-engagement">625 likes</span> · December 03, 2026 </div><a href="https://x.com/suraj_sharma14/status/2128451690307203197" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">The Gaming Emporium <span class="xt-handle">@TheEmporium83</span></div><p class="xt-post">"🎮 1SCREEN CONVERT — Play Pokémon Nintendo DS games on single-screen handhelds without needing touchscreen controls!
+
+Developer rob-nrv has released v2.1.0-rc.4 of an open-source ROM conversion utility that redesigns dual-screen gameplay for single-screen devices, including suppor"</p><div class="xt-meta"><span class="xt-engagement">475 likes</span> · December 03, 2026 </div><a href="https://x.com/TheEmporium83/status/2128433503985398252" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">safa <span class="xt-handle">@NewsTeleC</span></div><p class="xt-post">"Not all work can be verified the same way. A hash can prove a file is unchanged. It cannot tell you whether a research report is any good.
+
+@termix_ai treats verification as a setting, not a single rule. The protocol supports programmable strategies: zkVM for mathematically verif"</p><div class="xt-meta"><span class="xt-engagement">349 likes</span> · December 04, 2026 </div><a href="https://x.com/NewsTeleC/status/2128714479072330175" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">Cyrus <span class="xt-handle">@cyrusasg</span></div><p class="xt-post">"we’ve been training our own models at decagon, and today we’re sharing Arcus, a &amp;gt;500B post-trained llm powering our core workflows.
+
+here&#x27;s how we built it, from simulated customer conversations and multi-turn RL to getting it fast enough for production. https://t.co/KVLqKnBLi"</p><div class="xt-meta"><span class="xt-engagement">309 likes</span> · December 03, 2026 </div><a href="https://x.com/cyrusasg/status/2128542213567361121" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">Peter Girnus 🦅 <span class="xt-handle">@gothburz</span></div><p class="xt-post">"I am the Senior Advisor for Strategic Urgency at the National Security Agency.
+
+Yesterday, my agency told the operators of America&#x27;s most sensitive systems to &quot;immediately accelerate&quot; their move to encryption that can survive quantum computers. Eight of the biggest technology com"</p><div class="xt-meta"><span class="xt-engagement">288 likes</span> · December 03, 2026 </div><a href="https://x.com/gothburz/status/2128492060848054624" class="x-link" target="_blank">View post →</a></div></div><div class="xt-row"><div class="xt-icon">𝕏</div><div class="xt-content"><div class="xt-author">Eva Morgan <span class="xt-handle">@eva_morgan_ai</span></div><p class="xt-post">"I’d use Avatar 5 for a quick feature announcement. Draft it in Claude, run it through Topview MCP, and let the avatar choose movements based on what the script actually says. @TopviewAIhq"</p><div class="xt-meta"><span class="xt-engagement">267 likes</span> · December 04, 2026 </div><a href="https://x.com/eva_morgan_ai/status/2128926370843816352" class="x-link" target="_blank">View post →</a></div></div>
+</div>
+<div class="community-card"><h2 id="xpulse-label">𝕏 Buzzing on X</h2><div id="xpulse-en" class="en-content"><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">Altman publicly thanks rival Anthropic</span></div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="pulse-body">@sama posted &#x27;Very much appreciate this from Anthropic!&#x27; (9.5K likes), a rare cordial moment between the two labs during the joint crypto disclosure.</p>
+<div class="pulse-footer"><a href="https://x.com/sama/status/2129286759980941733" target="_blank" class="pulse-source">@sama on X</a><div class="pulse-tags"><span class="pulse-vendor">OpenAI</span><span class="pulse-person">👤 Sam Altman</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-mild">💬 Mild</span><span class="pulse-headline">Nadella claims coding-agent crown</span></div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="pulse-body">Satya Nadella says Copilot Fusion is #1 on the Artificial Analysis Agent Index at up to 67% lower cost per task. Rival camps immediately questioned the benchmark&#x27;s scope.</p>
+<div class="pulse-footer"><a href="https://x.com/satyanadella/status/2128913324612219128" target="_blank" class="pulse-source">@satyanadella on X</a><div class="pulse-tags"><span class="pulse-vendor">Azure</span><span class="pulse-person">👤 Satya Nadella</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-mild">💬 Mild</span><span class="pulse-headline">Mollick: GPT-4 research is now unreplicable</span></div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="pulse-body">Ethan Mollick found that OpenRouter&#x27;s &#x27;GPT-4&#x27; and &#x27;GPT-3.5&#x27; endpoints actually route to GPT-4.1 mini and 4o. He warned that replicating papers built on older models is no longer possible.</p>
+<div class="pulse-footer"><a href="https://x.com/emollick/status/2129268121307414610" target="_blank" class="pulse-source">@emollick on X</a><div class="pulse-tags"><span class="pulse-vendor">OpenAI</span><span class="pulse-person">👤 Ethan Mollick</span></div></div>
+</div></div><div id="xpulse-he" class="he-content" style="display:none;direction:rtl;text-align:right"><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">Altman מודה בפומבי ל-Anthropic</span></div>
+
+<p class="pulse-body">Sam Altman כתב &quot;ממש מעריך את זה מצד Anthropic!&quot; (9.5K לייקים) — רגע נדיר של נימוס בין שתי המעבדות סביב החשיפה המשותפת בנושא ההצפנה.</p>
+<div class="pulse-footer"><a href="https://x.com/sama/status/2129286759980941733" target="_blank" class="pulse-source">@sama on X</a><div class="pulse-tags"><span class="pulse-vendor">OpenAI</span><span class="pulse-person">👤 Sam Altman</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-mild">💬 Mild</span><span class="pulse-headline">Nadella מכריז: אנחנו מספר 1 ב-coding agents</span></div>
+
+<p class="pulse-body">Satya Nadella טוען ש-Copilot Fusion במקום הראשון ב-Agent Index של Artificial Analysis, בעלות נמוכה בעד 67% למשימה. המחנות המתחרים מיד הטילו ספק בהיקף ה-benchmark.</p>
+<div class="pulse-footer"><a href="https://x.com/satyanadella/status/2128913324612219128" target="_blank" class="pulse-source">@satyanadella on X</a><div class="pulse-tags"><span class="pulse-vendor">Azure</span><span class="pulse-person">👤 Satya Nadella</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-mild">💬 Mild</span><span class="pulse-headline">Mollick: אי אפשר לשחזר מחקרים על GPT-4</span></div>
+
+<p class="pulse-body">Ethan Mollick גילה שה-endpoints של &quot;GPT-4&quot; ו-&quot;GPT-3.5&quot; ב-OpenRouter מנותבים בפועל ל-GPT-4.1 mini ו-4o, והזהיר ששחזור מאמרים שנבנו על מודלים ישנים כבר לא אפשרי.</p>
+<div class="pulse-footer"><a href="https://x.com/emollick/status/2129268121307414610" target="_blank" class="pulse-source">@emollick on X</a><div class="pulse-tags"><span class="pulse-vendor">OpenAI</span><span class="pulse-person">👤 Ethan Mollick</span></div></div>
+</div></div></div>
+<div class="reddit-card">
+<div class="section-label" style="margin-top:0" id="reddit-label">🟠 Hot on Reddit</div>
+<div class="reddit-row"><span class="reddit-sub">singularity</span><a href="https://reddit.com/r/singularity/comments/1ycshuk/how_are_you_guys_not_terrified_depressed_and/" class="reddit-title" target="_blank">how are you guys not terrified, depressed, and deeply confused about what to do over the next few years?</a><span class="reddit-score">💬 406</span></div><div class="reddit-row"><span class="reddit-sub">singularity</span><a href="https://reddit.com/r/singularity/comments/1ycyehp/tesla_teases_optimus_hand_getting_ready_for/" class="reddit-title" target="_blank">Tesla teases Optimus hand &quot;Getting ready for tomorrow&quot;</a><span class="reddit-score">💬 278</span></div><div class="reddit-row"><span class="reddit-sub">nvidia</span><a href="https://reddit.com/r/nvidia/comments/1yd1r9d/nvidia_is_investigating_jensen_huang_over/" class="reddit-title" target="_blank">Nvidia is investigating Jensen Huang over conflicts of interest</a><span class="reddit-score">💬 1,199</span></div><div class="reddit-row"><span class="reddit-sub">singularity</span><a href="https://reddit.com/r/singularity/comments/1yc6zui/tesla_says_its_optimus_production_line_at_fremont/" class="reddit-title" target="_blank">Tesla says its Optimus production line at Fremont Factory is installed and commissioned, targeting 1 million units per year</a><span class="reddit-score">💬 266</span></div><div class="reddit-row"><span class="reddit-sub">nvidia</span><a href="https://reddit.com/r/nvidia/comments/1yc17od/nvidia_partners_with_spacex_to_launch_datacenters/" class="reddit-title" target="_blank">Nvidia Partners With SpaceX To Launch Datacenters Into Space</a><span class="reddit-score">💬 501</span></div><div class="reddit-row"><span class="reddit-sub">LocalLLaMA</span><a href="https://reddit.com/r/LocalLLaMA/comments/1ycr965/share_your_experience_with_qwen435b_without/" class="reddit-title" target="_blank">Share your experience with qwen4-35b without mentioning tok/s</a><span class="reddit-score">💬 193</span></div><div class="reddit-row"><span class="reddit-sub">nvidia</span><a href="https://reddit.com/r/nvidia/comments/1ycsm4i/hah_got_eeeeem/" class="reddit-title" target="_blank">Hah got eeeeem....</a><span class="reddit-score">💬 592</span></div><div class="reddit-row"><span class="reddit-sub">artificial</span><a href="https://reddit.com/r/artificial/comments/1ycnskj/huangs_breathtaking_takedown_has_united_america/" class="reddit-title" target="_blank">Huang’s breathtaking takedown has united America in its disgust – except for one person</a><span class="reddit-score">💬 361</span></div>
+</div>
+<div class="community-card"><h2 id="rpulse-label">🟠 Buzzing on Reddit</h2><div id="rpulse-en" class="en-content"><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-hot">🔥 Hot</span><span class="pulse-headline">Qwen4 &#x27;feels frontier&#x27; — but overthinks</span></div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="pulse-body">r/LocalLLaMA called Qwen4-35B-A3B &#x27;the first model at this scale that feels like a frontier model.&#x27; A private 9-bug benchmark (286 upvotes) found clean fixes but excessive overthinking.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/LocalLLaMA/comments/1ycylh7/qwen435ba3b_as_a_coding_agent_clean_fixes_but/" target="_blank" class="pulse-source">r/LocalLLaMA (286 upvotes)</a><div class="pulse-tags"><span class="pulse-vendor">Alibaba</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">Is DeepSeek&#x27;s policy the end of open AI?</span></div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="pulse-body">DeepSeek&#x27;s withholding conditions sparked &#x27;end of open AI as we know it&#x27; takes. Defenders counter that it still ships MIT weights, while r/DeepSeek is debating whether data-safety fears are &#x27;western fear mongering.&#x27;</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/DeepSeek/comments/1yd47t2/is_deepseek_really_that_unsafe_with_data_or_is_it/" target="_blank" class="pulse-source">r/DeepSeek</a><div class="pulse-tags"><span class="pulse-vendor">DeepSeek</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-hot">🔥 Hot</span><span class="pulse-headline">NVIDIA probes its own CEO</span></div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="pulse-body">&#x27;Nvidia is investigating Jensen Huang over conflicts of interest&#x27; drew 1,199 upvotes on r/nvidia. Users are skeptical the internal probe will have teeth.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/nvidia/comments/1yd1r9d/nvidia_is_investigating_jensen_huang_over/" target="_blank" class="pulse-source">r/nvidia (1.2K upvotes)</a><div class="pulse-tags"><span class="pulse-vendor">NVIDIA</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">re:Invent attendees vent</span></div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="pulse-body">&#x27;Re:Invent is a god damn joke&#x27; got 598 upvotes and 150 comments on r/aws, with &#x27;Worst Re:play ever&#x27; piling on. Attendees say the agent announcements were drowned out by logistics complaints.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/aws/comments/1ycj2oh/reinvent_is_a_god_damn_joke/" target="_blank" class="pulse-source">r/aws (598 upvotes)</a><div class="pulse-tags"><span class="pulse-vendor">AWS</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">r/singularity&#x27;s existential-anxiety mega-thread</span></div>
+<span class="pub-date">📅 December 4, 2026</span>
+<p class="pulse-body">&#x27;How are you guys not terrified, depressed, and deeply confused?&#x27; drew 694 comments, matching a week of extinction warnings and AI-found crypto breaks.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/singularity/comments/1ycshuk/how_are_you_guys_not_terrified_depressed_and/" target="_blank" class="pulse-source">r/singularity (694 comments)</a><div class="pulse-tags"><span class="pulse-vendor">Other</span></div></div>
+</div></div><div id="rpulse-he" class="he-content" style="display:none;direction:rtl;text-align:right"><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-hot">🔥 Hot</span><span class="pulse-headline">Qwen4 מרגיש frontier — אבל חושב יותר מדי</span></div>
+
+<p class="pulse-body">ב-r/LocalLLaMA קראו ל-Qwen4-35B-A3B &quot;המודל הראשון בגודל הזה שמרגיש כמו frontier&quot;. benchmark פרטי של 9 באגים (286 upvotes) מצא תיקונים נקיים, אבל overthinking מוגזם.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/LocalLLaMA/comments/1ycylh7/qwen435ba3b_as_a_coding_agent_clean_fixes_but/" target="_blank" class="pulse-source">r/LocalLLaMA (286 upvotes)</a><div class="pulse-tags"><span class="pulse-vendor">Alibaba</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">המדיניות של DeepSeek — סוף ה-AI הפתוח?</span></div>
+
+<p class="pulse-body">התנאים של DeepSeek לעיכוב שחרורים הציתו טענות על &quot;סוף ה-AI הפתוח כפי שהכרנו&quot;. המגינים עונים שהיא עדיין משחררת משקלים ברישיון MIT, וב-r/DeepSeek מתווכחים אם החששות לבטיחות המידע הם סתם &quot;הפחדה מערבית&quot;.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/DeepSeek/comments/1yd47t2/is_deepseek_really_that_unsafe_with_data_or_is_it/" target="_blank" class="pulse-source">r/DeepSeek</a><div class="pulse-tags"><span class="pulse-vendor">DeepSeek</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-hot">🔥 Hot</span><span class="pulse-headline">NVIDIA חוקרת את ה-CEO שלה</span></div>
+
+<p class="pulse-body">&quot;Nvidia חוקרת את Jensen Huang בחשד לניגוד עניינים&quot; קיבל 1,199 upvotes ב-r/nvidia. הגולשים סקפטיים שלחקירה הפנימית יהיו שיניים.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/nvidia/comments/1yd1r9d/nvidia_is_investigating_jensen_huang_over/" target="_blank" class="pulse-source">r/nvidia (1.2K upvotes)</a><div class="pulse-tags"><span class="pulse-vendor">NVIDIA</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">משתתפי re:Invent מתפרקים</span></div>
+
+<p class="pulse-body">&quot;Re:Invent זו בדיחה&quot; קיבל 598 upvotes ו-150 תגובות ב-r/aws, ו-&quot;ה-Re:play הכי גרוע אי פעם&quot; הצטרף. לפי המשתתפים, הכרזות ה-agents נבלעו בתלונות על הלוגיסטיקה.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/aws/comments/1ycj2oh/reinvent_is_a_god_damn_joke/" target="_blank" class="pulse-source">r/aws (598 upvotes)</a><div class="pulse-tags"><span class="pulse-vendor">AWS</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">מגה-שרשור החרדה ב-r/singularity</span></div>
+
+<p class="pulse-body">&quot;איך אתם לא מפוחדים, מדוכאים ומבולבלים לגמרי?&quot; אסף 694 תגובות, אחרי שבוע של אזהרות הכחדה ופריצות הצפנה שנמצאו על ידי AI.</p>
+<div class="pulse-footer"><a href="https://reddit.com/r/singularity/comments/1ycshuk/how_are_you_guys_not_terrified_depressed_and/" target="_blank" class="pulse-source">r/singularity (694 comments)</a><div class="pulse-tags"><span class="pulse-vendor">Other</span></div></div>
+</div></div></div>
+<div class="community-card"><h2 id="community-label">💬 Community Pulse</h2><div id="community-en" class="en-content"><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-hot">🔥 Hot</span><span class="pulse-headline">Did AI just rediscover an NSA-known attack?</span></div>
+<span class="pub-date">📅 December 5, 2026</span>
+<p class="pulse-body">HN&#x27;s &#x27;Did AI rediscover a cryptographic attack NSA had known since 2015?&#x27; hit 983 pts and 671 comments, linking the joint statement to old ECC suspicions. The parallel joint-statement thread hit 930 pts, with complaints about the missing technical details.</p>
+<div class="pulse-footer"><a href="https://an.dywa.ng/ecc.html" target="_blank" class="pulse-source">HN (983 pts)</a><div class="pulse-tags"><span class="pulse-vendor">Anthropic</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">Engineers cheer Crashtral&#x27;s FEA speedups</span></div>
+<span class="pub-date">📅 December 3, 2026</span>
+<p class="pulse-body">An HN thread (174 pts) on Mistral&#x27;s crash model called the 100–1000x speedup over finite-element simulation a game-changer and welcomed the January open weights.</p>
+<div class="pulse-footer"><a href="https://hn-client.demo-by-discourse.com/t/mistral-crash-dynamics-crashtral/18425" target="_blank" class="pulse-source">HN (174 pts)</a><div class="pulse-tags"><span class="pulse-vendor">Mistral</span><span class="pulse-person">👤 Arthur Mensch</span></div></div>
+</div></div><div id="community-he" class="he-content" style="display:none;direction:rtl;text-align:right"><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-hot">🔥 Hot</span><span class="pulse-headline">האם AI גילה מחדש מתקפה שה-NSA הכיר?</span></div>
+
+<p class="pulse-body">השרשור ב-HN &quot;האם AI גילה מחדש מתקפה קריפטוגרפית שה-NSA הכיר מאז 2015?&quot; הגיע ל-983 נקודות ו-671 תגובות, וקישר את ההצהרה המשותפת לחשדות ישנים סביב ECC. השרשור המקביל על ההצהרה עצמה הגיע ל-930 נקודות, עם תלונות על חוסר בפרטים טכניים.</p>
+<div class="pulse-footer"><a href="https://an.dywa.ng/ecc.html" target="_blank" class="pulse-source">HN (983 pts)</a><div class="pulse-tags"><span class="pulse-vendor">Anthropic</span></div></div>
+</div><div class="pulse-item">
+<div class="pulse-header"><span class="heat-badge heat-warm">🟡 Warm</span><span class="pulse-headline">מהנדסים מתלהבים מ-Crashtral</span></div>
+
+<p class="pulse-body">שרשור ב-HN (174 נקודות) על מודל ההתרסקות של Mistral הגדיר את ההאצה של פי 100–1000 לעומת סימולציות FEA כ-game-changer, ובירך על המשקלים הפתוחים שיגיעו בינואר.</p>
+<div class="pulse-footer"><a href="https://hn-client.demo-by-discourse.com/t/mistral-crash-dynamics-crashtral/18425" target="_blank" class="pulse-source">HN (174 pts)</a><div class="pulse-tags"><span class="pulse-vendor">Mistral</span><span class="pulse-person">👤 Arthur Mensch</span></div></div>
+</div></div></div>
+<div class="yt-card">
+<div class="section-label" style="margin-top:0" id="youtube-label">🎬 Latest AI Videos</div>
+<div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=DkNUoPbqdQ4" class="yt-title" target="_blank">Your prompts should feel delusional</a><div class="yt-meta">Theo - t3.gg · 75K views · December 05, 2026 </div><div class="yt-desc en-content">You have to start asking your agents to do things that feel impossible, because agents are</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">צריך להתחיל לבקש מה-agents דברים שנראים בלתי אפשריים, כי agents הם...</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=lOqIh3iZy6U" class="yt-title" target="_blank">Docker made a VM?? (Docker Sandboxes)</a><div class="yt-meta">NetworkChuck · 44K views · December 05, 2026 <span class="pulse-vendor">Anthropic</span></div><div class="yt-desc en-content">Docker, the company known for containers, made a virtual machine. Docker Sandboxes gives your AI agent its own microVM with one command, and it&#x27;s free on Mac, Windows and Ubuntu. In this video I install it, spin up my first sandbox with Claude Code running inside, and dig into why Docker built a VM instead of a container: every sandbox</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">Docker, החברה של הקונטיינרים, בנתה VM. Docker Sandboxes נותן ל-agent שלכם microVM משלו בפקודה אחת, בחינם על Mac, Windows ו-Ubuntu. בסרטון אני מתקין, מרים sandbox ראשון עם Claude Code בפנים, ובודק למה Docker בחרו ב-VM ולא בקונטיינר.</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=nWHyXioJVzQ" class="yt-title" target="_blank">AI News: One of the Wildest Weeks of the Year</a><div class="yt-meta">Matthew Berman · 59K views · December 05, 2026 <span class="pulse-vendor">NVIDIA</span></div><div class="yt-desc en-content">Firecrawl Alexandria gives your AI agent access to current web data. Code FORWARDFUTURE is applied automatically when you</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">Firecrawl Alexandria נותן ל-agent גישה לדאטה עדכני מהרשת. הקוד FORWARDFUTURE מוחל אוטומטית.</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=jB7dhzsucMs" class="yt-title" target="_blank">I tried Amazon&#x27;s new open-weight model... can it beat China?</a><div class="yt-meta">Fireship · 1.1M views · December 04, 2026 </div><div class="yt-desc en-content">Exa gives your agents the largest index of public and private data.</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">Exa נותן ל-agents שלכם את האינדקס הגדול ביותר של מידע ציבורי ופרטי.</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=uM1_BbokF6Y" class="yt-title" target="_blank">OpenAI&#x27;s denies P=BQP  claims</a><div class="yt-meta">Wes Roth · 66K views · December 05, 2026 <span class="pulse-vendor">OpenAI</span></div><div class="yt-desc en-content">Martin Shkreli just revealed that P=BQP.</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">Martin Shkreli טוען ש-P=BQP.</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=dpp8RLwXdeU" class="yt-title" target="_blank">MiniMax M4 is INSANE! Powerful, Fast &amp; Cheap! (Fully Tested)</a><div class="yt-meta">WorldofAI · 74K views · December 05, 2026 </div><div class="yt-desc en-content">🚨 Everything you&#x27;re about to see, I tested locally on my own GPU. If you want to run tests like these yourself, or test models on whatever you actually use them for! →</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">כל מה שתראו בדקתי מקומית על ה-GPU שלי. רוצים להריץ בדיקות כאלה בעצמכם?</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=JPbv050mJhQ" class="yt-title" target="_blank">Manus AI built a FULL game and trailer...</a><div class="yt-meta">Wes Roth · 19K views · December 05, 2026 </div><div class="yt-desc en-content">Play Guildhaven, the game I built in this video:</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">שחקו ב-Guildhaven, המשחק שבניתי בסרטון:</div></div></div><div class="yt-row"><div class="yt-icon">▶</div><div class="yt-content"><a href="https://www.youtube.com/watch?v=HyOg_PdrvGg" class="yt-title" target="_blank">Getting started with dots</a><div class="yt-meta">OpenAI · 205K views · December 04, 2026 <span class="pulse-vendor">OpenAI</span></div><div class="yt-desc en-content">Meet your dot, a proactive assistant in ChatGPT that keeps working between chats, learns how you like things done, and checks in when something needs your attention.</div><div class="yt-desc he-content" style="display:none;direction:rtl;text-align:right">הכירו את ה-dot שלכם: עוזר פרואקטיבי ב-ChatGPT שממשיך לעבוד בין שיחות, לומד איך אתם אוהבים לעבוד, ופונה אליכם כשמשהו דורש תשומת לב.</div></div></div>
+</div>
+<div class="yt-card"><div class="section-label" style="margin-top:0" id="yt-channels-label">📺 Recommended YouTube Channels</div><a href="https://www.youtube.com/@CloudAI_Hebrew" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">CloudAI Hebrew</span><span class="he-content" style="display:none">CloudAI עברית</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI tutorials &amp; news in Hebrew</span><span class="he-content" style="display:none;direction:rtl;text-align:right">הדרכות וחדשות AI בעברית</span></div></a><a href="https://www.youtube.com/@TrashTechNews" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">TrashTech News</span><span class="he-content" style="display:none">טראשטק</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Tech industry gossip, AI &amp; startup news</span><span class="he-content" style="display:none;direction:rtl;text-align:right">גוסיפ טק, חדשות AI וסטארטאפים</span></div></a><a href="https://www.youtube.com/@yuv-ai" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">yuv-ai</span><span class="he-content" style="display:none">yuv-ai</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI skills, Claude Code, and dev tools</span><span class="he-content" style="display:none;direction:rtl;text-align:right">כישורי AI, Claude Code וכלי פיתוח</span></div></a><a href="https://www.youtube.com/@claude" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Claude</span><span class="he-content" style="display:none">Claude</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Official Anthropic channel — Claude demos &amp; updates</span><span class="he-content" style="display:none;direction:rtl;text-align:right">הערוץ הרשמי של Anthropic — הדגמות ועדכוני Claude</span></div></a><a href="https://www.youtube.com/@GoogleCloudTech" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Google Cloud Tech</span><span class="he-content" style="display:none">Google Cloud Tech</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Gemini, Vertex AI, ADK &amp; cloud AI demos</span><span class="he-content" style="display:none;direction:rtl;text-align:right">Gemini, Vertex AI, ADK והדגמות AI בענן</span></div></a><a href="https://www.youtube.com/@GoogleDevelopers" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Google for Developers</span><span class="he-content" style="display:none">Google for Developers</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Google AI APIs, ADK, and developer tools</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ממשקי AI של גוגל, ADK וכלי פיתוח</span></div></a><a href="https://www.youtube.com/@OpenAI" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">OpenAI</span><span class="he-content" style="display:none">OpenAI</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">GPT, Codex, Sora demos &amp; research talks</span><span class="he-content" style="display:none;direction:rtl;text-align:right">הדגמות GPT, Codex, Sora ושיחות מחקר</span></div></a><a href="https://www.youtube.com/@amazonwebservices" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Amazon Web Services</span><span class="he-content" style="display:none">Amazon Web Services</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Bedrock, AI agents, serverless &amp; cloud tutorials</span><span class="he-content" style="display:none;direction:rtl;text-align:right">Bedrock, סוכני AI, serverless והדרכות ענן</span></div></a><a href="https://www.youtube.com/@Fireship" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Fireship</span><span class="he-content" style="display:none">Fireship</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Fast-paced AI &amp; dev news in 100 seconds</span><span class="he-content" style="display:none;direction:rtl;text-align:right">חדשות AI ופיתוח בקצב מהיר</span></div></a><a href="https://www.youtube.com/@mreflow" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Matt Wolfe</span><span class="he-content" style="display:none">Matt Wolfe</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Weekly AI tool roundups &amp; news</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סקירת כלי AI שבועית וחדשות</span></div></a><a href="https://www.youtube.com/@TwoMinutePapers" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Two Minute Papers</span><span class="he-content" style="display:none">Two Minute Papers</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI research explained — what a time to be alive!</span><span class="he-content" style="display:none;direction:rtl;text-align:right">מחקרי AI מוסברים בקצרה</span></div></a><a href="https://www.youtube.com/@t3dotgg" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Theo - t3.gg</span><span class="he-content" style="display:none">Theo - t3.gg</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Dev tools, AI coding, and web dev takes</span><span class="he-content" style="display:none;direction:rtl;text-align:right">כלי פיתוח, AI קוד ועולם הווב</span></div></a><a href="https://www.youtube.com/@aiexplained-official" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">AI Explained</span><span class="he-content" style="display:none">AI Explained</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Deep-dive analysis of AI breakthroughs</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ניתוחים מעמיקים של פריצות דרך ב-AI</span></div></a><a href="https://www.youtube.com/@GregIsenberg" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Greg Isenberg</span><span class="he-content" style="display:none">Greg Isenberg</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI startups, products &amp; business ideas</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סטארטאפים, מוצרים ורעיונות עסקיים עם AI</span></div></a><a href="https://www.youtube.com/@AndrejKarpathy" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Andrej Karpathy</span><span class="he-content" style="display:none">Andrej Karpathy</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">From-scratch neural network deep dives — by ex-Tesla AI / OpenAI</span><span class="he-content" style="display:none;direction:rtl;text-align:right">צלילות עומק לרשתות נוירונים — לשעבר Tesla AI / OpenAI</span></div></a><a href="https://www.youtube.com/@WesRoth" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Wes Roth</span><span class="he-content" style="display:none">Wes Roth</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AGI commentary + AI safety news</span><span class="he-content" style="display:none;direction:rtl;text-align:right">פרשנות AGI וחדשות בטיחות AI</span></div></a><a href="https://www.youtube.com/@matthew_berman" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Matthew Berman</span><span class="he-content" style="display:none">Matthew Berman</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Hands-on LLM reviews + local model setups</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סקירות LLM מעשיות + הקמת מודלים מקומיים</span></div></a><a href="https://www.youtube.com/@YannicKilcher" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Yannic Kilcher</span><span class="he-content" style="display:none">Yannic Kilcher</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">ML paper reviews + research commentary</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סקירת מאמרי ML ופרשנות מחקרית</span></div></a><a href="https://www.youtube.com/@DaveShap" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">David Shapiro</span><span class="he-content" style="display:none">David Shapiro</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Autonomous agents + AGI cognitive architectures</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סוכנים אוטונומיים וארכיטקטורות AGI</span></div></a><a href="https://www.youtube.com/@ColeMedin" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Cole Medin</span><span class="he-content" style="display:none">Cole Medin</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI agents, n8n automations, local AI tools</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סוכני AI, אוטומציות n8n וכלי AI מקומיים</span></div></a><a href="https://www.youtube.com/@samwitteveenai" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Sam Witteveen</span><span class="he-content" style="display:none">Sam Witteveen</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Google AI tutorials + LangChain &amp; LLM apps</span><span class="he-content" style="display:none;direction:rtl;text-align:right">מדריכי Google AI, LangChain ואפליקציות LLM</span></div></a><a href="https://www.youtube.com/@AIJasonZ" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">AI Jason</span><span class="he-content" style="display:none">AI Jason</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI agents, RAG pipelines, LLM application tutorials</span><span class="he-content" style="display:none;direction:rtl;text-align:right">מדריכי סוכני AI, RAG ויישומי LLM</span></div></a><a href="https://www.youtube.com/@AllAboutAI" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">All About AI</span><span class="he-content" style="display:none">All About AI</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Practical AI tools + local LLM setup walkthroughs</span><span class="he-content" style="display:none;direction:rtl;text-align:right">כלי AI מעשיים והקמת LLMs מקומיים</span></div></a><a href="https://www.youtube.com/@indydevdan" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">IndyDevDan</span><span class="he-content" style="display:none">IndyDevDan</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Agentic coding workflows, Claude Code &amp; spec-driven dev</span><span class="he-content" style="display:none;direction:rtl;text-align:right">תהליכי עבודה של קוד אג׳נטי, Claude Code ופיתוח מונחה-מפרט</span></div></a><a href="https://www.youtube.com/@MachineLearningStreetTalk" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Machine Learning Street Talk</span><span class="he-content" style="display:none">Machine Learning Street Talk</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Long-form technical debates with AI researchers</span><span class="he-content" style="display:none;direction:rtl;text-align:right">דיונים טכניים מעמיקים עם חוקרי AI</span></div></a><a href="https://www.youtube.com/@3blue1brown" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">3Blue1Brown</span><span class="he-content" style="display:none">3Blue1Brown</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Visual math — the canonical neural-network explainers</span><span class="he-content" style="display:none;direction:rtl;text-align:right">מתמטיקה חזותית — ההסברים הקנוניים לרשתות נוירונים</span></div></a><a href="https://www.youtube.com/@Computerphile" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Computerphile</span><span class="he-content" style="display:none">Computerphile</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">CS fundamentals &amp; AI concepts, explained by academics</span><span class="he-content" style="display:none;direction:rtl;text-align:right">יסודות מדעי המחשב ומושגי AI מפי אקדמאים</span></div></a><a href="https://www.youtube.com/@NetworkChuck" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">NetworkChuck</span><span class="he-content" style="display:none">NetworkChuck</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Hands-on infra, self-hosting &amp; local AI labs</span><span class="he-content" style="display:none;direction:rtl;text-align:right">תשתיות מעשיות, self-hosting ומעבדות AI מקומיות</span></div></a><a href="https://www.youtube.com/@CognitiveRevolutionPodcast" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Cognitive Revolution</span><span class="he-content" style="display:none">Cognitive Revolution</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">AI builder &amp; researcher interviews — Nathan Labenz</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ראיונות עם בוני AI וחוקרים — ניית׳ן לבנץ</span></div></a><a href="https://www.youtube.com/@Google_DeepMind" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Google DeepMind</span><span class="he-content" style="display:none">Google DeepMind</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Official DeepMind research — Gemini, AlphaFold, robotics</span><span class="he-content" style="display:none;direction:rtl;text-align:right">מחקר DeepMind הרשמי — Gemini, AlphaFold ורובוטיקה</span></div></a><a href="https://www.youtube.com/@NVIDIA" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">NVIDIA</span><span class="he-content" style="display:none">NVIDIA</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">GPUs, CUDA, agentic AI infrastructure &amp; robotics</span><span class="he-content" style="display:none;direction:rtl;text-align:right">GPU, CUDA, תשתיות AI אג׳נטיות ורובוטיקה</span></div></a><a href="https://www.youtube.com/@AWSEventsChannel" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">AWS Events</span><span class="he-content" style="display:none">AWS Events</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">re:Invent &amp; summit sessions — deep technical talks</span><span class="he-content" style="display:none;direction:rtl;text-align:right">הרצאות re:Invent וכינוסים — תוכן טכני מעמיק</span></div></a><a href="https://www.youtube.com/@lexfridman" target="_blank" class="ch-row" style="border-left:3px solid #dc2626"><div class="ch-name"><span class="en-content">Lex Fridman</span><span class="he-content" style="display:none">Lex Fridman</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#dc2626">YouTube</span></div><div class="ch-desc"><span class="en-content">Long-form interviews — AI leaders among many topics</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ראיונות ארוכים — מובילי AI ולא רק</span></div></a></div>
+<div class="yt-card"><div class="section-label" style="margin-top:0" id="podcasts-label">🎙️ Podcasts</div><a href="https://open.spotify.com/show/0R8OGY0eb6BJSepIApWB0z" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">בזמן שעבדתם</span><span class="he-content" style="display:none">בזמן שעבדתם</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">News you missed while working — AI, tech &amp; culture</span><span class="he-content" style="display:none;direction:rtl;text-align:right">חדשות שפספסתם — AI, טק ותרבות</span></div></a><a href="https://open.spotify.com/show/3nmpfA2evHKSVvzOnbmb0w" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">פשוט AI</span><span class="he-content" style="display:none">פשוט AI</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">AI explained in simple Hebrew — by Benny Farber</span><span class="he-content" style="display:none;direction:rtl;text-align:right">בינה מלאכותית בשפה פשוטה — בני פרבר</span></div></a><a href="https://open.spotify.com/show/0NnB7UQUMBjx5n24FDE4Iz" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">בינה בקטנה</span><span class="he-content" style="display:none">בינה בקטנה</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">5-min weekly AI news recap — Shira Weinberg Harel</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סיכום שבועי של 5 דקות — שירה וינברג הראל</span></div></a><a href="https://open.spotify.com/show/5bt0qGN6KIFkrH3kg5hw5J" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">בינה מלאכותית בגובה העיניים</span><span class="he-content" style="display:none">בינה מלאכותית בגובה העיניים</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">AI for everyone — Bar Shaltiel &amp; Yuval Bialik</span><span class="he-content" style="display:none;direction:rtl;text-align:right">AI לכולם — בר שאלתיאל ויובל ביאליק</span></div></a><a href="https://open.spotify.com/show/5ShlAGb2ExK4UwWcN1fkNO" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">Hands-On AI</span><span class="he-content" style="display:none">Hands-On AI</span> <span class="ch-lang">🇮🇱</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">AI in Israeli organizations — by Eyal Marcus</span><span class="he-content" style="display:none;direction:rtl;text-align:right">AI בארגונים ישראליים — אייל מרקוס</span></div></a><a href="https://open.spotify.com/show/7rQjgnBvuyr18K03tnEHBI" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">The AWS Developers Podcast</span><span class="he-content" style="display:none">The AWS Developers Podcast</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">AWS services, AI agents, serverless &amp; cloud dev</span><span class="he-content" style="display:none;direction:rtl;text-align:right">שירותי AWS, סוכני AI, serverless ופיתוח ענן</span></div></a><a href="https://open.spotify.com/show/2MAi0BvDc6GTFvKFPXnkCL" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">Lex Fridman Podcast</span><span class="he-content" style="display:none">Lex Fridman Podcast</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">Deep conversations with AI leaders &amp; researchers</span><span class="he-content" style="display:none;direction:rtl;text-align:right">שיחות מעמיקות עם מובילי AI וחוקרים</span></div></a><a href="https://open.spotify.com/show/44fllCS2FTFr2x2kjP9xeT" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">Hard Fork</span><span class="he-content" style="display:none">Hard Fork</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">NYT podcast on AI, tech &amp; the internet — fun &amp; sharp</span><span class="he-content" style="display:none;direction:rtl;text-align:right">פודקאסט ניו יורק טיימס על AI, טק והאינטרנט</span></div></a><a href="https://open.spotify.com/show/2p7zZVwVF6Yk0Zsb4QmT7t" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">Latent Space</span><span class="he-content" style="display:none">Latent Space</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">The AI Engineer Podcast — by swyx &amp; Alessio (Decibel/Smol AI)</span><span class="he-content" style="display:none;direction:rtl;text-align:right">פודקאסט מהנדסי AI — swyx ו-Alessio</span></div></a><a href="https://open.spotify.com/show/4JH4tybY1zX6e5hjCwU6gF" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">Dwarkesh Podcast</span><span class="he-content" style="display:none">Dwarkesh Podcast</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">Long-form AI leader interviews — Dwarkesh Patel</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ראיונות מעמיקים עם מובילי AI — דוורקש פטל</span></div></a><a href="https://open.spotify.com/show/7gKwwMLFLc6RmjmRpbMtEO" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">The AI Daily Brief</span><span class="he-content" style="display:none">The AI Daily Brief</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">Daily AI news analysis — Nathaniel Whittemore (NLW)</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ניתוח חדשות AI יומי — נתנאל ויטמור</span></div></a><a href="https://open.spotify.com/show/2sp5EL7s7EqxttxwwoJ3i7" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">TWIML AI Podcast</span><span class="he-content" style="display:none">TWIML AI Podcast</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">ML/AI practitioner interviews — Sam Charrington</span><span class="he-content" style="display:none;direction:rtl;text-align:right">ראיונות עם אנשי מקצוע בלמידת מכונה — סם צ&#x27;רינגטון</span></div></a><a href="https://open.spotify.com/show/0O65xhqvGVhpgdIrrdlEYk" target="_blank" class="ch-row" style="border-left:3px solid #1DB954"><div class="ch-name"><span class="en-content">No Priors</span><span class="he-content" style="display:none">No Priors</span> <span class="ch-lang">🇺🇸</span> <span class="ch-platform" style="color:#1DB954">Spotify</span></div><div class="ch-desc"><span class="en-content">AI startups &amp; founders — Sarah Guo (Conviction) &amp; Elad Gil</span><span class="he-content" style="display:none;direction:rtl;text-align:right">סטארטאפים ומייסדים ב-AI — שרה גואו ואלאד גיל</span></div></a></div>
+<div class="gh-card">
+<div class="section-label" style="margin-top:0" id="github-label">📦 GitHub Trending</div>
+<div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/crewAIInc/crewAI" class="gh-title" target="_blank">Trending: crewAIInc/crewAI — Framework for orchestrating role-playing, autonomous AI agents. By fostering col</a><div class="gh-meta">61.6K stars · Python · December 04, 2026</div><div class="gh-desc">Framework for orchestrating role-playing, autonomous AI agents. By fostering collaborative intelligence, CrewAI empowers agents to work together seaml...</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/AstrBotDevs/AstrBot" class="gh-title" target="_blank">Trending: AstrBotDevs/AstrBot — AI Agent Assistant &amp; development framework that integrates lots of IM platforms,</a><div class="gh-meta">48.0K stars · Python · December 05, 2026</div><div class="gh-desc">AI Agent Assistant &amp; development framework that integrates lots of IM platforms, LLMs, plugins and AI feature, and can be your openclaw alternative. ✨...</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/langchain-ai/langgraph" class="gh-title" target="_blank">Trending: langchain-ai/langgraph — Build resilient agents.</a><div class="gh-meta">45.9K stars · Python · December 06, 2026</div><div class="gh-desc">Build resilient agents. Topics: agents, ai, ai-agents, chatgpt, deepagents</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/HKUDS/LightRAG" class="gh-title" target="_blank">Trending: HKUDS/LightRAG — [EMNLP2025] LightRAG: Simple and Fast Retrieval-Augmented Generation</a><div class="gh-meta">41.0K stars · Python · December 06, 2026</div><div class="gh-desc">[EMNLP2025] LightRAG: Simple and Fast Retrieval-Augmented Generation Topics: docling, genai, gpt, graphrag, knowledge-graph</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/sgl-project/sglang" class="gh-title" target="_blank">Trending: sgl-project/sglang — SGLang is a high-performance serving framework for large language models and mul</a><div class="gh-meta">39.4K stars · Python · December 06, 2026</div><div class="gh-desc">SGLang is a high-performance serving framework for large language models and multimodal models. Topics: attention, blackwell, cuda, deepseek, diffusio...</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/NVIDIA-NeMo/Speech" class="gh-title" target="_blank">Trending: NVIDIA-NeMo/Speech — A scalable generative AI framework built for researchers and developers working </a><div class="gh-meta">18.8K stars · Python · December 06, 2026</div><div class="gh-desc">A scalable generative AI framework built for researchers and developers working on Large Language Models, Multimodal, and Speech AI (Automatic Speech...</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/tw93/Waza" class="gh-title" target="_blank">Trending: tw93/Waza — 🥷 Engineering habits you already know, turned into skills AI assistants like Cla</a><div class="gh-meta">7.7K stars · Python · December 04, 2026</div><div class="gh-desc">🥷 Engineering habits you already know, turned into skills AI assistants like Claude Code, Codex and Cursor can run. Topics: agent-skills, ai-agents, c...</div></div></div><div class="gh-row"><div class="gh-icon">⭐</div><div class="gh-content"><a href="https://github.com/chipfighter/context-attachment-manager" class="gh-title" target="_blank">Trending: chipfighter/context-attachment-manager — Keep long, image-heavy AI agent chats fast (Codex, Claude Code, WorkBuddy, Gemin</a><div class="gh-meta">842 stars · TypeScript · December 04, 2026</div><div class="gh-desc">Keep long, image-heavy AI agent chats fast (Codex, Claude Code, WorkBuddy, Gemini CLI, DeepSeek Harness, Hermes Agent &amp; more): earlier images become I...</div></div></div>
+</div>
+</div>
+<div class="footer">
+  Generated December 06, 2026 at 04:54 · Merged from 10 AI agents<br>
+  Built by <a href="https://linkedin.com/in/koby-almog-56b50714" target="_blank" style="color:#d97706;text-decoration:none">Koby Almog</a> ·
+  <a href="https://linkedin.com/in/koby-almog-56b50714" target="_blank" style="color:#d97706;text-decoration:none">LinkedIn</a> ·
+  <a href="https://medium.com/@kobyal" target="_blank" style="color:#d97706;text-decoration:none">Medium</a>
+</div>
+<script>
+function setLang(l,btn){
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  var en=l==='en';
+  var dir=en?'ltr':'rtl';
+  var align=en?'left':'right';
+  document.getElementById('tldr-en').style.display=en?'':'none';
+  document.getElementById('tldr-he').style.display=en?'none':'';
+  document.getElementById('tldr-label').textContent=en?'Today\'s Brief':'תקציר היום';
+  document.getElementById('tldr-label').dir=dir;
+  document.getElementById('tldr-label').style.textAlign=align;
+  document.getElementById('news-label').textContent=en?'Stories':'כתבות';
+  document.getElementById('news-label').dir=dir;
+  document.getElementById('news-label').style.textAlign=align;
+  var rl=document.getElementById('reddit-label');
+  if(rl){rl.textContent=en?'🟠 Hot on Reddit':'🟠 לוהט ב-Reddit';rl.dir=dir;rl.style.textAlign=align;}
+  var rpl=document.getElementById('rpulse-label');
+  if(rpl){rpl.textContent=en?'🟠 Buzzing on Reddit':'🟠 מה מדברים ב-Reddit';rpl.dir=dir;rpl.style.textAlign=align;}
+  var rpen=document.getElementById('rpulse-en'); if(rpen) rpen.style.display=en?'':'none';
+  var rphe=document.getElementById('rpulse-he'); if(rphe) rphe.style.display=en?'none':'';
+  document.querySelectorAll('.new-badge').forEach(function(el){el.textContent=en?'NEW':'חדש';});
+  var cen=document.getElementById('community-en'); if(cen) cen.style.display=en?'':'none';
+  var che=document.getElementById('community-he'); if(che) che.style.display=en?'none':'';
+  var xen=document.getElementById('xpulse-en'); if(xen) xen.style.display=en?'':'none';
+  var xhe=document.getElementById('xpulse-he'); if(xhe) xhe.style.display=en?'none':'';
+  var cl=document.getElementById('community-label');
+  if(cl){cl.textContent=en?'💬 Community Pulse':'💬 דופק הקהילה';cl.dir=dir;cl.style.textAlign=align;}
+  var xpl=document.getElementById('xpulse-label');
+  if(xpl){xpl.textContent=en?'𝕏 Buzzing on X':'𝕏 מה מדברים ב-X';xpl.dir=dir;xpl.style.textAlign=align;}
+  var pl=document.getElementById('people-label');
+  if(pl){pl.textContent=en?'𝕏 Trending on X':'𝕏 חם ב-X';pl.dir=dir;pl.style.textAlign=align;}
+  var yl=document.getElementById('youtube-label');
+  if(yl){yl.textContent=en?'🎬 Latest AI Videos':'🎬 סרטוני AI אחרונים';yl.dir=dir;yl.style.textAlign=align;}
+  var ycl=document.getElementById('yt-channels-label');
+  if(ycl){ycl.textContent=en?'📺 Recommended YouTube Channels':'📺 ערוצי YouTube מומלצים';ycl.dir=dir;ycl.style.textAlign=align;}
+  var pcl=document.getElementById('podcasts-label');
+  if(pcl){pcl.textContent=en?'🎙️ Podcasts':'🎙️ פודקאסטים';pcl.dir=dir;pcl.style.textAlign=align;}
+  var gl=document.getElementById('github-label');
+  if(gl){gl.textContent=en?'📦 GitHub Trending':'📦 GitHub Trending';gl.dir=dir;gl.style.textAlign=align;}
+  var xl=document.getElementById('xai-label');
+  if(xl){xl.textContent=en?'𝕏 Trending on X':'𝕏 חם ב-X';xl.dir=dir;xl.style.textAlign=align;}
+  document.querySelectorAll('.news-card,.person-card').forEach(function(el){el.dir=en?'ltr':'rtl';});
+  document.querySelectorAll('.en-content').forEach(function(el){el.style.display=en?'':'none';});
+  document.querySelectorAll('.he-content').forEach(function(el){el.style.display=en?'none':'';});
+}
+var _vf=null;
+function filterVendor(v){
+  _vf=(_vf===v)?null:v;
+  document.querySelectorAll('.vf-chip').forEach(function(c){c.classList.toggle('active',c.dataset.v===_vf);});
+  document.querySelectorAll('.news-card').forEach(function(card){
+    card.style.display=(!_vf||card.dataset.vendor===_vf)?'':'none';
+  });
+}
+(function(){
+  var seen={};var bar=document.getElementById('vendor-filter');
+  document.querySelectorAll('.news-card[data-vendor]').forEach(function(card){
+    var v=card.dataset.vendor;
+    if(!v||seen[v])return;seen[v]=1;
+    var badge=card.querySelector('.vendor-chip-btn');
+    var bg=badge?badge.style.background:'#64748b';
+    var chip=document.createElement('span');
+    chip.className='vf-chip';chip.dataset.v=v;
+    chip.style.background=bg;chip.style.color='#fff';
+    chip.textContent=badge?badge.textContent:v;
+    chip.onclick=function(){filterVendor(v);};
+    bar.appendChild(chip);
+  });
+})();
+</script>
+</body></html>

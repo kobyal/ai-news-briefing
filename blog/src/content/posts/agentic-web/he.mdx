@@ -1,0 +1,160 @@
+---
+title: "Agentic web בפועל: שישה צעדים לאתר שכבר מבקרים בו agents"
+description: "Agentic web בלי ההייפ: grep על ה-logs, robots.txt בשלוש עמודות, llms.txt, endpoints ו-cache. צעד אחרי צעד, עם המספרים של Cloudflare."
+lang: he
+key: agentic-web
+term: "agentic web"
+kind: fieldnotes
+pubDate: 2026-12-06
+tags: ["agentic-web", "robots-txt", "llms-txt", "mcp", "cloudflare"]
+hook: "claim"
+cover: photo
+tldr: ["תריצו grep על ה-logs ותספרו GPTBot, ClaudeBot ו-ChatGPT-User לפני כל החלטה", "ב-robots.txt תפרידו בין training, search ו-user-triggered. אלה שלוש החלטות שונות", "תוסיפו llms.txt שמפנה ל-JSON. את ANML ו-X401 עדיף כרגע רק לעקוב"]
+hero: /posts/agentic-web/hero.jpg
+diagram: /posts/agentic-web/diagram.svg
+sources:
+  - { title: "Evolving Webflow for the Agentic Web", url: "https://webflow.com/blog/evolving-webflow-for-the-agentic-web", date: "2026-05-27" }
+  - { title: "Show HN: ANML – A machine-first markup language for the agentic web (IETF Draft)", url: "https://anmlfoundation.org", date: "2026-05-21" }
+  - { title: "Shared Dictionaries: compression that keeps up with the agentic web", url: "https://blog.cloudflare.com/shared-dictionaries", date: "2026-04-17" }
+  - { title: "X401: HTTP-Native Identity Exchange for the Agentic Web", url: "https://www.proof.com/blog/introducing-x401", date: "2026-06-25" }
+  - { title: "GEA and the Open Agentic Web", url: "https://www.oasy.ai/blog/gea-open-agentic-web", date: "2026-08-13" }
+  - { title: "Cloudflare and OpenAI: making AI discovery better for everyone", url: "https://blog.cloudflare.com/cloudflare-openai-discovery-agentic-web", date: "2026-10-16" }
+  - { title: "Show HN: Telltale Bot, detecting agentic web traffic", url: "https://telltale.bot", date: "2026-11-12" }
+  - { title: "Show HN: Agentic Web :handshake: Human Web", url: "https://epsteingacha.com/llms.txt", date: "2026-04-10" }
+  - { title: "Agentic Web: Autonomous AI Agents", url: "https://www.emergentmind.com/topics/agentic-web", date: "" }
+  - { title: "Agentic Web: AI Agents for Next-Gen Internet", url: "https://www.emergentmind.com/articles/2507.21206", date: "" }
+opinion: "אנחנו לא קונים את ה-agentic web בתור paradigm חדש. אנחנו כן קונים אותו בתור רשימת משימות: logs, robots.txt, llms.txt, endpoints. ככה אנחנו בודקים כל מונח, לפי מה שהוא משנה ביום שני. המונח הזה עובר את הבדיקה, כי הוא משנה קבצים אמיתיים בשרת. שכבת הפרוטוקולים עוד לא עוברת אותה: ANML, X401 ודומיהם מופיעים בפוסטי השקה לפני שהם מופיעים בתעבורה. ובסוף, כמו בכל מקום אחר, endpoint דטרמיניסטי שה-agent קורא עדיף על HTML שה-agent מנחש."
+madeWith: { model: "claude-opus-5-5", sourceCount: 10, reviewedBy: "Koby Almog" }
+---
+
+ה-agentic web הוא לא web חדש. זה אותו HTTP, אותו robots.txt ואותם access logs. מה שהשתנה זה הלקוח: הוא לא רואה את העיצוב, לא לוחץ על באנרים, ולפעמים גם קונה. מי שמחכה לפרוטוקול חדש כדי להתחיל לטפל בזה מפספס את מה שכבר קורה אצלו בשרת.
+
+והמספרים כבר פה. לפי Cloudflare, במרץ 2026 agents היו קצת פחות מ-10% מכל הבקשות ברשת שלהם, עלייה של בערך 60% בשנה. במאי 2026 תנועה אוטומטית עקפה תנועה אנושית בפעם הראשונה. באוקטובר בוטים כבר היו מעל 64% מהבקשות לעמודי web.
+
+אף אחד לא המציא את השם ביום מסוים, הוא פשוט נדבק. ב-28 ביולי 2025 קבוצת חוקרים (Yang et al., arXiv 2507.21206) בנתה לו מסגרת של שלושה צירים: intelligence, interaction ו-economics. על הנייר זה יפה. אבל ביום שני בבוקר אף אחד לא עובד על "economics". עובדים על קבצים, headers ו-logs. אז הנה הסדר שאני הייתי הולך בו.
+
+## 01 · תספרו מי באמת מבקר
+
+לפני כל החלטה תסתכלו ב-logs. ראיתי יותר מדי צוותים שמחליטים "לחסום AI" או "לפתוח ל-AI" בלי לדעת על כמה בקשות בכלל מדובר.
+
+```bash title="who-visits.sh"
+# כמה בקשות הגיעו מכל בוט AI ב-log הנוכחי (combined log format)
+awk -F'"' '{print $6}' /var/log/nginx/access.log \
+  | grep -oE 'GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|Bytespider|CCBot' \
+  | sort | uniq -c | sort -rn
+```
+
+מה תקבלו: רשימה של user agents עם ספירה ליד כל אחד. ה-crawlers של training מושכים הרבה עמודים בבת אחת. ה-agents עם הסיומת `-User` מופיעים כשמישהו שאל את ChatGPT או את קלוד שאלה, והם ניגשו לעמוד שלכם באותו רגע.
+
+רגע, וזה רק המינימום. Telltale Bot עלה ב-Show HN בנובמבר 2026 עם טבלה שכל מי שמריץ GA4 צריך לראות. Claude in Chrome, ChatGPT agent ו-Grok מופיעים אצלכם באנליטיקס בתור "Chrome · Windows" או "Chrome · Linux" רגילים. agent שגולש בדפדפן אמיתי לא מכריז על עצמו ב-user agent, ולכן ה-grep מפספס אותו. בשביל המספר האמיתי צריך סיווג לפי התנהגות. אצל Telltale זה tag אחד, החל מ-$20 לחודש, וכל ביקור מסווג כ-Human, Agentic או Bot. הקטגוריה האמצעית היא העיקר: תוכנה שעושה משימה בשביל בן אדם אחד, ויכול להיות שהבן אדם הזה הוא הלקוח שלכם.
+
+<figure><img src="/posts/agentic-web/v1-chart-he.jpg" alt="agents הם רק פלח קטן מתוך הבוטים, אבל הוא גדל ב-60% בשנה, וזה בדיוק הפלח שלא רוצים לחסום בטעות (Cloudflare)" loading="lazy" /><figcaption>agents הם רק פלח קטן מתוך הבוטים, אבל הוא גדל ב-60% בשנה, וזה בדיוק הפלח שלא רוצים לחסום בטעות (Cloudflare)</figcaption></figure>
+
+## 02 · robots.txt: שלוש החלטות, לא אחת
+
+הטעות הכי נפוצה היא שורת Disallow לכל בוט שיש לו AI בשם. בפועל, לכל ספק גדול יש היום שלושה סוגי מבקרים, וכל סוג צריך החלטה משלו:
+
+- **training**: GPTBot, ClaudeBot, ו-Google-Extended (זה token ב-robots.txt, לא crawler נפרד). אוספים תוכן כדי לאמן מודל.
+- **search**: OAI-SearchBot, Claude-SearchBot, PerplexityBot. מאנדקסים אתכם כדי לצטט אתכם בתשובות.
+- **user-triggered**: ChatGPT-User, Claude-User, Perplexity-User. ניגשים לעמוד כי בן אדם ביקש את זה עכשיו.
+
+לחסום training זה לגיטימי לגמרי. לחסום search ו-user-triggered זה בערך כמו להוריד את עצמכם מגוגל ב-2010.
+
+```text title="robots.txt"
+# training: לא
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+# search: כן, כדי שיצטטו אותנו
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+Allow: /
+Disallow: /account/
+
+# user-triggered: כן, זה לקוח
+User-agent: ChatGPT-User
+User-agent: Claude-User
+User-agent: Perplexity-User
+Allow: /
+Disallow: /account/
+
+User-agent: *
+Disallow: /admin/
+
+Sitemap: https://example.co.il/sitemap.xml
+```
+
+מה שכן, חלק מהספקים כותבים בתיעוד שלהם ש-fetch שמשתמש יזם לא בהכרח כפוף ל-robots.txt. כלומר robots.txt הוא בקשה מנומסת, לא firewall. אם משהו באמת אסור, הוא צריך לשבת מאחורי auth.
+
+<figure><img src="/posts/agentic-web/diagram.svg" alt="איך המנגנון עובד" loading="lazy" /><figcaption>איך המנגנון עובד</figcaption></figure>
+
+<figure><img src="/posts/agentic-web/v2-svg-he.jpg" alt="חסימה גורפת של AI חוסמת גם את ה-agent שבא לקנות. מה שחוסמים זה עמודה אחת, לא את כל השורה (חלוקת הבוטים שהספקים מפרסמים)" loading="lazy" /><figcaption>חסימה גורפת של AI חוסמת גם את ה-agent שבא לקנות. מה שחוסמים זה עמודה אחת, לא את כל השורה (חלוקת הבוטים שהספקים מפרסמים)</figcaption></figure>
+
+## 03 · llms.txt: תגידו ל-agent איפה הנתונים ומה מותר
+
+robots.txt אומר לאן אסור להיכנס. llms.txt אומר מה יש בפנים ואיך לקרוא את זה. הפורמט פשוט: קובץ markdown בשורש האתר, עם כותרת, שורת תיאור ורשימת קישורים.
+
+הדוגמה הכי מעניינת שראיתי השנה הגיעה מ-Show HN באפריל 2026. Epstein Gacha הוא אתר שהופך את מסמכי Epstein, שפרסמה ועדת הפיקוח של בית הנבחרים האמריקאי, לקלפים. ל-agents הם כתבו llms.txt מסודר: endpoint של manifest (`GET /card-data/manifest.json`) עם 3,202,736 קלפים בחלוקה ל-shards של 5,000, וגם סעיף שלם של כללי התנהגות. אסור לקבוע אשמה, אסור להמציא קשרים שלא מופיעים בנתונים, ויש לסמן content warnings. בקיצור, llms.txt הוא לא רק מפת אתר. זה גם המקום להגיד ל-agent איך להתנהג עם הנתונים שלכם.
+
+```markdown title="llms.txt"
+# Acme Shop
+
+> חנות ציוד צילום. מחיר ומלאי מתעדכנים כל 15 דקות. אל תצטטו מחיר בלי תאריך עדכון.
+
+## Data
+- [Catalog](https://acme.co.il/api/catalog.json): כל המוצרים, מחיר, מלאי, updated_at
+- [Stores](https://acme.co.il/api/stores.json): סניפים ושעות פתיחה
+
+## Docs
+- [Shipping](https://acme.co.il/shipping.md): זמני משלוח והחזרות
+
+## Rules for agents
+- לא לבצע הזמנה בלי אישור מפורש של המשתמש.
+- המחירים כוללים מע״מ.
+```
+
+## 04 · תנו endpoint, לא HTML לגרד
+
+לפי Cloudflare, agents מושכים עמוד שלם, ולרוב רק כדי לחלץ ממנו פיסת מידע אחת. כל ניחוש כזה שורף ל-agent טוקנים ופוגע לכם בדיוק. אם יש אצלכם מחיר, זמינות או מפרט, תגישו אותם כ-JSON ותקשרו אליהם מה-llms.txt. ולכל עמוד docs כדאי גרסת `.md` לצידו.
+
+השלב הבא הוא MCP. Webflow כבר מוכרת MCP ו-AEO כפיצ'רים בתפריט המוצר, ובמאי 2026 פרסמה פוסט שלם על התאמת הפלטפורמה ל-agentic web. כלל אצבע: אם agents כבר מבצעים אצלכם פעולות כמו חיפוש מלאי, הזמנה או פתיחת טיקט, MCP server קטן עם 3–4 tools שווה יותר מכל אופטימיזציה של HTML.
+
+ובקצה הניסיוני יש את ANML, טיוטת IETF (draft-jeskey-anml-01) שעלתה ב-Show HN במאי 2026. זו שפת markup שנכתבת קודם כל בשביל מכונה, עם שתי סריאליזציות: XML לבני אדם ו-JSON ל-pipelines. היא מתארת content, interactions שמחוברות ל-endpoints, constraints על איזה מידע מותר לחשוף, ו-state של תהליך רב-שלבי. לקבצים הם קוראים "duckuments".
+
+> **הדעה שלי:** ANML מנסה לפתור בעיה אמיתית, אבל טיוטה עם foundation אחד מאחוריה היא עוד לא תקן. לא ראיתי agent מרכזי שקורא את הפורמט הזה. עד שקלוד או ChatGPT יבקשו אותו בפועל, JSON ו-OpenAPI עושים את אותה עבודה, ואתם כבר יודעים לתחזק אותם.
+
+## 05 · תפסיקו לשלוח את אותם bytes שוב ושוב
+
+כאן ה-agentic web פוגע בכם משני כיוונים. agents קוראים יותר, ו-agents גם עוזרים לכם לעשות יותר deploys. שינוי של שורה אחת מייצר שמות chunks חדשים, ואז כל לקוח מוריד את כל ה-bundle מאפס.
+
+> Ship ten small changes a day and you've effectively opted out of caching.
+>
+> — Cloudflare, "Shared Dictionaries", אפריל 2026
+
+הפתרון שהם מציעים הוא shared compression dictionaries. השרת מסמן קובץ ב-header `Use-As-Dictionary`. בבקשה הבאה הדפדפן שולח `Available-Dictionary` עם hash של מה שכבר יש לו, והשרת מחזיר רק diff. ה-beta נפתח ב-30 באפריל 2026.
+
+בפועל: אם אתם על Cloudflare, תפעילו את ה-beta על ה-JS bundles. אם לא, תבדקו לפחות כמה deploys ביום אתם עושים ומה ה-cache hit ratio של ה-static. רק תזכרו שזה עוזר ל-agents שגולשים בדפדפן אמיתי. fetcher פשוט שמושך HTML לא ירוויח מזה כלום, ובשבילו התשובה היא שוב צעד 04.
+
+<figure><img src="/posts/agentic-web/src3.jpg" alt="כל deploy קטן מאפס את ה-cache לכל לקוח, אדם או agent. diff במקום קובץ שלם מחזיר אותו (credit: Cloudflare)" loading="lazy" /><figcaption>כל deploy קטן מאפס את ה-cache לכל לקוח, אדם או agent. diff במקום קובץ שלם מחזיר אותו (credit: Cloudflare)</figcaption></figure>
+
+## 06 · זהות ותשלום: לעקוב, לא לבנות
+
+השאלה הבאה היא כבר לא "מי זה" אלא "בשם מי". ב-25 ביוני 2026 Proof פרסמו את X401, הצעה לזהות שעובדת native ב-HTTP: ה-agent מוכיח את מי הוא מייצג ומה מותר לו לעשות. השם הוא משחק על 401 Unauthorized. ב-15 באוקטובר Cloudflare ו-OpenAI הכריזו על שיתוף פעולה סביב discovery ל-agents.
+
+ובמקביל יש גם מי שמזהיר. Sven Brookhuis מ-Oasy כתב באוגוסט 2026 שה-agentic web הולך ונסגר בתוך כמה פלטפורמות סגורות. לפי SparkToro שהוא מצטט, ביותר משני שלישים מהחיפושים בגוגל כבר אין קליק לאתר.
+
+אז מה עושים עם זה השבוע? לא בונים פרוטוקול זהות משלכם. מה שכן עושים: מוודאים שכל פעולה בלתי הפיכה (תשלום, מחיקה, שינוי הזמנה) דורשת אישור של בן אדם, ורושמים ב-log שהיא בוצעה דרך agent. ככה, כש-X401 או משהו דומה יתפוס, כבר יהיה לכם איפה לחבר אותו.
+
+## מה לקחת
+
+- למדוד לפני שמחליטים: grep על ה-logs פעם בחודש, וסיווג Human/Agentic/Bot באנליטיקס.
+- robots.txt עם שלוש עמודות לכל ספק. ושום דבר רגיש שמוגן רק בזכותו.
+- כל מידע שמגרדים אצלכם צריך להיות חשוף כ-JSON, עם קישור מה-llms.txt.
+- פעולה בלתי הפיכה של agent עוברת אישור אנושי ונרשמת ב-log בנפרד.

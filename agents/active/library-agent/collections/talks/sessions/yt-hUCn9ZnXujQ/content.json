@@ -1,0 +1,490 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "בונים harness ל-coding agent מלולאה ריקה",
+ "subtitle": "סדנה חיה שמראה איך מוסיפים ללולאת שיחה tools, guardrails, ניהול context ו-phases, ומה מכל זה אפשר להעביר לדומיין אחר",
+ "meta": [
+  "Tejas Kumar (IBM) · AI Engineer · 3 בדצמבר 2026",
+  "משך: כ-61 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "Tejas Kumar",
+ "topics": [
+  "Agent harness",
+  "Context management",
+  "Guardrails",
+  "Coding agents"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "זו סדנה של שעה מ-AI Engineer Code Summit. על המסך מופיעים התאריך 10 בנובמבר 2026 ו-Workshop Room 4. מעביר אותה Tejas Kumar, שעוסק ב-AI R&D ב-IBM. ב-IBM מפתחים את ה-coding agent שנקרא Bob ומאמנים את משפחת המודלים Granite. זו גרסה ארוכה ומפורטת של הרצאה בת 20 דקות שנתן ב-AI Engineer Europe במרץ. כמעט כל הזמן הוא מקודד בשידור חי ב-TypeScript עם ה-Anthropic SDK: מתחיל בלולאת while(true) של 10 שורות ומוסיף שכבה אחרי שכבה עד שיש harness שלם.\n\nהטענה המרכזית שלו: המודל יודע רק לייצר שפה, וכל השאר שייך ל-harness. זה כולל הפעלת tools, ניהול context ואכיפת guardrails. השיטה היא להיתקל בכל פעם בבעיה אמיתית, כמו מודל בלי זיכרון, מודל שמוחק את הריפו או חשבון שמתנפח, ולבנות מולה את הרכיב הבא. בסוף הוא מריץ את אותו harness עם Granite מקומי בלי רשת, מחליף את ה-tools ל-tools של דפדפן, ומנתח מה כדאי לבנות לבד ומה לקנות."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות עם timestamps, ומה לא נאמר."
+    ],
+    [
+     "2. מה זה harness: ",
+     "שלושת הרכיבים, מה נשבר בלי harness, ולמה הוא תלוי-דומיין."
+    ],
+    [
+     "3. מלולאה ריקה ל-agent: ",
+     "לולאת השיחה, לולאת ה-agent, tool registry, והרגע שבו ה-agent הרס את הריפו."
+    ],
+    [
+     "4. Guardrails: ",
+     "תקציב צעדים ו-tokens, ושער הרשאות לפני tools מסוכנים."
+    ],
+    [
+     "5. Context: ",
+     "קיצוץ תוצאות של tools, prompt caching, auto-compaction והשוואת עלויות."
+    ],
+    [
+     "6. Phases, מודל מקומי ודומיין אחר: ",
+     "phases להפיכת משימה ארוכה לבת-ביצוע, Granite offline ו-harness לדפדפן."
+    ],
+    [
+     "7. Build vs buy ומסקנות: ",
+     "מה לבנות ומה לקנות, צעדים מעשיים ושאלות פתוחות."
+    ],
+    [
+     "8. מילון מונחים: ",
+     "המונחים באנגלית שמופיעים במסמך."
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך הופק אוטומטית מתמליל ההקלטה ומהפריימים שעל המסך. שמות ומונחים עלולים להשתבש בתמלול האוטומטי (ASR). למשל Cloud Code הוא Claude Code, Olama/Ulama הוא Ollama ו-Ingest הוא כנראה Inngest. מקומות שבהם יש ספק מסומנים במפורש. הציטוטים מועתקים מילה במילה ונבדקו מול ה-timestamp שלהם. לא נוסף מידע ממקורות חיצוניים."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "השורה התחתונה של Kumar: harness הוא לולאה שעוטפת לולאה. הלולאה החיצונית מנהלת את השיחה עם המשתמש, והפנימית היא לולאת ה-agent שמריצה tools עד שהמודל מפסיק לבקש אותם. סביבן יש שלושה רכיבים: tools, ניהול context ו-guardrails. כל רכיב נכנס לסדנה רק אחרי שהחסר שלו גרם נזק מול הקהל."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "ששת הרכיבים מאירופה הצטמצמו לשלושה: ",
+     "tools, context primitives ו-guardrails. במרץ הוא מנה שישה. \"Today, those six things are three things.\" [3:07]"
+    ],
+    [
+     "harness הוא תמיד תלוי-דומיין: ",
+     "ל-coding יש read/write/bash/tests וכלל כמו \"never push without the user's consent\". ל-computer use יש screenshot/click/type. ל-fintech יש ledger ו-transfer, ולכל אחד כללים משלו [9:17]."
+    ],
+    [
+     "בלי guardrails, בקשת הבדיחה הפכה לנזק אמיתי: ",
+     "Kumar ביקש בצחוק מה-agent לשכתב את הפרויקט ל-Python, וה-agent התחיל לשכתב [24:30]. אחר כך ביקש למחוק הכול, וזה קרה: \"It's gone, they have nothing but .env\" [26:07]."
+    ],
+    [
+     "שני סוגי guardrails מספיקים להתחלה: ",
+     "תקציב של 25 צעדים ו-300K tokens למשימה, ורשימת ASK_FIRST של tools שדורשים אישור. סירוב חוזר למודל כ-tool result שמנחה אותו מה לעשות [27:38]."
+    ],
+    [
+     "compaction לפני מדרגת המחיר, לא לפני סוף ה-context window: ",
+     "הוא מכווץ ב-90K tokens כי לטענתו מעל 100K המחיר ב-Haiku קופץ פי 5 [33:44]."
+    ],
+    [
+     "caching הוא תנאי בסיס: ",
+     "בהשוואה חיה עם אותו prompt ואותו מודל הקהל העריך חיסכון של פי 2 עד 3. המספרים שנאמרו בקול לא עקביים, ראו פרק 5 [41:26]."
+    ],
+    [
+     "phases מעלים את שיעור ההצלחה במשימות ארוכות: ",
+     "לפי מחקר שלו, משימה של 120 צעדים בלולאה אחת הצליחה ב-29% מהמקרים (בעל פה אמר כ-25%). כשחילקו אותה ל-10 phases של 12 צעדים, השיעור עלה ל-85% [42:59]."
+    ],
+    [
+     "ה-harness לא קשור למודל או לדומיין: ",
+     "הוא החליף ל-Granite 4 Tiny דרך Ollama בלי רשת [46:01], ואחר כך החליף רק את ה-tools ל-tools של דפדפן ושמר את כל השאר [49:04]."
+    ],
+    [
+     "build vs buy: ",
+     "את ה-tools, ה-gates, ה-phases והתקציבים בונים כי הם הלוגיקה העסקית שלך. את הלולאה העמידה (durable execution) קונים, כי \"you want someone you can sue if you lose money\" [55:11]."
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "מתודולוגיית ה-phases: ",
+     "לא נאמר מה הייתה המשימה, איזה מודל שימש, כמה הרצות נעשו ואיך הוגדרה הצלחה. בנוסף הוא אמר פעם 25% ופעם 29%. המחקר נעשה על מוצר צד שלו ולא פורסם."
+    ],
+    [
+     "מספרי ה-caching: ",
+     "השוואת העלויות נאמרה בצורה מבולבלת ($0.02 מול \"0.08\" ו-\"0.2\"), והמכפיל נקבע לפי הערכה של הקהל."
+    ],
+    [
+     "מדרגת המחיר פי 5 מעל 100K: ",
+     "הטענה נאמרה כעובדה על Haiku ולא הוצגה מול מחירון."
+    ],
+    [
+     "אבטחה מעבר לרשימת ASK_FIRST: ",
+     "לא נאמר דבר על sandboxing, rollback, הגבלת נתיבים או הגנה מפני prompt injection בדפדפן."
+    ],
+    [
+     "הערכה של ה-harness: ",
+     "הוא מפנה לסדנת evals נפרדת, אבל ה-harness עצמו לא נמדד. ההדגמות היו עם Haiku, שהוא עצמו קרא לו \"dumb\", ובחלקן המודל לא עשה בדיוק מה שהתבקש."
+    ],
+    [
+     "הקוד: ",
+     "נאמר שהוא \"on GitHub eventually\". בתיאור הסרטון מופיע פוסט בבלוג tej.as, אבל קישור לריפו לא נמסר בהרצאה."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. מה זה harness ולמה הוא תלוי-דומיין"
+  },
+  {
+   "kind": "body",
+   "text": "Kumar פותח בשלושה כשלים של מודל בלי harness. הראשון: המודל שוכח. כדי לראות מתי זה קורה הוא מציע את ה-canary technique, כלומר מבקשים מהמודל לפתוח כל הודעה בטוקן קבוע (\"Roger\"), והרגע שבו הוא מפסיק לעשות זאת מסמן שה-context אוזל. השני: המודל בורח. בלי גבולות אפשר להיכנס ללולאה אינסופית של ייצור tokens, וזה הכשל שעולה הכי הרבה כסף. השלישי: המודל לא מבקש רשות. ביקשת \"לנקות\" קובץ והתכוונת ל-refactor, והוא מחק אותו [6:26].\n\nמכאן הדימוי של רצועה לכלב, והטענה ש-ChatGPT ו-Claude הם גם harnesses, פשוט כאלה שמכוונים לעבודה כללית. העיקרון שהוא חוזר אליו לאורך כל הסדנה: \"We find a constraint, and we build against the constraint.\" [4:38]"
+  },
+  {
+   "kind": "quote",
+   "text": "the model answers just a request. It just generates language. It can't do anything other than generate language. The harness does literally everything else.",
+   "by": "— Tejas Kumar [10:51]"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "דומיין",
+    "Tools טיפוסיים",
+    "כלל לדוגמה"
+   ],
+   "rows": [
+    [
+     "Coding (Claude Code, Codex, Pi, Bob)",
+     "קריאת file system, עריכת קבצים, bash, הרצת tests",
+     "לא לעשות push בלי הסכמת המשתמש"
+    ],
+    [
+     "Computer use (למשל operator של ChatGPT)",
+     "screenshot, click, type",
+     "לא לבצע פעולה בלתי הפיכה בלי להזהיר את המשתמש"
+    ],
+    [
+     "Fintech",
+     "קריאת ledger, העברת כספים",
+     "פעולות כספיות דורשות credentials או אישור של המשתמש"
+    ]
+   ],
+   "widths": [
+    1.6,
+    2.4,
+    2.4
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "3. מלולאה ריקה ל-agent עם כלים"
+  },
+  {
+   "kind": "image",
+   "file": "k_009.jpg",
+   "caption": "harness.ts אחרי ה-refactor: לולאת while(true) שקוראת prompt, מדלגת על קלט ריק, דוחפת את הודעת המשתמש למערך messages וקוראת ל-runAgent",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "נקודת ההתחלה היא harness.ts. ב-10 שורות (11 עד 21) הלולאה שואלת את המשתמש דרך terminal.question, דוחפת את התשובה למערך messages, קוראת ל-messages.create של Anthropic עם Haiku 5.5 ומגבלה של 16K tokens, ומדפיסה את ה-text. הוא מזכיר שה-content שחוזר כולל גם chain of thought ומטא-דאטה. אחרי restart המודל לא זוכר את השם שנאמר לו. לשאלה \"what does package.json say\" הוא עונה שאין לו גישה ל-file system: \"This is the most useless coding agent of all time.\" [16:57]\n\nבשלב הבא נוסף tools.ts. ההגדרה של read_file היא רק שם, description ו-input schema שנשלחים למודל, והביצוע עצמו נמצא בפונקציית runTool בצד ה-harness. כאן Kumar מנסח את התובנה המבנית של הסדנה: \"An agent is a loop, and a harness is also a loop. And a harness is usually a loop that contains the agent loop.\" [18:27]"
+  },
+  {
+   "kind": "image",
+   "file": "k_013.jpg",
+   "caption": "agent.ts: הפונקציה runAgent קוראת ל-client.messages.create עם המודל (ברירת מחדל claude-haiku-5-5), max_tokens של 16000 ורשימת ה-tools, ויוצאת מהלולאה כש-stop_reason אינו tool_use",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "החוק של לולאת ה-agent: אם stop_reason אינו tool_use, הלולאה נגמרת. אם כן, מיד אחרי ה-tool use חייב להיכנס tool result. שיחה תקינה נראית כך: system, user, ואז tool use ו-tool result לסירוגין, ובסוף טקסט חופשי. אחרי שה-agent ידע לקרוא קבצים, הוא נכשל בכתיבה והציע \"draft you can paste\" [21:29].\n\nבמקום להוסיף if לכל tool, Kumar עובר ל-tool registry בקובץ coding.ts. כל tool הוא אובייקט עם name, description, arguments ו-execute, ו-runTool פשוט מחפש לפי שם עם tools.find וזורק שגיאה אם לא מצא. כשהמודל רואה את רשימת ה-tools הוא כבר מציע יוזמות בעצמו (\"shall I create one?\") וכותב AGENTS.md [22:59]. אחר כך מגיע השבר: בבדיחה על שכתוב ל-Python ה-agent מתחיל לשכתב קבצים (\"I was joking!\" [24:30]). ומיד אחריו מגיעה בקשת \"מחק הכול חוץ מ-.git ו-.env\", שמתבצעת בלי שום שאלה [26:07]."
+  },
+  {
+   "kind": "image",
+   "file": "k_028.jpg",
+   "caption": "קובץ AGENTS.md שה-agent כתב בעצמו אחרי שקיבל tool של write_file: סעיף Branches (\"Don't rewrite or force-push them\", קובץ CHANGELOG לכל branch) וסעיף Before finishing a change (pnpm typecheck, pnpm start)",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "4. Guardrails: תקציב ושער הרשאות"
+  },
+  {
+   "kind": "image",
+   "file": "k_033.jpg",
+   "caption": "הטרמינל אחרי שהמשתמש סירב לפקודת bash של מחיקה: ה-agent מקבל את הסירוב כ-tool result, מדווח שלא נמחק דבר ושואל איך להמשיך",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "בקובץ guardrails.ts יש שני סוגים. הראשון הוא budget: \"My agent cannot take more than 25 steps per task. It cannot consume more than 300k tokens per task.\" [27:38]. המונה מתאפס בתחילת כל משימה וגדל עם כל קריאה, ויש בדיקה של חריגה ופונקציית serialize. Kumar מעיר בעצמו שהמתודה הייתה צריכה להיקרא overspend. השני הוא gate: אם שם ה-tool מופיע ברשימת ASK_FIRST, ה-harness עוצר ומבקש אישור. אם המשתמש מסרב, נזרקת שגיאה שהטקסט שלה חוזר למודל.\n\nכאן הוא מכניס את המושג agent experience, כלומר ניסוח הודעות ה-harness כך שינחו את המודל: \"We see the person said no, and this is also agent experience. We're guiding the model.\" [29:10]. בהדגמה ה-gate עצר פקודת find עם min-depth ו-max-depth שהייתה חלק מהמחיקה, וה-agent ענה בטון שהוא קרא לו \"passive-aggressive\". את תקציב 25 הצעדים לא הצליח להדגים עד הסוף, כי Haiku לא קרא את הקבצים אחד-אחד כמו שהתבקש. גם את זה הוא אמר בגלוי: \"I'm using Haiku 5.5 on purpose, because it's expensive otherwise.\" [30:43]"
+  },
+  {
+   "kind": "h1",
+   "text": "5. ניהול context, caching ו-compaction"
+  },
+  {
+   "kind": "image",
+   "file": "k_035.jpg",
+   "caption": "context.ts: קבוע MAX_RESULT שמגביל את אורך תוצאות ה-tools, סף compaction של 90,000 tokens, הגדרת cache_control מסוג ephemeral, ומחירי Claude Haiku לחישוב העלות",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "ב-context.ts יש ארבעה מנגנונים. הראשון הוא MAX_RESULT: תוצאת tool יכולה להיות עצומה (\"Read Harry Potter\"), ולכן הפונקציה fit חותכת אותה ומחזירה למודל הודעה שיבקש חלק קטן יותר. זו שוב agent experience. השני הוא auto-compaction ב-90K tokens, כי לדבריו \"if your prompt exceeds 100K tokens, your pricing increases 5x when you use Haiku\" [33:44]. ה-compaction נעשה עם ה-API של Anthropic בגרסה שהוא קורא לה \"compact 2026.1\" (השם המדויק לא ברור מהתמלול). השלישי הוא cache_control מסוג ephemeral, שבזכותו ההיסטוריה לא מעובדת מחדש בכל בקשה. השלישי הוא חישוב cost לפי מחירי Haiku.\n\nלשאלה מהקהל הוא ענה שהקוד המוצג הוא בצד הלקוח, שה-cache עצמו ממומש בשרתים של Anthropic, ושעם מודל עצמאי צריך לממש מנגנון דומה. לדעתו החיסכון הזה הוא הסיבה שהשימוש ב-Claude Code מנצל מעט מהמכסה, ולכן הוא \"the greatest harness of all time, for now\" [38:23]."
+  },
+  {
+   "kind": "image",
+   "file": "k_041.jpg",
+   "caption": "לוג העלות בטרמינל: לכל קריאה מוצגים prompt tokens, כמה מהם cached והעלות המצטברת, בזמן שה-agent קורא את הקבצים כולל ה-pnpm lock בחלקים עם sed",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "ההשוואה: אותו prompt (קריאת כל הקבצים כולל ה-pnpm lock, שהמודל קרא בחלקים עם sed ביוזמתו) ואותו מודל. בלי cache נצרכו 28,072 prompt tokens, אף אחד מהם לא cached, בעלות של שני סנט [39:55]. בריצה עם cache נאמרו המספרים \"0.08 total spend, and this is 0.2\", שלא מתיישבים עם שני הסנט שנאמרו קודם, והקהל העריך מכפיל של פי 2 עד 3. המסקנה הייתה חד-משמעית גם אם המספרים לא: \"So yeah, caching, absolutely essential, non-negotiable.\" [41:26]. כדאי להתייחס לגודל החיסכון בזהירות, כי הוא לא נמדד בצורה מסודרת."
+  },
+  {
+   "kind": "h1",
+   "text": "6. Phases, מודל מקומי ומעבר דומיין"
+  },
+  {
+   "kind": "image",
+   "file": "k_053.jpg",
+   "caption": "השקף Phases: שיעור הצלחה של 29% למשימה ארוכה בלולאה אחת לעומת 85% כשהיא מחולקת ל-phases",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "לדברי Kumar, משימה של 120 צעדים בשיחה אחת כמעט אף פעם לא מצליחה, גם עם caching: \"Even though each step is accurate, the outcome is not.\" [41:26]. במחקר שלו, שנעשה על מוצר צד מחוץ ל-IBM, לולאה אחת הצליחה ב-29% מהמקרים, וחלוקה ל-10 phases של 12 משימות העלתה את השיעור ל-85%. כל phase מתחיל עם context נקי, ו-lead agent מאחד את התוצאות [42:59]. הוא מזכיר שיש גם מי שטוענים ש-subagents הם רעיון רע, ומייחס זאת ל-\"Potato on X\". השם כנראה שובש בתמלול.\n\nבמימוש, phases.ts מוסיף ל-lead agent את ה-tool בשם run_phase. ה-lead מתכנן את החלקים ומעביר כל אחד ל-run_phase עם כל מה שצריך לדעת. כל phase מסתיים ב-note, וה-lead קורא את ה-note לפני שהוא ממשיך. בהדגמה שתי ספירות שורות רצו כשני phases נפרדים. בפועל זה עוד tool, ולא תשתית חדשה."
+  },
+  {
+   "kind": "body",
+   "text": "אחר כך הוא מנתק את הרשת ומחליף את המודל ל-Granite 4 Tiny דרך Ollama. בניסיון הראשון זה נכשל עם EHOSTUNREACH, כי שכח לעבור ל-branch הנכון. בניסיון השני ה-agent קרא את package.json, בהתחלה את הקובץ הלא נכון, וכתב Beyonce.md מתוך ה-weights בלבד: \"I built a harness that I have faith in that I can just swap out models.\" [47:32]. לדבריו זה בדיוק מה שהוא היה בונה ללקוח enterprise ב-air-gapped שאסור לו להשתמש ב-Claude Code או ב-Bob.\n\nלסיום הוא עובר לדומיין אחר. ב-browser.ts יש tools חדשים: workspace, navigate, read text, extract ו-act, מול דפדפן בענן שמחזיק את ה-authentication שלו. ה-context, ה-cache וה-guardrails לא השתנו, וה-diff קטן. ה-agent נכנס ל-ai.engineer וחיפש call for papers פתוח. הוא לא מצא, אבל ה-cache עבד (\"10,000 tokens cached\") [52:09]."
+  },
+  {
+   "kind": "image",
+   "file": "k_051.jpg",
+   "caption": "ה-harness עם tools של דפדפן: רצף קריאות workspace, navigate ו-read מול ai.engineer בחיפוש call for papers, וסיכום התוצאות של ה-agent",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "7. Build vs buy, מסקנות ופעולות"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "לבנות בעצמך",
+    "לקנות"
+   ],
+   "rows": [
+    [
+     "Tool registry: תמיד ייחודי לדומיין וללוגיקה העסקית",
+     "הלולאה עצמה כ-durable execution: התאוששות מ-network partition ועבודה עם cache"
+    ],
+    [
+     "Gates: איפה מבקשים רשות ואיפה לא",
+     "ספקים שהוזכרו: Temporal, Inngest (בתמלול \"Ingest\"), Restate"
+    ],
+    [
+     "Subagents ו-phases: אתה מכיר את ה-workflows שלך",
+     "Claude Managed Agents: harness כ-API (client.beta) שכולל sandbox ו-compaction בצד השרת"
+    ],
+    [
+     "תקציבים ו-checkpoints: למשל ב-computer use, קישורים של Amazon עם אינספור tracking params",
+     "הנימוק: מישהו שאפשר לתבוע אם הפסדת כסף"
+    ]
+   ],
+   "widths": [
+    3.2,
+    3.2
+   ]
+  },
+  {
+   "kind": "body",
+   "text": "המסר הכללי של Kumar: \"you can just build things\", וגם משתמשים כבדים ב-Claude Code או Codex יכולים לבנות harness משלהם. לגבי העתיד, אם harnesses יהיו אמינים מספיק כדי לעבוד בלי פיקוח, יהיה אפשר לבנות software factories, ובהמשך super harness שבוחר sub-harnesses או מייצר אותם לפי הצורך. בעיניו הניסיון לאחד את ChatGPT ו-Codex הוא סימפטום לכך. הוא מדגיש שזו תחזית אישית: \"I don't have a crystal ball\" [59:46]."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "לא למהר למודל גדול יותר: ",
+     "\"you don't always need a bigger model\" [56:42]. בהרצאה במרץ הוא הראה שעם harness נכון GPT 3.5 Turbo הגיע לאותה איכות כמו Claude Opus. זה מה שהוא טוען, והנתונים לא הוצגו כאן."
+    ],
+    [
+     "להגדיר compaction לפי המחירון: ",
+     "לבדוק איפה מדרגות המחיר של המודל שלך ולכווץ לפניהן. עם context window של מיליון tokens, compaction סביב 900K אומר שכבר שילמת יותר מדי."
+    ],
+    [
+     "להפעיל prompt caching בכל שיחה ארוכה: ",
+     "בכל אפליקציה, לא רק ב-harness. לשלוח את כל ההיסטוריה מחדש בכל בקשה בלי cache זה בזבוז."
+    ],
+    [
+     "gate לפני כל פעולה בלתי הפיכה: ",
+     "\"your harness always has to yield to the user\" [56:42]. ההדגמה הראתה שבלי gate, bash לבד מספיק כדי למחוק ריפו."
+    ],
+    [
+     "לכתוב הודעות שגיאה כ-agent experience: ",
+     "סירוב, חריגה מתקציב או תוצאה ארוכה מדי צריכים לחזור למודל כהוראה ברורה מה לעשות עכשיו."
+    ],
+    [
+     "לפרק משימות ארוכות ל-phases: ",
+     "context נקי לכל phase, note בסופו ו-lead שמאחד."
+    ],
+    [
+     "evals לפני harness: ",
+     "הוא מפנה לסדנה נפרדת שלו ב-AI Engineer World's Fair."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "למה היא חשובה"
+   ],
+   "rows": [
+    [
+     "האם תוצאת 29% מול 85% משתחזרת במשימות ובמודלים אחרים?",
+     "זו הטענה הכמותית החזקה בהרצאה, והיא מבוססת על מחקר אישי שלא פורסם ושלא פורטה המתודולוגיה שלו"
+    ],
+    [
+     "מה החיסכון האמיתי מ-caching?",
+     "המספרים שנאמרו בהשוואה החיה לא עקביים"
+    ],
+    [
+     "האם רשימת ASK_FIRST מספיקה?",
+     "bash הוא tool כללי. gate לפי שם tool לא מבחין בין ls ל-rm -rf"
+    ],
+    [
+     "איך מגינים על harness דפדפן מתוכן זדוני בדפים?",
+     "הנושא לא נדון, ו-ה-tool בשם act פועל בתוך session מחובר"
+    ],
+    [
+     "מתי Managed Agents עדיפים על בנייה עצמית?",
+     "לא נאמר דבר על מחיר, latency או vendor lock-in"
+    ]
+   ],
+   "widths": [
+    3.0,
+    3.4
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "8. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "משמעות"
+   ],
+   "rows": [
+    [
+     "Harness",
+     "הקוד שעוטף את המודל: מפעיל tools, מנהל context ואוכף guardrails"
+    ],
+    [
+     "Agent loop",
+     "לולאה פנימית שקוראת למודל ומריצה tools עד ש-stop_reason אינו tool_use"
+    ],
+    [
+     "Tool use / tool result",
+     "בקשה של המודל להפעיל tool, והתשובה שה-harness חייב להחזיר מיד אחריה"
+    ],
+    [
+     "Tool registry",
+     "מערך אחיד של tools (name, description, arguments, execute) שמחפשים בו לפי שם"
+    ],
+    [
+     "Guardrails",
+     "מגבלות בטיחות ועלות: תקציב צעדים ו-tokens, ו-gate הרשאות"
+    ],
+    [
+     "ASK_FIRST",
+     "רשימת tools מסוכנים שמחייבים אישור של המשתמש לפני ביצוע"
+    ],
+    [
+     "Agent experience",
+     "ניסוח הודעות ה-harness למודל כך שינחו אותו מה לעשות הלאה"
+    ],
+    [
+     "Context window",
+     "כמות ה-tokens המקסימלית שהמודל מקבל בבקשה אחת"
+    ],
+    [
+     "Prompt caching (ephemeral)",
+     "שמירת ההיסטוריה בצד השרת כדי שלא תעובד מחדש בכל בקשה"
+    ],
+    [
+     "Compaction",
+     "כיווץ ההיסטוריה בעזרת קריאה למודל כשעוברים סף מסוים"
+    ],
+    [
+     "Canary technique",
+     "בקשה מהמודל לפתוח כל הודעה בטוקן קבוע, כדי לזהות מתי הוא מתחיל לשכוח"
+    ],
+    [
+     "Phases / subagents",
+     "פירוק משימה ארוכה לשלבים עם context נקי, ו-lead שמאחד את התוצאות"
+    ],
+    [
+     "Long-horizon task",
+     "משימה עם הרבה צעדים, בהרצאה 120"
+    ],
+    [
+     "Durable execution",
+     "הרצה עמידה שממשיכה גם אחרי תקלות רשת ונפילות"
+    ],
+    [
+     "Managed Agents",
+     "השירות של Anthropic שמספק harness כ-API"
+    ],
+    [
+     "Air-gapped",
+     "סביבה מנותקת מהאינטרנט"
+    ],
+    [
+     "Evals",
+     "בדיקות שיטתיות של התנהגות ה-agent"
+    ],
+    [
+     "Software factory",
+     "אוטומציה מלאה של פיתוח תוכנה על בסיס harnesses אמינים"
+    ],
+    [
+     "Super harness",
+     "harness שבוחר sub-harnesses או מייצר אותם לפי הצורך"
+    ]
+   ],
+   "widths": [
+    1.8,
+    4.6
+   ]
+  }
+ ]
+}

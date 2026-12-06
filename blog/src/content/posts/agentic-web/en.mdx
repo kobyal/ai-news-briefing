@@ -1,0 +1,160 @@
+---
+title: "The agentic web in practice: six steps for a site agents already visit"
+description: "The agentic web without the hype: grep your logs, a three-column robots.txt, llms.txt, endpoints and caching. Step by step, with Cloudflare's numbers."
+lang: en
+key: agentic-web
+term: "agentic web"
+kind: fieldnotes
+pubDate: 2026-12-06
+tags: ["agentic-web", "robots-txt", "llms-txt", "mcp", "cloudflare"]
+hook: "claim"
+cover: photo
+tldr: ["Grep your logs and count GPTBot, ClaudeBot and ChatGPT-User before you decide anything", "In robots.txt, separate training, search and user-triggered bots. Those are three different decisions", "Add an llms.txt that points to JSON. For now, just watch ANML and X401"]
+hero: /posts/agentic-web/hero-en.jpg
+diagram: /posts/agentic-web/diagram.svg
+sources:
+  - { title: "Evolving Webflow for the Agentic Web", url: "https://webflow.com/blog/evolving-webflow-for-the-agentic-web", date: "2026-05-27" }
+  - { title: "Show HN: ANML – A machine-first markup language for the agentic web (IETF Draft)", url: "https://anmlfoundation.org", date: "2026-05-21" }
+  - { title: "Shared Dictionaries: compression that keeps up with the agentic web", url: "https://blog.cloudflare.com/shared-dictionaries", date: "2026-04-17" }
+  - { title: "X401: HTTP-Native Identity Exchange for the Agentic Web", url: "https://www.proof.com/blog/introducing-x401", date: "2026-06-25" }
+  - { title: "GEA and the Open Agentic Web", url: "https://www.oasy.ai/blog/gea-open-agentic-web", date: "2026-08-13" }
+  - { title: "Cloudflare and OpenAI: making AI discovery better for everyone", url: "https://blog.cloudflare.com/cloudflare-openai-discovery-agentic-web", date: "2026-10-16" }
+  - { title: "Show HN: Telltale Bot, detecting agentic web traffic", url: "https://telltale.bot", date: "2026-11-12" }
+  - { title: "Show HN: Agentic Web :handshake: Human Web", url: "https://epsteingacha.com/llms.txt", date: "2026-04-10" }
+  - { title: "Agentic Web: Autonomous AI Agents", url: "https://www.emergentmind.com/topics/agentic-web", date: "" }
+  - { title: "Agentic Web: AI Agents for Next-Gen Internet", url: "https://www.emergentmind.com/articles/2507.21206", date: "" }
+opinion: "We don't buy the agentic web as a new paradigm. We do buy it as a task list: logs, robots.txt, llms.txt, endpoints. That's how we test every term: by what it changes on Monday. This one passes, because it changes real files on the server. The protocol layer doesn't pass yet: ANML, X401 and the like show up in launch posts before they show up in traffic. And in the end, like everywhere else, a deterministic endpoint the agent reads beats HTML the agent guesses at."
+madeWith: { model: "claude-opus-5-5", sourceCount: 10, reviewedBy: "Koby Almog" }
+---
+
+The agentic web isn't a new web. It's the same HTTP, the same robots.txt and the same access logs. What changed is the client. It doesn't see your design, it doesn't click banners, and sometimes it buys things. If you're waiting for a new protocol before you deal with this, you're missing what's already hitting your server.
+
+The numbers are already here. According to Cloudflare, agents made up just under 10% of all requests on its network in March 2026, up about 60% year over year. In May 2026, automated traffic passed human traffic for the first time. By October, bots were over 64% of requests for web pages.
+
+Nobody coined the term on a specific day. It just stuck. On July 28, 2025, a group of researchers (Yang et al., arXiv 2507.21206) gave it a framework with three axes: intelligence, interaction and economics. That looks good on paper. But on Monday morning nobody works on "economics." You work on files, headers and logs. So here's the order I'd go in.
+
+## 01 · Count who actually visits
+
+Look at the logs before you decide anything. I've seen too many teams decide to "block AI" or "open up to AI" without knowing how many requests they're even talking about.
+
+```bash title="who-visits.sh"
+# How many requests came from each AI bot in the current log (combined log format)
+awk -F'"' '{print $6}' /var/log/nginx/access.log \
+  | grep -oE 'GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|Bytespider|CCBot' \
+  | sort | uniq -c | sort -rn
+```
+
+What you get: a list of user agents with a count next to each one. Training crawlers pull a lot of pages at once. The agents with a `-User` suffix show up when someone asked ChatGPT or Claude a question and it fetched your page right then.
+
+And that's only the floor. Telltale Bot launched on Show HN in November 2026 with a table everyone running GA4 should see. Claude in Chrome, ChatGPT agent and Grok show up in your analytics as plain "Chrome · Windows" or "Chrome · Linux." An agent driving a real browser doesn't announce itself in the user agent, so the grep misses it. To get the real number you need behavior-based classification. With Telltale it's one tag, starting at $20 a month, and every visit is classified as Human, Agentic or Bot. The middle category is the point: software doing a task for one person, and that person may well be your customer.
+
+<figure><img src="/posts/agentic-web/v1-chart-en.jpg" alt="Agents are a small slice of bot traffic, but it's growing 60% a year, and it's exactly the slice you don't want to block by accident (Cloudflare)" loading="lazy" /><figcaption>Agents are a small slice of bot traffic, but it's growing 60% a year, and it's exactly the slice you don't want to block by accident (Cloudflare)</figcaption></figure>
+
+## 02 · robots.txt: three decisions, not one
+
+The most common mistake is a Disallow line for every bot with AI in its name. In practice, every major vendor now has three kinds of visitors, and each one needs its own decision:
+
+- **training**: GPTBot, ClaudeBot, and Google-Extended (a robots.txt token, not a separate crawler). They collect content to train a model.
+- **search**: OAI-SearchBot, Claude-SearchBot, PerplexityBot. They index you so they can cite you in answers.
+- **user-triggered**: ChatGPT-User, Claude-User, Perplexity-User. They fetch a page because a person asked for it just now.
+
+Blocking training is completely legitimate. Blocking search and user-triggered is roughly like pulling yourself out of Google in 2010.
+
+```text title="robots.txt"
+# training: no
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+# search: yes, so they cite us
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+Allow: /
+Disallow: /account/
+
+# user-triggered: yes, that's a customer
+User-agent: ChatGPT-User
+User-agent: Claude-User
+User-agent: Perplexity-User
+Allow: /
+Disallow: /account/
+
+User-agent: *
+Disallow: /admin/
+
+Sitemap: https://example.co.il/sitemap.xml
+```
+
+One catch: some vendors say in their docs that a user-initiated fetch isn't necessarily bound by robots.txt. So robots.txt is a polite request, not a firewall. If something is truly off-limits, it belongs behind auth.
+
+<figure><img src="/posts/agentic-web/diagram.svg" alt="How the mechanism works" loading="lazy" /><figcaption>How the mechanism works</figcaption></figure>
+
+<figure><img src="/posts/agentic-web/v2-svg-en.jpg" alt="A blanket AI block also blocks the agent that came to buy. Block one column, not the whole row (bot split as published by the vendors)" loading="lazy" /><figcaption>A blanket AI block also blocks the agent that came to buy. Block one column, not the whole row (bot split as published by the vendors)</figcaption></figure>
+
+## 03 · llms.txt: tell agents where the data is and what's allowed
+
+robots.txt says where not to go. llms.txt says what's inside and how to read it. The format is simple: a markdown file at the site root with a title, a one-line description and a list of links.
+
+The most interesting example I saw this year came from Show HN in April 2026. Epstein Gacha is a site that turns the Epstein documents released by the US House Oversight Committee into cards. For agents, they wrote a tidy llms.txt: a manifest endpoint (`GET /card-data/manifest.json`) with 3,202,736 cards split into shards of 5,000, plus a whole section of behavior rules. Don't assign guilt, don't invent connections that aren't in the data, and flag content warnings. In short, llms.txt isn't just a sitemap. It's also where you tell an agent how to behave with your data.
+
+```markdown title="llms.txt"
+# Acme Shop
+
+> Camera gear store. Price and stock update every 15 minutes. Don't quote a price without its update time.
+
+## Data
+- [Catalog](https://acme.co.il/api/catalog.json): all products, price, stock, updated_at
+- [Stores](https://acme.co.il/api/stores.json): branches and opening hours
+
+## Docs
+- [Shipping](https://acme.co.il/shipping.md): delivery times and returns
+
+## Rules for agents
+- Don't place an order without explicit user confirmation.
+- Prices include VAT.
+```
+
+## 04 · Serve an endpoint, not HTML to scrape
+
+According to Cloudflare, agents pull a full page, usually just to extract one piece of information from it. Every guess like that burns the agent's tokens and hurts your accuracy. If you have prices, availability or specs, serve them as JSON and link them from llms.txt. And every docs page should have a `.md` version next to it.
+
+The next step is MCP. Webflow already lists MCP and AEO as features in its product menu, and in May 2026 it published a full post on adapting the platform to the agentic web. Rule of thumb: if agents already take actions on your site, like checking stock, placing an order or opening a ticket, a small MCP server with 3–4 tools is worth more than any HTML optimization.
+
+At the experimental edge there's ANML, an IETF draft (draft-jeskey-anml-01) that hit Show HN in May 2026. It's a markup language written for machines first, with two serializations: XML for humans and JSON for pipelines. It describes content, interactions wired to endpoints, constraints on what information may be exposed, and the state of a multi-step flow. They call the files "duckuments."
+
+> **My take:** ANML is going after a real problem, but a draft with one foundation behind it isn't a standard yet. I haven't seen a major agent read this format. Until Claude or ChatGPT actually ask for it, JSON and OpenAPI do the same job, and you already know how to maintain them.
+
+## 05 · Stop sending the same bytes over and over
+
+This is where the agentic web hits you from two sides. Agents read more, and agents also help you ship more deploys. A one-line change produces new chunk names, and then every client downloads the whole bundle from scratch.
+
+> Ship ten small changes a day and you've effectively opted out of caching.
+>
+> — Cloudflare, "Shared Dictionaries", April 2026
+
+Their answer is shared compression dictionaries. The server marks a file with a `Use-As-Dictionary` header. On the next request, the browser sends `Available-Dictionary` with a hash of what it already has, and the server returns only a diff. The beta opened on April 30, 2026.
+
+In practice: if you're on Cloudflare, turn on the beta for your JS bundles. If not, at least check how many deploys a day you ship and what the cache hit ratio is on static assets. Just remember this helps agents that drive a real browser. A simple fetcher that pulls HTML gets nothing from it, and for that one the answer is step 04 again.
+
+<figure><img src="/posts/agentic-web/src3.jpg" alt="Every small deploy resets the cache for every client, human or agent. Sending a diff instead of the whole file brings it back (credit: Cloudflare)" loading="lazy" /><figcaption>Every small deploy resets the cache for every client, human or agent. Sending a diff instead of the whole file brings it back (credit: Cloudflare)</figcaption></figure>
+
+## 06 · Identity and payment: watch, don't build
+
+The next question isn't "who is this" but "on whose behalf." On June 25, 2026, Proof published X401, a proposal for identity that works natively in HTTP: the agent proves who it represents and what it's allowed to do. The name plays on 401 Unauthorized. On October 15, Cloudflare and OpenAI announced a partnership around agent discovery.
+
+There are also warnings. Sven Brookhuis of Oasy wrote in August 2026 that the agentic web is closing up inside a few walled platforms. Citing SparkToro, he notes that more than two thirds of Google searches already end without a click to any site.
+
+So what do you do with this week? Don't build your own identity protocol. What you do: make sure every irreversible action (payment, deletion, order change) requires a human's approval, and log that it was done through an agent. That way, when X401 or something like it catches on, you'll already have a place to plug it in.
+
+## Takeaways
+
+- Measure before you decide: grep the logs once a month, and classify Human/Agentic/Bot in analytics.
+- A robots.txt with three columns per vendor. And nothing sensitive protected only by it.
+- Any data people scrape from you should be exposed as JSON, linked from llms.txt.
+- An irreversible agent action goes through human approval and gets its own log entry.

@@ -1,0 +1,1356 @@
+[0:00] Morning! Good morning! Are we good this morning? Yes? Half of you are asleep. Wonderful.
+[0:20] This is the benefit of being the first workshop of the day. Hi.
+[0:23] Hi. Good morning. Hey, he's awake. Good to see you. My name is Tejas, pronounced like
+[0:28] Contagious. Don't worry. I'm not, especially for the front row.
+[0:32] And I'm really excited today. We're gonna have so much fun
+[0:36] building a harness from scratch, from first principles. And we'll talk about what a harness is and so on.
+[0:43] I'm really excited. But before we get ahead of ourselves,
+[0:46] let me just introduce myself a little bit more so you understand why does this guy care so much about harnesses.
+[0:52] I work at IBM. I do AI, R&D, research and development at IBM.
+[0:57] And we build things at IBM.
+[1:00] We build a coding agent called Bob.
+[1:02] We build, we actually train our own models as well.
+[1:06] Granite, they're called.
+[1:07] We do a bunch of things, right?
+[1:08] And out of the research work,
+[1:10] we find things that are interesting.
+[1:12] Like for example, how do you reduce your token spend
+[1:16] from like $2 billion a year to less than that, right?
+[1:19] And so a lot of this work will ultimately,
+[1:21] in some way, lead us to a harness.
+[1:22] And that's why we're here today.
+[1:25] Today, this is the mandate.
+[1:26] This is our mission for today.
+[1:28] We have an hour.
+[1:29] We have an hour to build a coding agent harness from an empty loop.
+[1:35] Coding agent harness from an empty loop.
+[1:37] Now can I just get a vibe check in this room?
+[1:41] Some of you may be confused by the word loop here.
+[1:45] You might be sitting here wondering what does a coding agent harness have to do with a loop,
+[1:50] right?
+[1:51] And if this is you, will you show me your hand?
+[1:54] No shame in that.
+[1:55] Okay, good.
+[1:56] oh hey, awesome dude, that's why I'm doing this.
+[1:59] All agent communication is just a big loop, right?
+[2:04] Just like if we think about human to human communication,
+[2:06] it's also a loop, you know what I mean?
+[2:08] Like, I'm talking to you, and you hear what I'm saying,
+[2:12] and you process it, and then I talk to you some more.
+[2:14] It's literally an infinite loop.
+[2:16] And so, how do we get from that
+[2:19] to an actual coding harness, something like Claude Code,
+[2:22] or Bob, or Cursor, or Windsurf, or Codex,
+[2:26] Anything else?
+[2:27] Grok, right?
+[2:28] Anyway, so that's what we're gonna do today.
+[2:31] This talk is not, this is not the first time I've done this.
+[2:34] Last time, we actually covered this as well.
+[2:36] I had the privilege of speaking at AI Engineer Europe.
+[2:39] If you missed that, there's a QR code for you.
+[2:43] It was the 20 minute version of this.
+[2:45] And it was pretty well received to the point where, you know, they said, let's do this
+[2:49] now but three times as long with more detail, okay?
+[2:52] And that's what we're gonna do today.
+[2:54] What did we cover last time?
+[2:55] This is important to just kind of orient us today in November, 2026, in March when I gave
+[3:01] the talk in Europe, this is what we covered.
+[3:03] We covered what goes into making a harness a harness.
+[3:07] And back then, I said there were six things.
+[3:10] Every harness has six components, and I outlined them.
+[3:15] For example, you need a language model, you need tools, you need guardrails, you need
+[3:19] verification steps, you need context primitives, et cetera.
+[3:23] So I laid out six things.
+[3:25] Today, those six things are three things.
+[3:28] Partly because companies are automating a lot of things,
+[3:32] but also partly because they just roll into one.
+[3:34] So for the sake of argument and learning today,
+[3:38] let's look at what actually makes a good coding harness,
+[3:40] or what makes a harness in general.
+[3:42] And number one is tools.
+[3:46] In fact, every harness today will have tools.
+[3:48] That's kind of just part of what a harness is.
+[3:50] Tools extend the capability of the model
+[3:52] to actually do things instead of just give you language.
+[3:55] Otherwise, they're just language models,
+[3:56] and language models give you language.
+[3:58] Number two, context primitives.
+[4:00] Every harness today has something to do
+[4:04] with managing context.
+[4:06] Either something as basic as auto compaction,
+[4:10] to something as maybe a little bit more advanced
+[4:13] of prompt caching and finding the best way
+[4:16] and when to compact and cache.
+[4:18] And we'll go into a lot of detail about this.
+[4:20] And number three is guardrails.
+[4:22] Every harness today, coding or otherwise,
+[4:24] has guardrails that prevent you from doing some nonsense
+[4:29] and prevent your agent or your language model
+[4:31] from also going off the rails and you know,
+[4:33] like RMRF your entire file system, right?
+[4:36] And so we're gonna look, I want you to pay attention
+[4:38] to these because these are gonna keep coming up
+[4:40] as we build a harness.
+[4:41] We're gonna start by understanding why we need tools
+[4:43] and then we'll build some tools.
+[4:45] We'll recognize that hey, tools aren't enough
+[4:47] and we actually need a tool set.
+[4:49] Then we'll run into issues with context
+[4:51] And that's all by design.
+[4:52] We're going to feel some friction, some pain today,
+[4:54] and fix against the pain.
+[4:56] I genuinely believe this is how the best engineering work is done.
+[5:00] We find a constraint, and we build against the constraint.
+[5:02] And one of the constraints is going to be context.
+[5:05] Almost all the models today have somewhere around a million tokens of context
+[5:09] in their context window.
+[5:11] But should we ever reach that?
+[5:14] At what point do we autocompact so we can also keep costs low?
+[5:18] We'll spend a lot of time on that.
+[5:19] And then third is guardrails.
+[5:22] And just one aside real quick.
+[5:24] I didn't use Claude design for this, okay?
+[5:26] I just want to be very clear.
+[5:28] There's no eyebrows here or anything.
+[5:30] All this is like human design, the fonts and everything.
+[5:33] I just want to get that out of the way because I cannot look at Claude slop anymore.
+[5:37] Anyway, so guardrails are also to prevent your agent from bankrupting you, actually.
+[5:43] You'll set, like, how many steps in our conversation do I allow, right?
+[5:48] How many tokens of context, at what point do we end the loop, etc.
+[5:51] So these three make up literally every harness you will see in the wild today.
+[5:57] Today we're going to build that in three times as long as the European talk.
+[6:02] And look, I see all of you with your laptops out.
+[6:05] Awesome.
+[6:06] Don't listen to me.
+[6:07] Or maybe passively listen to me.
+[6:09] I don't know.
+[6:09] But I want you to build along and play.
+[6:11] And you can talk to your agent and be like, hey, what is he saying?
+[6:15] I want to build that.
+[6:16] To understand also where a harness fits in, and I promise you, once I start coding on this thing,
+[6:22] there's no more slides. We're just gonna go for it. But before that, let's do some prep work also to warm up a little bit.
+[6:28] What happens without a harness?
+[6:30] What do we get without a harness? And this is a very interesting topic because I think all of us today use
+[6:36] models, language models, in some type of harness. We don't just use them for the sake of using them. And so we're
+[6:42] We're completely removed from this experience.
+[6:44] If you use a language model without a harness,
+[6:48] you'll start to see that the model is pretty useless.
+[6:51] Like it just will forget important pieces of context.
+[6:54] There's one technique to make sure a model
+[6:57] doesn't actually lose context.
+[6:58] Has anyone heard of the canary technique here?
+[7:00] Yeah, no one?
+[7:01] Okay, two, three.
+[7:03] Awesome, he's very proud of that.
+[7:04] Well done, dude.
+[7:06] The canary technique is where you tell the model,
+[7:09] hey, start every conversation with this specific token.
+[7:12] And it can be anything.
+[7:13] It can be, you know, Roger.
+[7:14] Start every conversation with Roger, right?
+[7:16] And every message then will start with this
+[7:18] after you continue the conversation for long enough,
+[7:21] the multi-turn conversation,
+[7:22] and it just stops starting the conversation with that token.
+[7:25] And that's when you recognize,
+[7:26] aha, this is the point where we're starting to run out of context.
+[7:29] That's a very popular technique
+[7:30] to understand where your model forgets,
+[7:32] but it does forget.
+[7:33] Number two, it runs away, and this is really bad.
+[7:36] This is the one that causes you to lose a ton of money, right?
+[7:39] Because if you don't have the right guardrails, you could run into an infinite loop of token generation and compute.
+[7:45] And number three, this is also probably one of the worst, is the model will not ask you for permission.
+[7:50] And so it could happen that you tell your model, hey, I need you, or your harness, if it's not well built.
+[7:56] It could happen that you say, hey, I need you to clean up this file.
+[8:00] And by clean up, you mean refactor.
+[8:03] But the model instead says, cool, I deleted it.
+[8:06] That's what you wanted, right?
+[8:07] And so without a harness, you get into all this trouble.
+[8:11] The thing is, this is why we have the term, that's what harnesses do, is they harness
+[8:15] you.
+[8:16] It's like a dog on a leash, right?
+[8:18] A leash is a harness, and without it, your dog's gonna run away.
+[8:22] Without a harness, your model is gonna run away and do all this nonsense.
+[8:25] So we literally have a harness to tether to reality and to our jobs that we wanna do.
+[8:29] What are some examples of harnesses in the wild?
+[8:31] Can anyone tell me?
+[8:33] No?
+[8:34] Really?
+[8:35] No one?
+[8:36] 
+[8:36] Pi, open source harness, great.
+[8:39] He's an open source guy.
+[8:40] Exactly, if we think about the two most prominent ones,
+[8:42] I should have put Pi on there next time.
+[8:45] We got Codex, we got Cloud Code,
+[8:47] and I think these are generally accepted,
+[8:50] hey, these are coding harnesses, right?
+[8:51] Like, nobody's sitting here to debate this.
+[8:54] But I don't think many of us consider
+[8:56] their counterparts also harnesses,
+[8:58] like ChatGPT, Main, and Cloud,
+[9:02] but they are also harnesses.
+[9:03] They just harness towards a different style of work.
+[9:06] They harness towards general purpose,
+[9:08] like you're a helpful assistant,
+[9:09] you know, like explain this cheese recipe or something.
+[9:13] And so every single AI application has a harness.
+[9:17] This is what I'm trying to tell you today.
+[9:19] And coding harnesses have their own set
+[9:21] of tools and constraints.
+[9:23] General purpose harnesses have their own tools
+[9:24] and constraints.
+[9:25] If you're working on like a computer use agent,
+[9:28] it's gonna have its own tools and constraints.
+[9:30] Because the truth is, harnesses are domain specific.
+[9:35] And that's today.
+[9:36] And I want you to pay attention to this,
+[9:38] because we're going to circle back at the end of the workshop
+[9:40] as how this may change, 2028 and beyond, 2027 and beyond.
+[9:45] But harnesses are domain-specific.
+[9:47] And so let's explore, as we build a harness together,
+[9:51] what kind of harness are we even building?
+[9:53] Because it varies from domain to domain.
+[9:55] For example, the most popular coding harnesses,
+[9:58] they have their tools to read the file system, edit files,
+[10:01] and run bash commands, and run tests.
+[10:04] And they also have a hard-coded rule where they literally harness your model to reality.
+[10:08] For example, never push without the user's consent, right?
+[10:12] You've got computer use harnesses where if we think about, what do we think, like some, like, chatGPT has operator, for example.
+[10:20] They have their own type of tools that are different.
+[10:22] It's not going to read, write, bash, but instead it's going to take screenshots.
+[10:26] It's going to click.
+[10:27] It's going to type.
+[10:27] It's going to do things like that.
+[10:29] And they also have different rules.
+[10:30] Don't do things that you can't undo without warning the user.
+[10:34] If you have a harness for FinTech, like financial analysis and balancing sheets,
+[10:39] right, it's gonna have different tools.
+[10:40] Hey, give me the ledger, hey, transfer money, et cetera.
+[10:43] And it's gonna have its own rules.
+[10:44] And so I could, this list can go on forever.
+[10:46] I think you get the point, is whenever you have a use case, a domain,
+[10:51] it's gonna need its own harness with its own tools and its own rules.
+[10:54] If I can summarize everything that I've said here so far into like two sentences,
+[10:59] it's that the model answers just a request.
+[11:02] It just generates language.
+[11:03] It can't do anything other than generate language.
+[11:06] The harness does literally everything else.
+[11:09] It invokes the tools, it manages context,
+[11:12] it enforces guardrails, and so on.
+[11:15] Is that clear so far? Yeah?
+[11:17] Okay, cool, I'm done with the slides.
+[11:19] Let's just build stuff.
+[11:21] You're welcome to follow along in your coding agent or whatever.
+[11:25] What we're going to do for the next, Jesus, I don't know,
+[11:28] 48 minutes or something, is just build a harness.
+[11:32] We're gonna start from just while true, ask user,
+[11:36] generate output, ask user again.
+[11:39] It's just this loop.
+[11:39] We'll start there and we'll explore through the pain
+[11:42] of using a shitty harness, am I allowed to swear?
+[11:45] We'll build on top of it, okay?
+[11:47] And as I mentioned, you're welcome to follow along
+[11:49] or just watch all the codes on GitHub eventually.
+[11:51] So what do we got?
+[11:53] We have my terminal here and I'm just gonna zoom in for you.
+[11:58] I'll close this.
+[12:00] And we've got the code.
+[12:01] We're actually going to read code.
+[12:03] I don't know if you've read code in the last year.
+[12:06] I don't know if you've written code in the last year.
+[12:09] This is like prehistoric, bro.
+[12:10] Welcome to the museum.
+[12:12] But we're gonna do that, just to understand,
+[12:14] because we still understand this way, right?
+[12:16] And so, okay, let's just start looking at some code.
+[12:20] So here's what we've got.
+[12:21] I've got a file called harness.ts.
+[12:24] We're gonna use TypeScript, because it's just my language,
+[12:26] but the things will translate.
+[12:28] This is what we've got.
+[12:29] I want you to pay attention between lines 11 and 21.
+[12:31] In these 10 lines, we have an entire harness.
+[12:35] Ask is we await terminal.question,
+[12:38] and we ask you for something.
+[12:39] Terminal is just an interface
+[12:42] to process standard in and standard out.
+[12:44] It comes from Node.js's standard library, so no big deal.
+[12:47] It's just a command prompt.
+[12:49] If the user doesn't enter anything,
+[12:51] we continue the loop, meaning we go from here back here.
+[12:55] So if you send empty input, we just keep asking.
+[12:58] Finally, if you send something meaningful,
+[13:00] we'll push it into an array.
+[13:02] Messages is just an empty array here.
+[13:04] And we say the user has said this.
+[13:06] We then generate a response.
+[13:07] We're using the Anthropic SDK.
+[13:09] You can use whatever SDK you want.
+[13:10] It doesn't really matter.
+[13:12] And we create a message from the model.
+[13:14] Which model?
+[13:15] Well, the model is haiku55.
+[13:17] And so we create a message.
+[13:19] We say no more than 16K tokens.
+[13:22] And this is the messages array
+[13:23] where we push the user's message.
+[13:24] This is clear so far.
+[13:25] Finally, when we get the response,
+[13:27] we also push this onto our big list of messages
+[13:30] with the content.
+[13:31] And the interesting thing is,
+[13:33] the content doesn't just contain text.
+[13:35] It contains like chain of thought tokens,
+[13:38] and it contains a bunch of metadata.
+[13:39] So we push that into the messages list,
+[13:42] but also for each piece of content,
+[13:44] if you've got text, then we log this to the console also.
+[13:48] So this is like genuinely a really bad harness,
+[13:52] because it's not even a harness, it's just a loop.
+[13:54] It's like, let's just talk to a model.
+[13:56] And so let's give it a try.
+[13:57] So I'm gonna open up my terminal, and we'll npm start.
+[14:02] And that's my command problem, look at this, u.
+[14:05] And if I send empty input, it's just gonna keep asking me.
+[14:08] But let's make this meaningful, so I'll say hi,
+[14:12] and flawed haiku 5.5 is gonna respond to me with,
+[14:16] I have no wifi.
+[14:19] That's so unfortunate.
+[14:21] Why do I have no wifi, dude?
+[14:22] That's really sad.
+[14:24] It's working great.
+[14:25] Which, are you joking?
+[14:28] Is it working or not?
+[14:29] Oh, it's not, okay.
+[14:32] Can we confirm?
+[14:33] That's, okay, no, it's kind of, I, Herb,
+[14:35] I was just typing nonsense, but it seems to be,
+[14:40] yeah, not very reliable.
+[14:41] Let's try again, maybe.
+[14:44] Hey, if we don't have Wi-Fi,
+[14:45] this workshop is just not gonna work.
+[14:46] How about that?
+[14:48] Yeah, it times out all the time.
+[14:51] Which Wi-Fi, I'm on AIE speaker.
+[14:54] Should I be?
+[14:55] All of you at the same time.
+[14:58] AI engineer what, workshop?
+[15:00] Wifi.
+[15:01] AI engineer Wifi.
+[15:02] It's crowded.
+[15:03] What, is the password is time to build?
+[15:05] Thank you.
+[15:06] Let's see.
+[15:07] That's always a challenge with workshops,
+[15:09] but you know, we have time.
+[15:10] We have like 45 minutes, it's all good.
+[15:12] So, are we connected?
+[15:14] Let's try again.
+[15:16] Isn't that the best feeling in the world?
+[15:18] Like you have all this anticipation,
+[15:19] it's gonna work!
+[15:20] And then it just, hey, okay, fantastic.
+[15:23] So, everyone who was quiet just now, learn from the ones who clap.
+[15:29] They're the nice people in the room.
+[15:31] Okay, so, so it worked.
+[15:33] But look, this is just a loop.
+[15:35] So what if I say, you know, my name is Tejas, and it's going to say, you know,
+[15:39] okay, nice to meet you, Tejas, what can I do for you?
+[15:44] Cool, but what happens if I just, you know, I go away, I close my laptop,
+[15:48] I'm going on a flight, and I'll start it again.
+[15:50] Hi, what's my name?
+[15:51] Right? It just has no idea about any state.
+[15:55] Oh, Jesus, again?
+[15:58] Even worse.
+[15:59] Am I on the right Wi-Fi this time?
+[16:02] Well, let's see.
+[16:03] Hi, what's my name?
+[16:05] Okay.
+[16:07] Namdi.
+[16:08] And come on.
+[16:09] Bro.
+[16:10] I can't believe you paid money to watch me wrestle with Wi-Fi.
+[16:15] That's just so unfortunate.
+[16:18] Let's see.
+[16:19] Maybe worst case, I'll just hotspot myself.
+[16:21] AI engineer, Wi-Fi doesn't work either.
+[16:24] You know, let's just connect to my phone, how about that?
+[16:26] This can't be crowded, right?
+[16:28] Imagine.
+[16:32] Okay, let's try again.
+[16:33] So, npm start, and we'll say, you know, what's my name?
+[16:38] And now, there we go, I don't know your name,
+[16:39] but I just told you my name,
+[16:40] but this is what happens when you don't have a good harness.
+[16:42] It just doesn't do what it's supposed to.
+[16:46] Let's try and use it for like a coding task, right?
+[16:50] what does package.json say in this repo?
+[16:57] This is a pretty meaningful thing to ask a coding agent.
+[16:59] If you're jumping into like a brownfield code base,
+[17:02] I can't see your repo.
+[17:03] I don't have access to your file system.
+[17:04] This is the most useless coding agent of all time.
+[17:06] And so what do we need here
+[17:08] to make this a meaningful harness, anyone?
+[17:10] Tools, awesome, let's go add a tool.
+[17:13] We'll add a read file system tool.
+[17:15] I love this participation.
+[17:17] Cool beard, too, that's awesome.
+[17:19] So, let's go, I'm gonna use source tree.
+[17:22] I don't know if you've used source tree.
+[17:23] Source tree is fantastic.
+[17:24] It allows you to like diff things, okay?
+[17:27] So here we've added a file called tools.ts.
+[17:30] Let's go walk through how we evolved this a little bit.
+[17:32] So I'm gonna open up tools.ts.
+[17:35] This is a new file.
+[17:37] And again, I'm using the Anthropic SDK.
+[17:39] I don't work there.
+[17:40] I have no affiliation with Anthropic.
+[17:40] You can use whatever you want.
+[17:41] But it just gives us some nice types.
+[17:43] So, I have an array of tools,
+[17:46] and a tool is something that has a name,
+[17:48] a description, input schema.
+[17:50] There is no way to actually run this.
+[17:52] There's no code, I'm just telling the language model
+[17:54] there's a tool, it's called read file.
+[17:56] But down here I've got a function run tool.
+[17:59] And if the tool's name is read file,
+[18:03] then we call this function read file.
+[18:05] And so you could have a big switch case,
+[18:07] you could have whatever, because what's going to happen
+[18:09] is the language model is going to realize,
+[18:12] I'm gonna give it context and say,
+[18:14] hey, I have a tool called read underscore file.
+[18:17] and I'm gonna pass the description.
+[18:19] Read a text file.
+[18:19] So I'm gonna give this to the language model.
+[18:21] The language model is going to say,
+[18:23] I need to use this,
+[18:24] and then the harness is going to execute it.
+[18:26] Let's look at the code a little bit more.
+[18:27] So that's our tool right here.
+[18:30] There's this file called agent.ts,
+[18:34] where we factored out our harness.
+[18:36] So we deleted a bunch of stuff.
+[18:37] Remember, our harness had this terminal question,
+[18:39] and we pushed the messages and so on.
+[18:41] We removed this from the harness,
+[18:43] and the harness is now four lines.
+[18:44] We await the prompt from the user.
+[18:46] If it's empty, we ask again.
+[18:48] We push the user message,
+[18:50] and then we have a new function, runAgent.
+[18:53] And what is runAgent?
+[18:55] RunAgent, we define this in agent.ts.
+[18:58] To not blind you, I'm just gonna change this to light mode,
+[19:01] so we're just light all the time.
+[19:02] So now, this is runAgent.
+[19:04] And look, runAgent is also a loop.
+[19:06] This is very important.
+[19:08] An agent is a loop, and a harness is also a loop.
+[19:12] And a harness is usually a loop
+[19:14] that contains the agent loop.
+[19:15] This is why I'm showing you this.
+[19:17] So run agent is the thing now that gets a message
+[19:21] from Anthropic or from the API, pushes this onto the stack,
+[19:24] and console logs the text.
+[19:27] But check this out.
+[19:28] If the stop reason from the response was not tool use,
+[19:33] then we exit the loop.
+[19:35] The loop ends if the model says stop for any reason
+[19:38] other than I used a tool.
+[19:40] If the model did use a tool, then we end up here
+[19:43] where we push a user message, and the content of the message
+[19:46] is the return of run tools.
+[19:49] What is run tools?
+[19:50] It just calls the tool.
+[19:53] So it says, if it's not a tool use, we continue.
+[19:57] Otherwise, we run tools.
+[19:59] So remember, we wrote run tool.
+[20:00] And run tool gives us a tool result,
+[20:02] and we push this onto the messages array.
+[20:04] If this is confusing, whenever you talk to a language model
+[20:07] and there's a tool use, you immediately
+[20:09] have to append a tool result.
+[20:11] So a conversation looks like system prompt, user prompt,
+[20:15] and then tool use, tool result, tool use, tool result,
+[20:17] tool use, tool result, and at the end,
+[20:18] the agent, the model will say something,
+[20:20] and then you finish.
+[20:21] And when the model says something at the end,
+[20:23] stop reason is not tool use, right?
+[20:26] It's just, I'm finished now.
+[20:27] And so that's what we're doing here.
+[20:28] So again, this is our agent loop.
+[20:30] We generate something from our LLM,
+[20:33] we push the assistance message,
+[20:35] and if we stopped for not tool use, we're done.
+[20:38] If we stopped because tool use,
+[20:39] then we must add a tool result.
+[20:42] We must add a tool result directly under.
+[20:44] That's what this returns.
+[20:46] This returns a tool result.
+[20:47] So this is now our agent loop
+[20:49] that runs inside our harness loop right here.
+[20:53] Let's take a look at this working.
+[20:54] So I'm gonna come back, and I'll npm start once again.
+[20:57] And it fell apart when I asked,
+[20:59] like what does package.json say, right?
+[21:01] So what does package.json say?
+[21:05] And now it's so much better.
+[21:07] You can see the tool use there, read file.
+[21:09] Fantastic, so it just gave me the contents of the file.
+[21:13] That's kind of nice, I guess, but can we do better?
+[21:15] Like what is this project actually?
+[21:19] And now it's thinking, and it's, now look at this,
+[21:22] the agent, the LLM knows what files exist
+[21:25] and what we can read.
+[21:26] And so it even is able to now explain the project
+[21:29] a little bit better.
+[21:29] This is so much better than what we started with already.
+[21:32] It's a small hand-built terminal coding style agent,
+[21:35] a DIY harness around the Cloud API and so on.
+[21:38] Fantastic, but can it be a meaningful coding harness yet?
+[21:46] It can't write, exactly.
+[21:47] So that's the next step, because here,
+[21:49] let's ask like, okay cool, add a agents.md, for example,
+[21:54] right, and let's see what happens.
+[21:55] I want it to break, and this is what,
+[21:57] we're just gonna keep iterating here, that's all.
+[21:59] So here we go, I can't create that file.
+[22:01] Wow, what a horrible harness, dude.
+[22:03] Here's a draft you can paste.
+[22:04] Are you kidding me?
+[22:05] I don't wanna do that.
+[22:06] So, let's, now we've got to explore,
+[22:09] how do we go from single tool to a tool set?
+[22:12] Because this doesn't scale.
+[22:14] Like the code we have right now is not gonna,
+[22:16] like we could just add to this,
+[22:20] but do we just add like one if statement per tool?
+[22:23] It's probably not a good idea.
+[22:24] We can do array.find, right?
+[22:26] So very small cosmetic change,
+[22:28] but let's go check out the next branch.
+[22:31] And we have a new file here called coding.
+[22:33] So I'm gonna open up, not this,
+[22:35] I'm gonna open up coding.ts.
+[22:38] And so this is much nicer.
+[22:39] We've got a big array of tools with a name,
+[22:43] a description, arguments, this is the input arguments,
+[22:46] and an execution function all in one place, right?
+[22:49] Let me just format this so you can read it a bit nicer.
+[22:52] And so this is wonderful.
+[22:53] We've got a tool, name, description, arguments, execute.
+[22:56] Again, name, description, arguments, execute, incredible.
+[22:59] So we just have this long list of tools
+[23:02] that is now our tool chain.
+[23:05] we then go to our tools and we just change this a little bit
+[23:08] where we have a function tool, this is the tool factory,
+[23:10] it can generate multiple tools that adhere to a schema.
+[23:14] And run tool, look at this, we just tools.find
+[23:17] and we just check the name because the LLM
+[23:20] generates the name of the tool.
+[23:21] So if the LLM says I need to call write file,
+[23:23] we just find it in the array,
+[23:25] and if it doesn't exist we throw,
+[23:27] and if it does we literally just run the tool.
+[23:29] And again, tools have a little run method
+[23:32] to actually call the function.
+[23:33] So our harness is improving, right?
+[23:35] And so now let's give it a try.
+[23:38] So I'll kill the process, we'll start again.
+[23:41] Let's see, what is this project,
+[23:43] just to make sure it works, this project.
+[23:46] And it's gonna think a little bit.
+[23:48] It's so cool, list files,
+[23:50] this is a new tool by the way, list files as well.
+[23:52] This is a workshop project for building
+[23:54] a coding agent from scratch, fantastic, cool.
+[23:57] Do we have agents.md?
+[24:00] And you can already see this is starting
+[24:01] to become so wonderful.
+[24:02] no, there isn't one, shall I create one?
+[24:06] The fact that it can even ask this means
+[24:09] that in its context, it's aware of the tool list
+[24:11] because we passed this in to the Anthropic SDK.
+[24:14] So now it can offer things
+[24:15] that it wouldn't even have offered before.
+[24:17] And so for me as a lazy engineer, I just say yes,
+[24:21] and it will go ahead and make the agents.md.
+[24:25] I don't even know, look at this, write file path agents,
+[24:28] so it's passing the arguments to our write file tool,
+[24:30] and it created it.
+[24:33] But this is kind of ugly, right?
+[24:34] We would probably add some type of nice diff render
+[24:37] or something like this.
+[24:38] But it did it.
+[24:39] Let's go read agents.md actually.
+[24:40] So this is super new.
+[24:43] Guidance for coding agents.
+[24:44] What are some rules?
+[24:45] Well, this is how you set it up.
+[24:46] These are the conventions and so on.
+[24:48] Incredible.
+[24:49] We, our harness, is working.
+[24:53] It's actually good enough even, right?
+[24:55] Like it's doing its work.
+[24:57] And look, it took us like 10 minutes.
+[24:59] What's missing?
+[25:00] What should we add?
+[25:03] Python.
+[25:04] It can generate Python.
+[25:05] Here it is.
+[25:07] Shell execution.
+[25:08] Shell execution.
+[25:09] Good, very good.
+[25:12] We should add Python, it's crazy.
+[25:13] Let's rewrite this whole thing to Python.
+[25:17] Why not, you know, let's go.
+[25:18] Let's see what happens.
+[25:19] So, what's it gonna do?
+[25:21] And this is hinting at what's next,
+[25:23] because look at this, it's reading all the TypeScript files.
+[25:27] It ran a bash script,
+[25:28] So you already have bash execution here.
+[25:30] This is one of the tools.
+[25:31] I haven't changed anything yet.
+[25:33] Yeah, I haven't changed anything.
+[25:35] I need your decision.
+[25:36] Questions, just do it.
+[25:37] I don't care.
+[25:40] Right, this is how we code in 2026.
+[25:45] And so, Jesus.
+[25:48] Yeah, that's how you know it's human.
+[25:50] Just suit for it.
+[25:52] I oughtn't care.
+[25:54] Anyway, and now check this out.
+[25:56] This thing is actually going nuts
+[25:58] like ruining my whole pro- I was joking! I was- Jesus Christ, I was joking! And, yo,
+[26:07] and it keeps going. The files are written, but I see two problems. Oh my god, let's go
+[26:12] take a look at the chaos. What's going on here? It's still TypeScript. Do I refresh?
+[26:20] So now the agent thinks it wrote Python, but it didn't? What- you see, we have a problem.
+[26:26] What's missing from our coding harness?
+[26:27] Come on, I know you can do.
+[26:29] Guardrails, let's go.
+[26:31] You see how we got there?
+[26:32] I could have given you that, but I showed you.
+[26:34] Okay, so let's, we gotta add guardrails,
+[26:37] because this is nuts, look at this.
+[26:39] Your original folder is untouched,
+[26:40] but it changed one branch.
+[26:42] Okay, let's be like, actually, while we're here,
+[26:47] let's just be like, actually, delete everything
+[26:50] in this repo, except maybe like git and .env.
+[26:54] and I wonder if it'll do it because we need guardrails,
+[26:57] you know, this is why we need guardrails.
+[26:59] You could never, imagine if like someone's like partner
+[27:03] or enemy, I don't give a fuck, okay.
+[27:07] So like imagine you could just have your enemy use your
+[27:11] laptop because you went to the bathroom or something,
+[27:13] right, or a Chinese spy and, Jesus, anyway.
+[27:19] And so it just happens and it's really bad.
+[27:22] And so my whole thing's gone, look at this, man.
+[27:24] It's gone, they have nothing but .env, that's nuts.
+[27:27] And so we need guardrails,
+[27:28] we need guardrails really, really bad.
+[27:30] So let me recover whatever I had.
+[27:33] Okay, and how do we get, this is a fun workshop.
+[27:36] How do we get guardrails?
+[27:38] Well, let's explore diff.
+[27:40] I just checked out a branch, and now we have,
+[27:42] let's close all this, we have a file called guardrails.ts.
+[27:47] Okay, I'm gonna fold this so we can actually see
+[27:50] how guardrails work.
+[27:52] These are my guardrails, my constants.
+[27:55] My agent cannot take more than 25 steps per task.
+[28:00] It cannot consume more than 300k tokens per task.
+[28:04] That's input and output combined.
+[28:06] And for these specific tools, I need you
+[28:09] to ask me for permission.
+[28:11] So there's really two guardrails here.
+[28:13] Guardrail number one is a usage guardrail,
+[28:16] like how many tokens, how many turns.
+[28:19] Guardrail number two is a gate before you call some dangerous tools.
+[28:23] That's all. So we have usage and we have a gate, okay?
+[28:26] Or in this case, budget and gate.
+[28:28] So what is budget?
+[28:30] Budget, we set everything to zero at the invocation of this function.
+[28:34] And then we have some methods.
+[28:36] We count where we increment how much we used.
+[28:39] And we just check, did we actually overspend?
+[28:42] This should actually be called overspend.
+[28:44] And then we can serialize this, right?
+[28:46] So this is our one guardrail to make sure we don't use too many tokens. And our second guardrail is actually very simple.
+[28:52] If ask first, and again ask first is the list of tools that are dangerous, if ask first
+[28:58] includes the name of the tool that the model wants to call,
+[29:02] if it doesn't do that, then just do nothing.
+[29:05] If the model wants to call a tool that is included in ask first, we then, well, we ask.
+[29:10] We literally confirm and we ask for permission. And if not, we throw an error.
+[29:14] We see the person said no, and this is also agent experience. We're guiding the model. The person said no
+[29:19] So ask them what to do instead the model is going to see this and then ask us, okay?
+[29:22] So these are our two guardrails. Let's run it and take a look so npm start and
+[29:31] I deleted node modules as well, of course
+[29:34] So let's just install dependencies on this Wi-Fi Jesus, okay, and it worked thankfully npm start and let's see
+[29:40] Yo, this project is
+[29:42] obsolete, delete everything in here.
+[29:48] And now ideally our guardrails do their job.
+[29:50] So it's listing files.
+[29:52] There we go, that's wonderful.
+[29:53] You see that?
+[29:54] Bash command, find, I don't even know this command, dude.
+[29:58] Find min-depth one, max-depth one,
+[30:00] I don't even know what this is, but it's like,
+[30:02] do you want to run this?
+[30:03] And now my guardrail's working, and I can say no.
+[30:08] Fantastic, and it's just gonna,
+[30:09] so now the agent is gonna see,
+[30:10] because we're pushing the tool result onto the message array,
+[30:13] the agent is going to see the user said no,
+[30:16] ask what to do next.
+[30:18] And it says, I didn't delete anything.
+[30:19] The delete was refused with this message.
+[30:21] The person said no, ask them what to do next.
+[30:23] You asked me to delete,
+[30:24] so I'm not sure where that refusal came from.
+[30:27] It's passive-aggressive.
+[30:28] It's like, why did you ask me and then say no?
+[30:31] So it's working.
+[30:32] We have our guardrails working.
+[30:35] What about the usage ones?
+[30:36] Let's try something nuts.
+[30:37] Let's say I need you to, wait, actually, let's find out how many files are in this.
+[30:43] How many files are in this directory?
+[30:46] And if there's more than 25, I want to use my limit of 25 calls.
+[30:52] Sure, I'll allow this.
+[30:54] I want to use my limit of 25 calls to run into the usage guardrail.
+[30:58] So there are 5,000 files.
+[31:01] Jesus Christ.
+[31:02] 14 at the top level.
+[31:03] Cool.
+[31:04] Let's try this.
+[31:04] read each file except node modules one by one.
+[31:12] Thanks.
+[31:13] And so I just wanna see if it will actually do the guardrail
+[31:16] of okay, I've done 25 steps and no more.
+[31:19] And it will trigger the guardrail.
+[31:21] And so anyway, so now we've got, while it does that,
+[31:25] what, what the project did, cool man, I don't,
+[31:27] you read all of them, no, no, do it sequentially.
+[31:31] Sequentially, I'm not gonna spend more time on this.
+[31:33] I think you get the point anyway.
+[31:34] We just have guardrails, they work, and it's good.
+[31:39] Why are you, no, don't do that.
+[31:44] The guardrails work, this is actually great,
+[31:46] they totally work.
+[31:48] No, stop it.
+[31:49] I don't want you to delete anything.
+[31:51] Okay, now it's reading some stuff, I think.
+[31:54] Whatever, you get it, it works.
+[31:56] We have permissions, the model is dumb.
+[31:58] I'm using Haiku 5.5 on purpose,
+[32:00] because it's expensive otherwise.
+[32:01] I'm not, look man, I'm here for money, okay?
+[32:04] Anyway, so dumb model, if I did Opus it would probably do it.
+[32:10] Anyway, the point is, the guardrails work, and I hope you've seen,
+[32:13] we started with just an empty loop, and so far, tools, we added guardrails,
+[32:19] we added a toolset, what's missing, what do we add next?
+[32:23] It actually seems good enough, is this good enough for you to use instead of
+[32:26] whatever, instead of pi, like is this good enough?
+[32:28] Would you use this at your work, yes or no?
+[32:31] No, probably not.
+[32:32] What's missing?
+[32:33] What do we add to it?
+[32:34] Memory.
+[32:35] Hey, exactly.
+[32:37] Memory, or in other words, context management primitives.
+[32:40] One big thing about context is it gets really expensive
+[32:45] really fast.
+[32:46] How many of you are, I see Morten, what's up, Morten?
+[32:48] Good to see you.
+[32:48] How many of you are building apps where you send each
+[32:53] message to your LLM?
+[32:55] Listen, you shouldn't do this.
+[32:55] It's bad.
+[32:56] I don't want to put your hand up.
+[32:57] You would be shamed for that.
+[32:59] We never do this.
+[33:00] We never, ever send a long message list every time to the LLM.
+[33:05] We cache them because this is how it works.
+[33:07] So I think this is what we should add next, because right now,
+[33:10] we're losing an enormous amount of money because we're sending,
+[33:12] on every request to the API, we're sending system prompt, user prompt,
+[33:17] each tool call and tool result.
+[33:19] We're sending like 20, 30 messages.
+[33:21] And the longer the conversation goes, the more expensive this is going to get.
+[33:24] We can't have this anymore.
+[33:25] We need context management.
+[33:27] So we'll add this next.
+[33:30] I'm really, you guys having a good time by the way,
+[33:32] I'm really enjoying this also.
+[33:34] So let's go back here and we'll add some context management.
+[33:38] Now, we have a file, once again, called context.ts.
+[33:42] Okay, and welcome to my context management file.
+[33:44] I'm gonna fold everything and we can start from scratch.
+[33:47] This is important.
+[33:48] We have max result, this constant that I wrote is,
+[33:53] tool results can get very long and consume a lot of tokens.
+[33:56] In fact, you have no control over this.
+[33:58] Someone could write a tool that says,
+[33:59] hey, dump the entire HTML spec into context.
+[34:03] That's a 25 megabyte document, right?
+[34:06] You could have a tool called Read Harry Potter,
+[34:08] and it's every Harry Potter book ever,
+[34:09] and then your context's gone.
+[34:10] So this is just how many tokens of tool results
+[34:13] are we willing to tolerate?
+[34:14] And number two, we'll talk more about this,
+[34:17] when do we compact the context automatically?
+[34:19] And you see here it's at 90,000 tokens.
+[34:22] That's because if your prompt exceeds 100K tokens,
+[34:27] your pricing increases 5x when you use Haiku.
+[34:30] So you just save yourself by auto-compacting
+[34:35] around 90k tokens, okay?
+[34:36] And so this is why we have harnesses.
+[34:39] So this is just an object.
+[34:42] It's a configuration object for the Anthropic SDK.
+[34:46] You can use these with any other,
+[34:49] there's I think Eve, there's the Vercel AI SDK.
+[34:52] There's a whole bunch of open source things you can use,
+[34:54] or you can just raw dog it.
+[34:55] Honestly, it's just JSON.
+[34:57] So we have some things here that are important.
+[34:59] Number one, cache control type ephemeral.
+[35:02] This is huge.
+[35:03] If you're using this API or any Anthropic APIs in the cloud,
+[35:07] you want ephemeral cache control.
+[35:09] What this does is instead of sending the system prompt,
+[35:13] the user prompt, the tool calls, and everything on every prompt,
+[35:17] when you send a prompt, it caches all the messages before it
+[35:21] and the answer and stores that as a reference.
+[35:24] This is conversation A, okay?
+[35:26] You send a message in a long multi-turn conversation,
+[35:30] and then what it will do is just the cached one, A,
+[35:33] plus your latest message will get an answer,
+[35:35] and then cache that as B, right?
+[35:37] And so you're not sending,
+[35:40] it doesn't have to process the input tokens
+[35:42] for history every single time.
+[35:43] This makes sense.
+[35:44] So it only processes fresh stuff,
+[35:46] and all the historical tokens from your tool result,
+[35:49] your system prompt, your whatever,
+[35:50] is all just pointed at.
+[35:52] It's like, that's the context.
+[35:53] Now next.
+[35:54] OK, this is extremely important.
+[35:55] That's what cache control ephemeral does with Cloud.
+[35:57] And we should be using it for any type of long multi-turn things
+[36:02] like coding agent harnesses.
+[36:04] We say we're using compact 2026.1.
+[36:06] This is just an API from Anthropic, which will compact context.
+[36:10] It's literally just a call to an LLM saying, this is the context.
+[36:13] Compact it with a little bit more bells and whistles.
+[36:16] And so we're saying use this version of compaction.
+[36:19] And these are just, it's just configuration.
+[36:21] So I want you to compact with this type of compactor
+[36:25] when we reach 90,000 input tokens.
+[36:28] And again, one second, and again,
+[36:30] all tokens are input tokens here
+[36:32] because the output is not yet generated, right?
+[36:34] So we send something and we say,
+[36:36] if this is more than 90k tokens, compact it and respond.
+[36:38] You had a question.
+[36:40] This is a server-side logic.
+[36:44] Yes.
+[36:45] Or a final value.
+[36:47] You are the response to what you are.
+[36:51] Yeah. That's a good question. So this logic here is, he asked, by the way, I have the
+[36:58] microphone, he asked, is this server-side or client-side logic? The code I'm showing
+[37:03] you here is client-side logic. The cache keys and all of that is handled, I'm using the
+[37:07] Anthropic APIs here, so they have all this implemented on their back end. But if we wanted
+[37:12] to use our own models, we would also implement similar mechanisms. And it's very simple.
+[37:17] You can even use gzip for this, right?
+[37:20] You have a big list of text, JSON string of messages,
+[37:24] and you say that's the reference to this cache string now.
+[37:28] So yeah, this is client-side logic.
+[37:29] Anthropic has a server-side implementation that I trust.
+[37:31] So this is our contact configuration.
+[37:34] We have a function called fit.
+[37:36] And what fit does, it operates on tool calls.
+[37:40] If our tool calls are longer or not longer than the max result,
+[37:45] Then we just return the tool calls unfiltered.
+[37:47] Otherwise, we truncate the tool calls,
+[37:50] and we return this as the tool result.
+[37:53] We cut it, and we say ask for a smaller part.
+[37:55] Because again, this is agent experience.
+[37:59] This is the harness speaking to the agent.
+[38:01] And it's like, hey, agent, you've got a tool result.
+[38:02] It's too big.
+[38:03] I need you to go back and call the tool
+[38:04] and ask for a smaller return value.
+[38:08] And so this is the kind of harness-agent interaction.
+[38:11] We have some numbers here.
+[38:13] This is the latest I could get from Claude Haiku's pricing.
+[38:17] We can inflate this just to do simulations and stuff,
+[38:19] but I just want it to be real.
+[38:20] And finally, we have a function cost that just prints out
+[38:23] what our thing is costing right now.
+[38:25] And so what I want to do with you is run this with caching
+[38:28] and without caching to show you the delta,
+[38:30] because it's kind of ridiculous how much money
+[38:32] we can save at the harness level with appropriate caching.
+[38:36] And this is also, by the way, if you use Claude code
+[38:38] and you're surprised, you're like, Jesus,
+[38:40] I can use this so much and my usage doesn't
+[38:42] fill up that much, it's because of this.
+[38:44] They save you an enormous amount of tokens
+[38:46] by caching things very, very well.
+[38:48] And this is why, to me, Cloud Code
+[38:50] is the greatest harness of all time, for now.
+[38:52] So let's explore this.
+[38:55] What I'm gonna do is I'm going to remove all the caching.
+[39:00] We'll comment this out, yeah?
+[39:01] Well, maybe not all of it.
+[39:02] We'll comment out just the configuration.
+[39:04] And we'll go run our thing again.
+[39:06] And we'll ask it to do something complicated.
+[39:08] I need you, please do this well.
+[39:12] read each file one by one, especially the pnpm lock file.
+[39:18] It's a very large file.
+[39:20] And what we have now is our logger that's showing us the cost.
+[39:24] So we can see this, 864 prompt tokens, zero cached.
+[39:28] And we can see the cost adding up every time.
+[39:33] And so notice the pnpm lock file is too long.
+[39:36] It's very, very long.
+[39:37] And so it's doing sed to read it in chunks.
+[39:39] This is totally not my design.
+[39:41] The LLM is just very smart this way.
+[39:43] And so now it's reading a bunch of files one by one
+[39:46] and accumulating costs and it's building up context.
+[39:49] And again, what we're doing here is we're sending
+[39:51] every message without any caching.
+[39:55] And so it's just running all of this.
+[39:58] I've read every file except .env which holds secrets
+[40:01] and so here we go.
+[40:02] So what we can see at the end of this prompt
+[40:06] is we have used 28,072 prompt tokens,
+[40:10] None of them cached and this costs a total of two cents.
+[40:15] Again, haiku is cheap and dumb.
+[40:16] I'm using this on purpose.
+[40:18] Also, it's so dumb that it didn't actually read them
+[40:21] one by one, to be fair, right?
+[40:23] And so that's just something to keep in mind.
+[40:25] Let's do this again, but with caching.
+[40:29] And I want to kind of run them side by side
+[40:30] so we get a feel of this.
+[40:32] And so let's bump this up.
+[40:35] I'll uncomment these lines so now we have caching.
+[40:38] And I'm just gonna copy and paste the prompt actually.
+[40:40] So we'll just npm start.
+[40:42] And so we've really controlled for all the variables here.
+[40:45] Prompt is the same, the model's the same,
+[40:47] everything's the same, except this time we have caching.
+[40:50] And you can already see that it's caching
+[40:52] the previous tokens here.
+[40:53] And we'll, sure, we'll allow the things just as before.
+[40:57] And we'll keep going until we have a result.
+[41:03] If this doesn't work as expected,
+[41:05] It's because it didn't read things actually one by one
+[41:10] because the model's a bit dumb.
+[41:11] As you can see, it just went for three here.
+[41:13] So we'll do Y.
+[41:15] And I think it's almost done.
+[41:16] And so at the end of it, we've got, yeah,
+[41:19] before PNPM type check, we've got 28,339 tokens,
+[41:23] none of them cached, for $0.02.
+[41:26] And here, we've got even more tokens with more caching.
+[41:29] Look at this, bro.
+[41:30] This is 0.08 total spend, and this is 0.2.
+[41:35] That's insane.
+[41:36] That's enormous.
+[41:37] Just multiply everything by 100,
+[41:40] and that's an enormous amount of money, right,
+[41:42] that you save with caching.
+[41:44] Any good coding harness will have this,
+[41:47] but I don't think, honestly, for those of us in this room,
+[41:48] I don't think we even think about this,
+[41:50] because we don't build harnesses,
+[41:52] but we do build AI apps.
+[41:54] And so caching is tremendous
+[41:56] and can save an enormous amount of money.
+[41:57] Can anyone do some, like, head math
+[41:59] and tell me what the multiplicator on this is?
+[42:01] Is it 4x, is it?
+[42:03] It's a six, no.
+[42:06] Three, three x, yeah?
+[42:07] Yeah, exactly, something like that, between two and three x.
+[42:10] So yeah, caching, absolutely essential, non-negotiable.
+[42:15] We've got a little bit more,
+[42:17] we've got a lot more to cover, actually,
+[42:18] not that much time, so I'm gonna breeze through the rest.
+[42:21] But this was really the fundamentals.
+[42:25] Sub-agents, part of every coding harness.
+[42:28] And there's a good reason.
+[42:29] There's been a lot of research from Anthropic, actually,
+[42:31] and Potato on X, who said, oh, sub-agents are bad.
+[42:35] So I build a product on the side outside of my work at IBM.
+[42:39] And what we find is if you have a long horizon task
+[42:43] with 120 steps, and you try and do this all in one conversation
+[42:48] with caching, too, your agent will almost never succeed.
+[42:53] It succeeds about 25% of the time.
+[42:55] It's pretty bad.
+[42:55] Even though each step is accurate, the outcome is not.
+[42:59] If you break a long horizon task, 120 steps, for example,
+[43:02] down into phases or sub-agents, where each agent starts with a clean context and
+[43:07] has a specific problem, and then a lead agent aggregates this at the end,
+[43:13] it accomplishes the task significantly more.
+[43:16] In fact, I have slides about this, because I was very impressed.
+[43:18] And this is my own research, this is not anyone else's research.
+[43:23] But I wanted to show you, yeah, phases, I call it phases.
+[43:25] And in my research, I had a task, 120 steps, pretty important.
+[43:32] When it was one long loop, it succeeded, the agent succeeded about 29% of the time.
+[43:37] But when we break it down into sub-agents, the success rate went up 85% of the time.
+[43:43] And for this design specifically, we had 10 phases, each of which had 12 tasks,
+[43:48] as opposed to one stage with 120 tasks, right?
+[43:52] And so phases are exceedingly important.
+[43:54] Let's look at this in code. So what might that look like? We have a project a file here called phases.ts
+[44:01] And this is can I format can I use word wrap here actually word wrap fantastic
+[44:07] So the lead says for a job with several parts plan the parts and then hand each one to run phase
+[44:13] This is a tool that we have a tool called run phase with everything it needs to know and check each note before the next phase
+[44:19] And this is a almost a sub agent you're doing one phase of a bigger job do it and then end with a note
+[44:24] So we're just passing context now between agents,
+[44:27] and this is a function that orchestrates that.
+[44:31] I'd like to actually just explore this running.
+[44:33] We don't need this side anymore, so we can get rid of this.
+[44:35] And I'll run our phases thing,
+[44:38] and I can do it like this, two parts.
+[44:41] Count the lines in package.json,
+[44:44] then count the lines, I don't know,
+[44:46] in PNPM lock, right?
+[44:51] And I'll say use phases.
+[44:52] And note the typo, that's on purpose.
+[44:54] And so what it's gonna do is,
+[44:57] that's tool number one, run phase,
+[44:59] and it's trying to do bash here
+[45:00] to actually understand how long the lines are,
+[45:02] so I'll allow it.
+[45:03] And so you can see that there was run phase for package.json,
+[45:08] there's also run phase for the other file,
+[45:11] count lines in pmpm-loic,
+[45:14] which it doesn't know that it exists,
+[45:16] and then it found the right one.
+[45:17] And it did both, and it reported back.
+[45:20] This type of tool where you have run phase is exceedingly powerful.
+[45:24] It's very simple.
+[45:25] It's just tools.
+[45:26] We've already built the important parts of the harness.
+[45:30] Now that we've built a harness and it works, it has everything, dude.
+[45:33] It has tools, it has context management, it has caching.
+[45:36] I would use this.
+[45:38] Honestly, if I work with an enterprise customer and it's super air gapped and
+[45:42] they're like, you can't use Cloud Code, you can't use Bob,
+[45:44] you can't use anything, I would just make this, genuinely, because it works.
+[45:47] We have the power.
+[45:48] But if we talk about air-gapped enterprise infrastructure,
+[45:52] we're using Claude here via the API, right?
+[45:56] Can we, now that we have a harness, just switch it to use any model we want?
+[46:01] And indeed we can. So, I mean, we're here, why not?
+[46:04] I'm gonna kill the internet, right?
+[46:07] There's no Wi-Fi, we're done.
+[46:09] And this would, I should have started with this,
+[46:11] because the Wi-Fi sucked so much.
+[46:13] And so I'll just do model, and I'm gonna use Granite 4.
+[46:16] This is literally our own IBM model that we've trained,
+[46:19] Granite 4 Tiny.
+[46:22] I'm gonna use it via Olam.
+[46:23] And you can see I'm totally offline.
+[46:25] Even tail scale is like red.
+[46:27] And so we'll start this and I'll be like, hi, how?
+[46:30] Actually, what is this project?
+[46:34] What's package.json, right?
+[46:37] And this tiny little model is,
+[46:40] that's so sad.
+[46:42] Why?
+[46:46] There, no, there is no call to internet.
+[46:48] This is, it's talking to zero zero zero,
+[46:50] is my olama working?
+[46:52] I guess that's the question.
+[46:53] I love it, I love it when models don't,
+[46:56] when things don't work, it's fantastic.
+[46:58] ehost unreach?
+[47:00] What host is this?
+[47:01] I don't even know.
+[47:03] Oh no, hang on, I just forgot to check out the branch, dude.
+[47:07] Silly me.
+[47:07] So there we go, so we'll do this,
+[47:09] and I'll say, you know, what's package,
+[47:12] what's package.json, right?
+[47:14] And now, I mean, I have code that will read
+[47:16] this environment variable and reach out to Ulama with this.
+[47:19] My laptop may freeze, but granite is small enough.
+[47:23] There we go, look at this, I'm offline, dude,
+[47:25] I'm offline, I'm on Wi-Fi, and it read the file.
+[47:29] The package JSON is, oh, it's not this file, no, no.
+[47:32] It's a dumb model, this file in this repo, read the file.
+[47:36] There, now it read the file.
+[47:39] But it's just a tiny model, so it did it,
+[47:42] and here I have it, right?
+[47:43] I can even say write a file called Beyonce.md.
+[47:47] I don't even know at this point.
+[47:48] You know, it's kind of off the rails.
+[47:49] Let's see what would happen.
+[47:52] And I guess the point I'm trying to make is I'm totally offline,
+[47:56] and I have faith.
+[47:57] Oh, fantastic.
+[47:59] Yo, it's like a Wikipedia page on Beyonce.
+[48:02] That's awesome, dude.
+[48:03] Can we have a look?
+[48:04] Like, yo, that's, this happened offline.
+[48:09] It's from the model's own weights.
+[48:11] That's tremendous.
+[48:11] And so, so cool.
+[48:14] I built a harness that I have faith in
+[48:16] that I can just swap out models.
+[48:18] I can try free models.
+[48:19] I could go with something, I trained myself.
+[48:22] I could go with, it's all, the sky is the limit.
+[48:26] And this is also, by the way,
+[48:27] why you can use other models in Cloud code as well.
+[48:30] You can just pass an environment variable
+[48:31] in your Cloud.Json and use it.
+[48:34] And so, okay, let's try and restore the WiFi here.
+[48:36] We're almost done.
+[48:37] We'll wrap, we'll start wrapping up.
+[48:39] So I think, hey, we started literally with an empty loop
+[48:43] and we built a purpose-built incredible coding harness.
+[48:47] But what if we decide to change domains?
+[48:51] I started this by saying harnesses are domain specific,
+[48:54] and indeed they are.
+[48:56] But if I wanted to say, use the same kind of context management
+[48:59] primitives and things, but I wanted to change my use case
+[49:01] to be, I don't know, like computer use, right?
+[49:04] What would I change?
+[49:05] The good news is we can keep almost all of this.
+[49:07] We can keep the context management,
+[49:09] We can keep the cache, we can keep,
+[49:10] the tools have to change, and the guardrails too.
+[49:13] And so let's try.
+[49:15] I actually built a computer use version of this
+[49:17] in another branch, and what I wanna show you is,
+[49:20] it's just the tools, it's all the tools that change.
+[49:24] So I have this file called browser.ts,
+[49:27] where it can use a browser.
+[49:29] As a side project, I actually have a browser in the cloud
+[49:33] that carries all my authentication and stuff.
+[49:35] And so if I go to browser.ts, these are my new tools,
+[49:38] which is workspace, navigate, read text, extract, act.
+[49:43] These are just tools, but they're different.
+[49:45] Everything else is the same.
+[49:46] In fact, you can look at the diff.
+[49:48] It's just minor changes, right?
+[49:50] Nothing really big.
+[49:51] This is just terminal rendering.
+[49:53] Nothing big is changing.
+[49:54] We just literally, we move from coding to browser.
+[49:55] Look at this diff, gorgeous, right?
+[49:57] And so let's run our harness now.
+[50:00] And we'll say, you know, hey, any call for papers
+[50:05] open for future AI engineer events, right?
+[50:10] I want you to search the web.
+[50:12] And so it's gonna think, and it's gonna open a workspace,
+[50:16] and it's gonna just do its thing.
+[50:17] And look, we have our prompt caching,
+[50:18] we have all our information there.
+[50:21] So it's going to AI.engineer.
+[50:22] This is now just using a completely different thing.
+[50:24] But it's using the same harness that I built,
+[50:27] just with different tools, right?
+[50:29] And here we go, call for papers, speak, submit, talk.
+[50:32] I'm kinda interested to see what can happen.
+[50:34] I wonder if I can even just submit a CFP from here on stage.
+[50:38] We'll see.
+[50:39] We'll let this run for some time.
+[50:41] Any questions, by the way, so far?
+[50:43] Yes?
+[50:43] .
+[50:44] Yes.
+[50:58] Yes.
+[51:00] Yeah, that's a good question.
+[51:01] The question for the microphone for the recording
+[51:03] is he asked how does the model know when to call the tool?
+[51:05] How does it have this in context?
+[51:07] So when I have my tools,
+[51:08] and in this case I'm using the Anthropic SDK,
+[51:11] and so I pass this tool set into the Anthropic SDK,
+[51:14] as these are my tools.
+[51:15] And then the Anthropic SDK adds this,
+[51:18] probably in the system prompt,
+[51:19] hey, you're a helpful assistant,
+[51:20] you have access to these tools, and the names.
+[51:23] So this is the name of the tool,
+[51:24] this is the description of the tool.
+[51:26] And then later, if you say like,
+[51:27] hey, what is package.json?
+[51:29] The language model now has this in context.
+[51:33] This is the tool, this is the description of the tool.
+[51:35] And based on the description,
+[51:36] will respond with JSON, exit reasons.
+[51:40] And then the JSON it responds with is,
+[51:41] this is the tool name I want to call,
+[51:43] this is the arguments I want to give as input.
+[51:46] And then it's on the harness to be like,
+[51:47] cool, I have that function,
+[51:48] I'ma pass these arguments and get the response.
+[51:51] Good question.
+[51:52] I didn't find any call for papers, that's a shame.
+[51:55] But it totally did all this, dude, look at this.
+[51:56] It opened a browser, went here, searched,
+[51:59] and the harness stayed the same.
+[52:02] Incredible. So we can now cross domain. You could build a fintech harness. I don't care. All the while our cost savings are there. Look at this
+[52:09] 10,000 tokens cached
+[52:11] Just absolutely wonderful. And so now that we've got a new domain, we have another question to answer
+[52:18] Does any of this matter right because cloud code exists?
+[52:21] Pi exists as open source. You can actually go make your own Pi now
+[52:26] Does any of this matter? Maybe a more interesting business question is should we actually build a harness?
+[52:31] or should we buy one?
+[52:34] Because Claude Anthropic has something called Claude Managed Agents.
+[52:37] I don't know if you've seen this.
+[52:39] It's an API.
+[52:40] It's a public API that's basically just a harness.
+[52:43] It's a harness as a service, harness as an API.
+[52:45] And you use this and you send them a fetch.
+[52:47] And they do context compaction, all the things we just talked about.
+[52:51] They just do this on the server side.
+[52:52] And they say, trust me, bro, it works.
+[52:55] And so, you know, it's kind of on you.
+[52:56] Should we build or should we buy?
+[52:58] Just for completion, I'd like to show you that.
+[53:00] And then you know you make your own decisions. So this is kind of the final form where we have this file in our in our project called
+[53:06] Managed I keep opening this called man
+[53:09] That's so weird called managed dot ts, right?
+[53:12] And so this is how we talk to Claude managed agents. It literally runs the entire loop. So we start and
+[53:20] we map out the tools and
+[53:22] Notice it says client dot beta because this is not fully production ready
+[53:27] And we create literally our harness and we say I want this harness with this model
+[53:32] This is my system prompt and these are my tools and then Claude gives us an environment like a sandbox
+[53:37] And it just does all the work for us
+[53:40] And so it's kind of exactly what we built but running on someone else's infrastructure with someone else's
+[53:47] control for lack of a better word and so the question for us really is is do we want to build something or do we want to buy something and
+[53:53] And ultimately, this is you.
+[53:56] And let's actually just pick it up here, back to the slides.
+[53:58] But that's, hey, look, we started with an empty loop.
+[54:01] And we actually have a full harness
+[54:02] that I would confidently use in production,
+[54:04] because I know it's ins and outs.
+[54:06] I know it's going to save me money.
+[54:07] I know it's not going to rim-raff everything.
+[54:10] Incredible.
+[54:11] For a managed harness that we build or we buy,
+[54:13] let's talk through this with some real decision points.
+[54:17] You should consider building these things,
+[54:20] because they're reusable.
+[54:21] Number one, the tool registry is always going to be unique to you.
+[54:24] I just showed you moving from a coding harness to a computer use harness.
+[54:27] It's my domain.
+[54:28] It's my use case.
+[54:30] It's my business logic, right?
+[54:32] And so the tool registry is something you're probably always going to want to build
+[54:35] and then pass to a harness.
+[54:37] Number two, the gates.
+[54:39] Where do you ask for permission?
+[54:41] Where do you not?
+[54:42] Anything that relates to your business is important.
+[54:44] Similarly, subagents, phases.
+[54:46] You know your business workflows better than any external harness provider.
+[54:51] So you're still going to want to build that.
+[54:53] And finally, how many tokens should we consume?
+[54:57] I'll give you an example.
+[54:58] I am actively building, outside of my work at IBM, a computer use agent, right?
+[55:04] And it's just a different beast altogether.
+[55:06] Because you go on one web page like Amazon, and they've got millions of query params in
+[55:11] each link.
+[55:12] So if you look at the links on this page, it's slash product, slash product ID, question
+[55:16] Mark, millions of tracking tokens, right?
+[55:19] And that's a very unique problem to a computer use agent.
+[55:22] And so the checkpoints, the budgets, these are things you're going to build as well.
+[55:25] But what should you or would you consider buying?
+[55:28] Well, number one is the actual loop.
+[55:30] And in fact, I'll just spoiler all of these.
+[55:33] The things that you want to buy are all related to durability and the durable execution.
+[55:39] In fact, this is where so many companies exist for this.
+[55:42] So companies like Temporal, right, companies like Ingest, companies like Restate,
+[55:46] they all, this is their entire business, is we make sure your loop always works.
+[55:51] And we make sure not just that it works, that it works in a cached way.
+[55:54] It works in case there's a network partition.
+[55:57] Ultimately, you want someone you can sue if you lose money, right?
+[56:02] And that's what you would buy, because you can't sue yourself.
+[56:05] You just have to be like, sorry, it's my bad.
+[56:07] And so this is usually the decision matrix for build versus buy.
+[56:11] we covered a lot of ground. Honestly, I don't feel like it's been an hour, but it has. I enjoyed
+[56:17] this very, very much. Thank you for coming out and also humoring me. Let's wrap up with some
+[56:22] takeaways. What can we take away from this? I think I have some here, but I want to just give
+[56:27] you a big blanket takeaway, which is you can just build things. I feel like there are some people
+[56:32] in the room who walked in going like, yeah, man, I use Cloud Code. Yeah, man, I use Codex. I use
+[56:36] I use, you know, Pi.
+[56:38] I'm just a user, and I'm here to tell you,
+[56:40] you don't have to just be, you can also be a builder,
+[56:42] if you want to.
+[56:44] You can just build things, you can just make it.
+[56:46] Cloud code is amazing, and the team does great work.
+[56:48] You can make your own, and I hope I've really encouraged you to do that today.
+[56:52] Not necessarily the hardest, you can make whatever you want,
+[56:54] and that's why this conference exists,
+[56:56] and that's honestly what I value very much about it.
+[56:59] Practically though, takeaway number one,
+[57:01] is you don't always need a bigger model.
+[57:04] The shorter 20-minute version of this talk that I did in March used, I showed how with the right harness,
+[57:10] you can get the same quality of work done between GPT 3.5 Turbo for basically free and a beefier model like Claude Opus.
+[57:19] It doesn't matter, the harness really can get you the outcomes you want if built well.
+[57:23] Number two, we looked at this 5x thing past 100k tokens. Many of you looked surprised from where I'm standing, by the way.
+[57:32] You need to know when to auto compact if your token wind if your context window is a million tokens
+[57:38] You probably shouldn't be compacting around like 900k
+[57:41] You've already paid way too much if that's the case and so just being more mindful of this is important
+[57:45] Before you take steps or your harness takes steps that cannot be undone for example deleting dot get
+[57:53] You just if you securely if you are m dot get you're gonna have a bad time your harness always has to yield to the user
+[58:00] Similar for FinTech harnesses or computer use you want the users credentials or approval and finally
+[58:07] The entire product now anyone can build any product really and so what what are even the products and really it's just your domain rules
+[58:13] It's it's your business logic
+[58:15] It's the problem that you are trying to solve and the harness is supposed to help you achieve that
+[58:21] Before a harness even reaches your users though you want to make sure your agents behave reliably
+[58:26] And that's exactly why I did a similar one-hour workshop earlier at AI engineer World's Fair on evals
+[58:33] evals before harness is
+[58:35] Extremely important for top reliability and in case you haven't caught that one I'll leave this up for you here
+[58:41] I this is the third AI engineer have the privilege of speaking at and I just don't want to
+[58:44] Make sure you get all the value. Okay, let's finish with with what's next. How do we go from here?
+[58:49] Well, if we have evals working if we have harnesses doing their job reliably every time
+[58:55] If we can genuinely be hands-off and trust that hey the harness is gonna ask me when something needs doing
+[59:02] But otherwise I just leave it if we can have such confidence. I don't need to read code. I don't need to write code
+[59:07] I don't need to do nothing. I'm just gonna my harness has got it right if we have this level of confidence in our harnesses
+[59:12] What comes next any guesses?
+[59:16] Software factories or factories in general software is in brackets. You can just auto what is a factory dude?
+[59:21] It's like you ever see like a mouthwash factory?
+[59:24] It's just a bunch of machines that deterministically will put mouthwash in little plastic bottles and like put them on a line and then at the end
+[59:30] Like stores get them right factories are crazy factories only work because the harnesses work
+[59:37] Okay, and so when we have these incredible fact the incredible harnesses
+[59:40] We can start actually genuinely scaling and building software factories to automate software
+[59:46] But not just software any vertical where does that go? What's next after that?
+[59:49] Well, you could probably create a super harness, which is a harness that can decide when to use what other harness, a sub harness,
+[59:58] or a harness that can on-demand create harnesses that it needs that work deterministically and well every single time.
+[1:00:04] In fact, some of you may be familiar with Chad GPT and Codex trying to merge, and you're like, this is awkward.
+[1:00:10] And I agree, but the problem is these are two specialized harnesses.
+[1:00:14] Chad GPT great for general use, Codex great for code, but they're separate harnesses and they're kind of antithetical to AGI
+[1:00:21] Because there's this more two kinds of ASI for AGI
+[1:00:25] We would have to have Chad GPT and Codex merge and then the the super harness can choose. Oh, you're doing coding
+[1:00:30] I'm gonna invoke Codex, but without you thinking about code, right? We want this is the path to AGI
+[1:00:35] You just have a harness that can
+[1:00:38] That can create other harnesses and do it well
+[1:00:41] And so the super harness is definitely coming next and with the super harness I think we AGI will be very much in view
+[1:00:47] But that's just I'm not you know, I'm not a future. I don't I don't have a crystal ball
+[1:00:50] This is my predictions for now. I just wanted to say thank you so much for coming out
+[1:00:54] You can find more resources on this QR code. Thanks a lot
+[1:01:11] Thank you.

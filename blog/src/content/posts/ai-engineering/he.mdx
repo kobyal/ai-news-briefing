@@ -1,0 +1,125 @@
+---
+title: "250,000 קריאות ביום: מה הקוד של Claude Code לימד על AI engineering"
+description: "ב-31 במרץ 2026 אנטרופיק חשפה בטעות 512,000 שורות. הדליפה לא הייתה הבעיה. הייצור גדל, ה-review לא. מה להגדיר ב-CI השבוע."
+lang: he
+key: ai-engineering
+term: "ai engineering"
+kind: warstory
+pubDate: 2026-12-08
+tags: ["ai-engineering", "claude-code", "incident", "code-review", "ci", "verification"]
+hook: "number"
+cover: illus
+tldr: ["תוסיפו files ל-package.json ובדיקת npm pack ב-CI שנכשלת על קבצי .map", "max-lines-per-function ב-ESLint כ-error. מודל לא יעצור פונקציה לבד", "תחליפו את מדד אחוז הקוד מ-AI ב-change failure rate"]
+hero: /posts/ai-engineering/hero.jpg
+diagram: /posts/ai-engineering/diagram.svg
+sources:
+  - { title: "What Claude Code's Source Revealed About AI Engineering Culture", url: "https://techtrenches.dev/p/the-snake-that-ate-itself-what-claude", date: "2026-04-14" }
+  - { title: "Ginux: A New Kernel Runs Linux Userspace, Made via Human-Directed AI Engineering", url: "https://zenodo.org/records/23682548", date: "2026-11-09" }
+  - { title: "AI Engineering from Scratch", url: "https://aiengineeringfromscratch.com", date: "2026-05-21" }
+  - { title: "The AI engineering stack we built internally – on the platform we ship", url: "https://blog.cloudflare.com/internal-ai-engineering-stack", date: "2026-04-20" }
+  - { title: "AI Engineering the Acceleration Whiplash", url: "https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways", date: "2026-06-12" }
+opinion: "לדעתנו המיומנות האמיתית ב-2026 היא לא לגרום למודל לכתוב יותר, אלא לתכנן את המערכת סביבו: מה הוא רואה, במה הוא נוגע, ואיך בודקים אותו. verification מנצח generation: לולאה שבודקת את עצמה (tests, schema, lint שנכשל, reviewer שני) שווה יותר מטיוטה ראשונה טובה יותר. ואיפה שאפשר דטרמיניזם, שמים כלל ולא משאירים את זה לשיקול דעת: max-lines-per-function הוא כלל, ו-\"נראה לי בסדר\" של reviewer עייף הוא לא. הסיפור של Claude Code לא מוכיח שקוד מ-AI גרוע. הוא מוכיח שמדד של ייצור בלי מדד של בדיקה מייצר בדיוק את מה שמודדים."
+madeWith: { model: "claude-opus-5-5", sourceCount: 5, reviewedBy: "Koby Almog" }
+---
+
+250,000. זה מספר הקריאות ל-API שבאג אחד ב-Claude Code שרף כל יום, לפי ניתוח של techtrenches מאפריל 2026. הבאג לא היה סוד. מישהו כתב עליו הערה בקוד, והקוד עלה ככה ללקוחות משלמים. אנחנו יודעים את זה רק כי ב-31 במרץ 2026 אנטרופיק חשפה בטעות 512,000 שורות מהקוד של המוצר.
+
+הסיפור פה הוא לא הדליפה. הסיפור הוא מה שהדליפה הראתה על AI engineering. הקורס הפתוח AI Engineering from Scratch של Rohit Ghumare (542 שיעורים, רישיון MIT) מגדיר את התחום כ-"building reliable software on top of machine learning models". המילה שחשובה שם היא reliable. לא fast, ולא "100% נכתב על ידי המודל".
+
+## 27 בדצמבר 2025: 259 PRs בחודש, אף שורה ביד
+
+Boris Cherny, המהנדס המוביל של Claude Code, פרסם ב-X:
+
+> "In the last thirty days, 100% of my contributions to Claude Code were written by Claude Code." (Boris Cherny, X, 27 בדצמבר 2025)
+
+ולצד זה המספרים: 259 PRs, 497 commits, 40,000 שורות שנוספו. בחודש אחד. 1.3 מיליון צפיות, ומחיאות כפיים מכל הכיוונים.
+
+זה לא נפל משמיים. במרץ 2025 דאריו אמודיי אמר שאנחנו "3 to 6 months" מעולם שבו AI כותב 90% מהקוד. בספטמבר זה כבר היה "70, 80, 90%". באוקטובר, מול Benioff ב-Dreamforce, הוא אמר שזה "absolutely true now", וכששאלו אותו שוב הוסיף "Not uniformly". בפברואר 2026 מייק קריגר אמר "effectively 100%" לרוב המוצרים. ב-7 במרץ Cherny חזר על זה.
+
+שימו לב מה מדדו לאורך כל השנה הזאת: כמה קוד המודל כתב. אף אחד לא פרסם מספר על כמה מזה מישהו בדק.
+
+## 31 במרץ 2026: קובץ אחד שלא היה אמור להיות בחבילה
+
+טעות packaging. ה-source map של Claude Code יצא החוצה, ו-The Register דיווח על 512,000 שורות חשופות. אנטרופיק הגיבה מהר: טעות ידנית, אף אחד לא פוטר.
+
+עד כאן, incident רגיל. מי שלא שלח פעם קובץ .map ל-production שירים יד. בדרך כלל זה נגמר ב-check חדש ב-release pipeline ובפוסט-מורטם קצר.
+
+<figure><img src="/posts/ai-engineering/diagram.svg" alt="איך המנגנון עובד" loading="lazy" /><figcaption>איך המנגנון עובד</figcaption></figure>
+
+<figure><img src="/posts/ai-engineering/src1.jpg" alt="הנחש שאכל את עצמו: מוצר שנכתב ב-100% על ידי המודל נחשף בגלל קובץ אחד שאף בדיקה לא עצרה (credit: techtrenches)" loading="lazy" /><figcaption>הנחש שאכל את עצמו: מוצר שנכתב ב-100% על ידי המודל נחשף בגלל קובץ אחד שאף בדיקה לא עצרה (credit: techtrenches)</figcaption></figure>
+
+## מה ראו כשהתחילו לקרוא את הקוד
+
+אבל אנשים התחילו לקרוא. לפי techtrenches:
+
+- 64,464 שורות TypeScript בליבה, שמשרתות לקוחות משלמים.
+- פונקציה אחת של 3,167 שורות.
+- ניתוח sentiment עם regex, בחברה שבונה את אחד המודלים החזקים בעולם.
+- הבאג של 250,000 הקריאות ביום, מתועד בהערה, ונשלח בכל זאת.
+
+הכותב סגר את זה במשפט אחד: "the leak was an accident. The code was a choice." על החצי השני אני מתווכח קצת. לא נראה לי שמישהו בחר בפונקציה של 3,167 שורות. היא גדלה. PR אחרי PR, כל אחד נראה סביר לבד, ואף בדיקה אוטומטית לא אמרה "עד כאן".
+
+<figure><img src="/posts/ai-engineering/v2-strip-he.jpg" alt="רק המספר הראשון היה תאונה. השניים האחרים עברו review ונשלחו ללקוחות (techtrenches)" loading="lazy" /><figcaption>רק המספר הראשון היה תאונה. השניים האחרים עברו review ונשלחו ללקוחות (techtrenches)</figcaption></figure>
+
+## התיקון הראשון: לסגור את החבילה
+
+התגובה הרשמית התמקדה ב-packaging. וזה התיקון הקל: מוסיפים בדיקה לפני publish, וממשיכים. על הקוד עצמו אנטרופיק לא אמרה מילה.
+
+זה תיקון נכון לבעיה הלא נכונה. הדליפה הייתה הסימפטום שרואים מבחוץ. הבעיה ישבה בפנים עוד לפני כן, ותמשיך לשבת שם גם אחרי שה-.map ייעלם מהחבילה.
+
+## הסיבה האמיתית: הייצור גדל, ה-review נשאר בגודל של בן אדם
+
+רגע, זה רק אנטרופיק? לא נראה לי. Faros פרסמו את The AI Engineering Report 2026: שנתיים של טלמטריה, 22,000 מפתחים, יותר מ-4,000 צוותים. ה-acceptance rate של קוד מ-AI עלה מ-20% ל-60%. epics למפתח עלו ב-66%, task throughput ב-33.7%. ובמקביל עלו גם באגים ו-incidents. הם קוראים לזה Acceleration Whiplash, ומסבירים ש-"AI has flooded a system built around human-paced development and human-quality code with output it was never designed to absorb."
+
+אצל Cloudflare רואים את הצד של הנפח. הממוצע הנע של merge requests עלה מ-~5,600 בשבוע ליותר מ-8,700, ובשבוע של 23 במרץ, שבוע לפני הדליפה של אנטרופיק, הם הגיעו ל-10,952. כמעט כפול מ-Q4. מה שכן, הם כתבו במפורש שהיה צריך "rethink how standards are codified, how code gets reviewed". כלומר, הם הבינו איפה צוואר הבקבוק.
+
+בגדול, זה המנגנון: המודל מכפיל את ה-throughput, ה-reviewer נשאר בן אדם אחד עם אותן שמונה שעות. מה שלא נאכף אוטומטית פשוט לא נבדק.
+
+> **הדעה שלי:** אני לא קונה "100%" כמדד הצלחה. זה מדד של ייצור, וכשמודדים רק ייצור מקבלים בדיוק את זה: הרבה קוד, ופונקציה של 3,167 שורות שאף אחד לא ראה שלמה. הייתי רוצה לראות ליד ה-100% מספר שני: כמה מזה עבר בדיקה שמכונה אוכפת.
+
+<figure><img src="/posts/ai-engineering/v3-svg-he.jpg" alt="259 PRs בחודש נכנסים לאותו review אנושי, ומה שלא נאכף אוטומטית יוצא החוצה (techtrenches, Faros)" loading="lazy" /><figcaption>259 PRs בחודש נכנסים לאותו review אנושי, ומה שלא נאכף אוטומטית יוצא החוצה (techtrenches, Faros)</figcaption></figure>
+
+## מה להגדיר אצלכם השבוע
+
+הדוגמה ההפוכה הגיעה באוקטובר 2026. CIQ פרסמו את Ginux: kernel ב-Rust שמעלה userspace של Rocky Linux 10 עם systemd, ו-task אחד של coding agent בנה אותו ב-11 ימים. אבל בני אדם הגדירו מראש ארכיטקטורה, אילוצים, milestones, acceptance criteria ונקודות עצירה. הם קוראים לזה Human-Directed Agentic Engineering. ה-agent כתב. מה שהוגדר מראש החליט מתי זה מספיק טוב.
+
+אז ככה, לפי הסדר.
+
+**קודם כל, החבילה.** תגדירו `files` ב-package.json (whitelist, לא .npmignore) ותריצו את זה ב-CI לפני כל publish:
+
+```bash title="scripts/check-pack.sh"
+#!/usr/bin/env bash
+# fails the release if the npm tarball contains source maps
+set -euo pipefail
+
+files=$(npm pack --dry-run --json | jq -r '.[0].files[].path')
+
+if echo "$files" | grep -E '\.map$'; then
+  echo "refusing to publish: source maps in the package" >&2
+  exit 1
+fi
+
+echo "package OK: $(echo "$files" | wc -l) files"
+```
+
+**חוץ מזה, גודל.** מודל לא יעצור פונקציה לבד. תעצרו אותה ב-lint, כ-error ולא כ-warning:
+
+```js title="eslint.config.js"
+export default [
+  {
+    rules: {
+      "max-lines-per-function": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
+      "max-lines": ["error", { max: 800, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 25],
+    },
+  },
+];
+```
+
+**הערות של known bug.** תוסיפו ל-CI בדיקה על ה-diff (`git diff origin/main...HEAD | grep -E '^\+.*(known bug|HACK|FIXME)'`) שנכשלת אם אין לידה לינק לטיקט. באג שמתועד רק בהערה הוא באג שאף אחד לא יתקן.
+
+**עלות לכל endpoint.** תשימו התראה על קפיצה של פי 2 בקריאות API יומיות לפי פיצ'ר. 250,000 קריאות מיותרות ביום הן שורה אחת בדשבורד. אם יש דשבורד.
+
+**גודל PR.** PR מעל 400 שורות שהשתנו או מתפצל, או מקבל reviewer שני. ה-agent לא מתעייף, ה-reviewer כן.
+
+**ומה מודדים.** תורידו מהדשבורד את "אחוז הקוד שנכתב על ידי AI". תשימו במקומו change failure rate ו-incidents לכל deploy. אם המודל כתב 100% מהקוד ומכונה בדקה 0% ממנו, זה לא AI engineering. זה typing מהיר יותר.

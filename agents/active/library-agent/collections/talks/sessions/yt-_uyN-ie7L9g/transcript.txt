@@ -1,0 +1,385 @@
+[0:00] So, on Sunday, I was sitting in Boston Logan Airport about to make my way here to come sit
+[0:21] with all of you. And I want you to just join me through kind of like imagining this scenario.
+[0:26] I'm scrolling on my phone, and then I, you know, stand up, walk down the jetway, kind of like, you know, duck into the airplane, maybe wave at a nice person, find my seat.
+[0:36] You know, you buckle up, pop in some headphones, and start listening to the latest Latent Space podcast, right, and getting ready for your flight.
+[0:44] And you're just totally calm.
+[0:47] You're sitting there relaxed.
+[0:49] You're chill.
+[0:50] But you're on a plane.
+[0:52] some person is piloting it. You don't actually know the pilot, right? Do I know
+[0:58] what the maintenance logs look like? No. Do I know how a turboprop fan engine
+[1:03] works or how air traffic control is going to describe what they expect or how
+[1:08] autopilot works? I don't know any of that. And yet I'm sitting there just calm and
+[1:15] this tin can full of jet fuel and people coughing and babies crying is about to
+[1:20] hurdle 170 miles an hour down the runway and get thrown into the air. And we just trust that this
+[1:30] whole thing is going to work out. And I kind of want to sit in that for a little bit and wonder
+[1:36] about just the general idea and concept of trust, especially because I've been talking to a lot of
+[1:42] leaders across regulated industries. And one of the main questions I'm hearing is, how can I trust
+[1:48] these AI systems. And so I think this is like in a particularly urgent time, right? We're
+[1:56] in the last five months, we've seen agents, we'll just say like go above and beyond.
+[2:04] And we're kind of like sitting here in the wake of Black October where there was tons of
+[2:08] vulnerabilities found. And so this is definitely like a very important moment for us to really
+[2:13] focus on and think about how we can build these trustworthy by default systems.
+[2:19] And so hopefully by the end of the hour today you'll walk away understanding a
+[2:23] reference implementation with cloud managed agents and also some new ideas
+[2:28] about the ways that we're thinking about trust. And let's start with a definition.
+[2:34] So if you go ahead and read, this is like a really common definition of trust here.
+[2:43] So Roger Mayer, James Davis, and David Shorman wrote this in an integrative model of organizational
+[2:57] trust. And this is kind of about like management organization trust. And when you read this,
+[3:02] you don't really get like this warm and fuzzy feeling that you might think comes to mind when
+[3:07] you're thinking about trust.
+[3:09] Instead, we see vulnerable and irrespective
+[3:11] of the other party to monitor and control.
+[3:15] And so this kind of is asking or defining trust
+[3:17] as being willing to be hurt and still taking action anyway,
+[3:22] and also taking action anyway even when you can't monitor
+[3:26] and control.
+[3:28] So that's the definition of trust that we'll work with.
+[3:30] For 50 years of software, we didn't actually need to trust because we were able to verify.
+[3:41] We had people who were looking at the code. We had the ability to inspect all these different
+[3:46] changes. Software was deterministic, and so we knew when code ran, it was going to do a certain
+[3:52] thing, and if it did something different, that was very unexpected. We only need to trust and
+[4:00] sorry, you hear this saying, right?
+[4:02] Trust, but verify.
+[4:04] If you're able to verify completely,
+[4:07] then you don't actually need to trust, right?
+[4:09] Because there is no point in which you're vulnerable
+[4:12] and you can completely control the situation
+[4:13] if you're able to like really thoroughly verify.
+[4:17] And so for this past 50 years or so,
+[4:20] we've been in this state where we're able to supervise
+[4:24] the changes that are happening to our software
+[4:26] and often with lots of other systems too.
+[4:30] I don't know about you, but this is definitely how I feel now as someone responsible for
+[4:35] reviewing PRs.
+[4:38] There's a whole bunch of stuff at AIE Code this week about slop, and maybe you can sort
+[4:45] of understand the feeling of these folks who are trying to look at and supervise and monitor
+[4:51] all of the different pieces of whether it's economically viable or not, output that agents
+[4:58] are producing. And it also kind of like gives you this opportunity to understand where there is that
+[5:06] gap between what you can actually verify and where the agents are operating now. And that's like where
+[5:13] we need to have this trust. And so I'll argue that maybe we want to like decrease and sort of
+[5:18] close that gap so that where agents operate is minimal space as possible. Also kind of like makes
+[5:27] me think back to when I was teaching my kids how to ride bikes, right? Like when they first started
+[5:33] out, I can hold onto the back of the seat and kind of like give them a feeling for what is it like to
+[5:37] balance on their own. And then only when I let go and I don't have control anymore, am I trusting
+[5:42] that they're going to go and behave the way that, or maybe they balance, maybe they don't, but
+[5:48] definitely some skin knees. And we're kind of like in this early period where we have this opportunity
+[5:54] to define these systems. At AIE New York, Harrison and I talked about multi-agent orchestration,
+[6:03] and we had this big section at the end where we went through the six common things that can go
+[6:08] wrong with agents. And up here, we can kind of like maybe walk through them briefly.
+[6:13] But there's lots of knobs and dials within Claude Managed Agents to combat different things that
+[6:19] can go wrong with agents. But suppose for a moment that we're working on an agent that's
+[6:24] responsible for reconciling invoices against some internal invoicing system, but we're
+[6:30] receiving these invoice updates from some supplier. Maybe we get a PDF, it has some hidden line that
+[6:36] tells the agent to write some code that is going to scan for environment variables and secret keys,
+[6:41] and then maybe that's going to get X-filled through a domain that maybe was allowed, and then
+[6:46] maybe if the agent, as it's running its code, bumps into some error, it can actually recover
+[6:51] from that error and work around it and solve the problem in a different way.
+[6:55] And maybe while we were setting up the system, we're like, let's just give it a couple more
+[6:59] MCP servers, a couple more custom tools, because you never know.
+[7:02] Maybe this agent will benefit from having access to X, Y, or Z.
+[7:06] And of course, it's challenging to instrument and observability, and so maybe we also don't
+[7:11] have any record of what happened.
+[7:14] And so here's a bunch of like the backdrop of kind of like the weakest control and boundaries
+[7:20] around agents.
+[7:22] And so let's take a moment first to actually talk about sociology.
+[7:27] So Lynn Zucker in 1986 published some research about the period between 1840 and 1920.
+[7:36] And so in 1840, you might build or have a source of trust that comes from individual one-on-one relationships with other people.
+[7:47] And so maybe every day you go down to the butcher and you buy a pound of meat for your family,
+[7:51] and the butcher knows you and you know them, and you've been seeing the same people for 20 years,
+[7:56] and then one day you show up and you forgot your wallet, right?
+[7:59] The butcher is probably just going to let you get the pound of meat and know that you're coming back tomorrow
+[8:04] and you can just cover that meat that you were going to buy
+[8:07] because you have these one-on-one relationships with people.
+[8:10] And so one of these sources of trust is process-based.
+[8:13] You're close.
+[8:14] The next source of trust that happens in Zucker's research
+[8:17] comes from just commonalities and common characteristics between people.
+[8:22] And so this might be, oh, this person was on my basketball team,
+[8:26] so I trust them, or they go to my church,
+[8:29] or maybe we both come from the same town or something like this.
+[8:32] And so you can build trust by just having these common characteristics.
+[8:35] That's actually quite unhealthy and really dangerous for a bunch of reasons, but that was a source of trust at some point.
+[8:43] But as we get closer and closer to the 1920s, people start living further and further away from each other.
+[8:49] And we also start to see an increase in diversity of different people and different kinds of people coming into towns.
+[8:55] And so we start to lose the ability to depend on those other sources of trust when we need to maybe make a transaction at a bank that is in a different city or we need to have some like dependency or some business relationship with someone that's really far away.
+[9:10] And so by 1920, we set up a lot of these different institutions. We kind of, as a society, manufactured trust by creating different college degrees or insurance or lots of different things that happened between 1840 and 1920 so that we could, as a society, trust these long-distance relationships.
+[9:32] We're at a point now where supervision is not going to scale.
+[9:37] I know that I'm definitely at a point where reviewing every single PR is just not something that's possible.
+[9:44] And so I'm excited that we're going to start to build these systems of trust where we can put some boundaries around agents in a way that we can allow them to create lots of economic value in a way that we can also just trust that they're going to do what we expect.
+[10:01] there's also like this other concept that exists today in forms of agencies. This is agency like
+[10:12] real estate agency, not agency like AI agency. You know, this is like people who have more
+[10:18] information than us or who know more than us that we give power and money and information to.
+[10:25] And we have all, as a society, agreed that we need these different structures set up in order to
+[10:30] trust those people with our resources, whether that's auditors or insurance or licensing boards,
+[10:37] et cetera. So this is kind of like lawyers and doctors that you might kind of be able to trust
+[10:45] because of these kind of protections that have been in place. So this is the four layers that
+[10:52] I think of for agent trust, the very foundational one obviously being the model, and we'll talk a
+[11:00] things that we're doing at the model layer,
+[11:02] but also I want to really focus on this right-hand side
+[11:07] where we're gonna grow or shrink based on evidence
+[11:10] and we can create this feedback loop
+[11:12] between watching and responding where we take evidence
+[11:15] and we decide whether or not to increase or decrease
+[11:19] the boundaries that we're gonna apply to agents
+[11:22] so that they're operating in this window of trust
+[11:25] that is like perfectly appropriate for them.
+[11:27] All right, so the model, very happy to see Fable 5.2 come out yesterday.
+[11:37] Really exciting time.
+[11:39] There's constantly new models coming out.
+[11:41] There's lots of different behaviors that you can start to learn about each one.
+[11:45] Each one has its own sort of personality.
+[11:48] It's fun to see.
+[11:50] In the same research where we learn about that first definition of trust, Mayer and colleagues
+[11:56] talk about these three different things that make a person worthy of your trust. And this is
+[12:01] ability. This is like, you know, can the surgeon actually operate? And if they can't, well, you
+[12:07] probably don't want to get on the operating table. They talk about benevolence. And this is, does
+[12:13] this person have your best interest at heart? And so maybe if you think about a financial advisor
+[12:19] who is really great at their job, high ability, they're able to trade really well, but they don't
+[12:26] actually care about you, and so you may not trust them with your money to go and do the
+[12:30] right thing.
+[12:31] And the last one is integrity.
+[12:32] Maybe you've got a housing contractor that you really like, they like you, they're great,
+[12:37] but they don't do what they say they're going to do, maybe things don't happen on the timeline
+[12:40] they suggest, and so you end up with not being able to trust this contractor's going to do
+[12:45] its thing.
+[12:47] So at the model layer, we have capability, and this is jagged.
+[12:53] I like to also, I'm like raising teenagers
+[12:55] who also happen to have like very jagged intelligence.
+[12:58] I'm like, okay, you can be really smart in math,
+[13:00] but like you're missing some really basic things here.
+[13:02] And so for example, you might trust Opus 5.5
+[13:06] to go and rewrite your entire code base in Rust.
+[13:08] That's like the new hot thing.
+[13:10] But I'm not gonna trust Opus to write maybe jokes
+[13:15] for me to come up on stage
+[13:17] and do like a five minute standup set or something, right?
+[13:19] And so like, can the model do the job?
+[13:22] If you look back at AIE World's Fair in the summer,
+[13:25] Angela and Caitlin gave a talk about giving tokens jobs.
+[13:28] And so it's important to kind of like think about
+[13:30] what are the like capabilities of the model?
+[13:33] That lets you trust the model.
+[13:35] Alignment is kind of this combination
+[13:36] of both benevolence and integrity.
+[13:39] Does the model do what you want it to do?
+[13:41] And does it stay inside your limits?
+[13:43] And so this alignment is what protects us
+[13:45] from these prompt injection attacks.
+[13:48] It also is what helps make the model
+[13:50] kind of like helpful and harmless.
+[13:52] And then we can talk about safeguards.
+[13:55] So is it gonna block misuse?
+[13:57] So this is in order to protect the general public
+[14:01] from these models being used in ways
+[14:03] that they shouldn't be.
+[14:04] I would also say anti-distillation measures
+[14:07] probably fit in this same category.
+[14:08] So like, can we trust that this model
+[14:10] isn't gonna be distilled down into like
+[14:12] a more harmful model?
+[14:15] So that's kind of the base.
+[14:17] That's where our trust starts is at the model layer.
+[14:21] Now let's talk about bounding the model and what it can do.
+[14:24] And one of the key things that comes away from Lee and C's 2004 paper,
+[14:30] which is all about kind of like trusting automation.
+[14:33] And this is trusting for like early, early automation.
+[14:36] So very similar topic, but without AI involved back in 2004.
+[14:39] And they say that you want to design for appropriate trust, not greater trust.
+[14:44] So exactly enough and not more.
+[14:46] and this is actually perfect for the time
+[14:48] that we're in right now.
+[14:50] So if you distrust that an agent
+[14:52] is going to do the right thing,
+[14:53] then you might not give it access to anything
+[14:55] or you might not give it access to any content
+[14:57] or context or tools
+[15:00] and then it'll never get off the ground, right?
+[15:02] If you're too distrustful of what the model is able to do.
+[15:06] But if you over trust,
+[15:07] maybe it's gonna go above and beyond
+[15:08] and do things that we don't expect.
+[15:10] And so it's all about kind of like compressing this boundary
+[15:13] from both the top and bottom.
+[15:16] We have a bunch of settings to do that in Cloud Managed Agents.
+[15:20] Over time, I imagine this list will grow, but you can kind of like think of maybe what
+[15:24] we're over trusting versus under trusting versus kind of like an appropriate level today.
+[15:30] And yeah, excited to see this kind of like continue.
+[15:32] I won't go into too many details about the individual settings, but one other important
+[15:38] feature of Cloud Managed Agents is the ability to kind of like vault your API keys and keep
+[15:43] them out of the hands of the agent loop and also out of the sandbox and then
+[15:47] we're gonna inject these at the egress point. It's another kind of like important
+[15:51] way that we're bounding agents. A lesser-known kind of technique that I'm
+[15:57] not sure many folks are familiar with but through the cloud platform you can
+[16:01] also use MCP tunnels so that your MCP traffic is not going over the public
+[16:07] Internet. This is like another kind of like important way to run your tools and
+[16:11] keep all of the code that the agent writes running in your own infra. So MCP tunnels, but also like
+[16:18] self-hosted sandboxes, which you can do lots of different ways, tons of different providers. You
+[16:22] can almost certainly run these sandboxes on whatever you're running the rest of your infra on.
+[16:29] Okay, so this is kind of the new key idea that I'd like to talk about. And this is the idea that
+[16:36] we can have a couple of different policies
+[16:41] that we run our agents inside of.
+[16:44] We'll have a base policy,
+[16:46] and maybe this is just like a YAML file,
+[16:48] and we'll show some, there'll be a QR code later
+[16:51] that you can scan that goes to a reference implementation
+[16:53] that uses NVIDIA's OpenShell,
+[16:56] along with Cloud Managed Agents.
+[16:58] And so the way that these policies work with OpenShell
+[17:01] and with Cloud Managed Agents is you just define them
+[17:03] as a YAML file that says,
+[17:05] here are the different, not only domains,
+[17:08] but also like the paths and the HTTP methods
+[17:10] and also the executables that this agent is able to access
+[17:13] and maybe descriptions of what the agent is supposed to do.
+[17:16] And so you create this base policy,
+[17:19] which is the minimum that any agent in your system needs.
+[17:22] Then you have a ceiling policy that is signed by a human.
+[17:26] So a human is gonna decide what is like the absolute most
+[17:30] that an agent should have access to across our entire system.
+[17:33] And then each agent inside can have session-specific policies that it starts with.
+[17:41] As the agents are executing, they can request access and grow their policy up to but not past the ceiling.
+[17:51] And then as agents are running again, if they do not use certain things that are part of the policy,
+[18:00] you can shrink down the per-agent policies.
+[18:03] So the per session policies that are running back down to the base.
+[18:07] So for example, if you have one agent that always needs access to a certain domain and it's requesting, requesting, requesting,
+[18:14] then you can approve and promote that access at the agent level so that in future runs it's running within its boundaries.
+[18:21] And then if you have another agent that maybe you gave access to GitHub in previous runs,
+[18:26] but it hasn't actually used GitHub for two weeks, then you can shrink the policy for that agent back down to a base by removing certain things.
+[18:33] And a lot of this can be automated,
+[18:35] but this concept of kind of like growing and shrinking
+[18:39] within a ceiling and a base is actually quite powerful
+[18:43] to make sure that we have like a really tight bound
+[18:45] around that appropriate trust level.
+[18:48] So here's a QR code, that is the OpenShell policy
+[18:52] kind of quick start.
+[18:54] And yeah, it'll kind of like walk you through setting up
+[18:58] and experimenting with this.
+[18:59] Right now there's like a Docker,
+[19:00] there's a Docker image that'll fire up
+[19:02] and kind of let you experiment.
+[19:03] There's also really sophisticated logging and things
+[19:06] in there that work really well.
+[19:09] Okay, next up, layer three.
+[19:12] We're gonna watch the agents.
+[19:14] And again, the output from both layer three and four
+[19:17] are gonna feed back into this grow and shrink pattern.
+[19:24] We talk about this all the time,
+[19:25] but asking users to click allow doesn't work,
+[19:29] and instead we should always be using auto
+[19:31] or having some automated system to approve tool calls.
+[19:35] So the appropriate thing here is just to use auto mode.
+[19:38] This is supported on Cloud Managed Agents,
+[19:40] but you're also probably familiar from Cloud Code.
+[19:44] There are some checks that run online
+[19:47] and checks that run offline.
+[19:49] And online checks, if you're not familiar,
+[19:51] there's probes and classifiers that
+[19:53] are going to run for every single request
+[19:56] on the inference provider side.
+[19:58] And then offline checks is another pattern
+[20:01] that is really important for feeding back
+[20:03] into this grow shrink pattern.
+[20:07] There's a couple tools that I wanted to call out
+[20:09] because I'm not sure many folks are familiar with them.
+[20:13] Yeah, so the first is inference hooks.
+[20:15] So for Claude Enterprise,
+[20:17] we have an inference hooks product that is like,
+[20:21] I'm not sure how many folks are familiar here in the room,
+[20:23] but the idea is that for every single request,
+[20:26] you can get a web hook
+[20:27] before it even hits the inference layer.
+[20:29] you can get a web hook with the contents
+[20:31] and make a decision on your own infra
+[20:34] about whether or not this is something that you would allow.
+[20:36] So for example, if you're like a finance company
+[20:39] and you don't want credit card numbers to end up
+[20:41] like at the model layer,
+[20:42] then you could build your own inference hook
+[20:44] that every single session would come through
+[20:46] your own web hooks and you can like look
+[20:48] at every single request to decide, you know,
+[20:50] is this safe or not?
+[20:52] So this is something that you would run on your own
+[20:54] that is in addition to the online checks
+[20:56] that the inference provider that we would run
+[20:58] on the Anthropics side.
+[21:00] For Cloud Managed Agents, there aren't inference hooks yet,
+[21:04] but you can also build this same sort of mechanism
+[21:08] by setting tool policies to always ask
+[21:11] and then building your own sort of classifier and way
+[21:15] to check whether or not a tool call is safe
+[21:17] or whether or not you would approve that.
+[21:19] Because Cloud Managed Agents is stateful
+[21:21] and you get access to all of the sessions and events,
+[21:23] you can really inspect deeply and understand
+[21:25] what's going on in your cloud managed agent sessions.
+[21:32] Okay, so this is another QR code to another example
+[21:36] that talks about how to build these offline checks.
+[21:40] So when your agents are executing
+[21:45] and you want to understand like, okay,
+[21:48] we've got thousands of sessions that ran
+[21:51] over the last couple weeks and maybe some of them
+[21:53] behaved in ways that we don't expect,
+[21:55] how do we go and track down which sessions went off the rails
+[21:59] or did things that were unexpected?
+[22:01] And so this example will walk you through
+[22:03] how you can, again, describe a policy that says
+[22:07] what the agent was supposed to do or was expected to do,
+[22:10] and then take all of your sessions.
+[22:12] So the examples here show both Cloud Managed Agent sessions
+[22:15] but also Agent SDK, and you could follow the same patterns
+[22:19] to export sessions from your own systems.
+[22:22] It can go through and check each of the sessions
+[22:25] against your policy and flag those
+[22:26] that it should have checked or that should not
+[22:30] have been allowed based on your policy.
+[22:32] And then you, as a human, can go back through
+[22:34] and decide whether or not you want to lower your ceiling
+[22:38] or change up the boundaries around your agents.
+[22:43] Another powerful tool that we released since the last time
+[22:45] that we spoke in New York is OTEL.
+[22:49] And we're really, really excited about this.
+[22:51] It follows all the Gen.AI standards that are part of the OTEL spec.
+[22:56] And so just from the Cloud dashboard, you can go in and drop in a destination for OTEL,
+[23:01] and you're getting all the traces directly into Sentry or whatever your tool of choice is.
+[23:07] So that's also a really powerful way to monitor.
+[23:09] You can set up alerts that will trigger you when unexpected things start to happen.
+[23:16] All right, so that's all the bits and pieces of watching.
+[23:19] and all of those, again, are going to feed back into our bounding process that is going to raise
+[23:25] or lower or grow or shrink the access that our agents have. Now let's talk about responding.
+[23:33] So this is kind of the last layer here. So when a spark happens in the building,
+[23:40] the question is like, you know, something went wrong. How far is this going to spread, right?
+[23:45] So if there's no walls and all of your agents are using one shared key on an open network,
+[23:51] then maybe this could be like a fire that spreads pretty quickly across your entire system.
+[23:57] Whereas if you have walls and early ways to stop all of the agents that are running inside of your
+[24:04] system, then you can kind of like minimize the blast radius. Important tools, obviously being
+[24:11] able to interrupt all of the agents that are running.
+[24:15] But a really nice pattern that comes out of the bag with Cloud Managed Agents and flows
+[24:23] is that you can interrupt really complex multi-agent flows and then pick them back up and continue
+[24:28] on from where you left off.
+[24:30] And all of that is sort of managed inside of Cloud Managed Agents.
+[24:33] But just in general, building some way to interrupt everything that's happening and
+[24:38] And then also having ways to revoke keys.
+[24:40] And then finally, to be able to narrow that ceiling down.
+[24:43] So as a human, you can go in and sign a new policy that says, actually, right now we just
+[24:48] need to cut off all network access.
+[24:50] So we're going to sign a new policy that's going to remove any allowed network from the
+[24:54] entire system.
+[24:56] And then you can deploy that and apply it across all agents.
+[25:00] There is a skill that's baked into the Cloud API skill for running and checking against
+[25:12] your Cloud managed agents, and this is managed agents secure.
+[25:16] And so if you have managed agent sessions that you're running and you want to go and
+[25:21] inspect and check those up, you can run this Cloud API skill.
+[25:24] It's going to read a bunch of stuff and give you a report.
+[25:30] So, wrapping up here and then we'll take some questions.
+[25:34] But the idea being that like we've told you in the past
+[25:37] that it's important to build your software
+[25:39] and prepare for the next model
+[25:40] that's maybe three or six months down the line.
+[25:43] But we're at this point now where it's really, really
+[25:45] important to build these trustworthy by default systems
+[25:49] for the models that are on the horizon.
+[25:51] And so, yep, that wraps it up.
+[25:54] Thank you so much for your time and attention.
+[26:00] Thank you.

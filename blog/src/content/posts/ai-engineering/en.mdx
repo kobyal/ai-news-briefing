@@ -1,0 +1,125 @@
+---
+title: "250,000 calls a day: what Claude Code's source taught us about AI engineering"
+description: "On March 31, 2026, Anthropic leaked 512,000 lines by accident. The leak wasn't the problem. Output grew, review didn't. What to set up in CI this week."
+lang: en
+key: ai-engineering
+term: "ai engineering"
+kind: warstory
+pubDate: 2026-12-08
+tags: ["ai-engineering", "claude-code", "incident", "code-review", "ci", "verification"]
+hook: "number"
+cover: illus
+tldr: ["Add files to package.json and an npm pack check in CI that fails on .map files", "Make max-lines-per-function an ESLint error. A model won't stop a function on its own", "Replace the percent-of-code-from-AI metric with change failure rate"]
+hero: /posts/ai-engineering/hero-en.jpg
+diagram: /posts/ai-engineering/diagram.svg
+sources:
+  - { title: "What Claude Code's Source Revealed About AI Engineering Culture", url: "https://techtrenches.dev/p/the-snake-that-ate-itself-what-claude", date: "2026-04-14" }
+  - { title: "Ginux: A New Kernel Runs Linux Userspace, Made via Human-Directed AI Engineering", url: "https://zenodo.org/records/23682548", date: "2026-11-09" }
+  - { title: "AI Engineering from Scratch", url: "https://aiengineeringfromscratch.com", date: "2026-05-21" }
+  - { title: "The AI engineering stack we built internally – on the platform we ship", url: "https://blog.cloudflare.com/internal-ai-engineering-stack", date: "2026-04-20" }
+  - { title: "AI Engineering the Acceleration Whiplash", url: "https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways", date: "2026-06-12" }
+opinion: "We think the real skill in 2026 isn't getting the model to write more. It's designing the system around it: what it sees, what it can touch, and how it gets checked. Verification beats generation: a loop that checks itself (tests, a schema, a lint rule that fails, a second reviewer) is worth more than a better first draft. And wherever determinism is possible, we write a rule instead of leaving it to judgment: max-lines-per-function is a rule, and a tired reviewer's \"looks fine to me\" is not. The Claude Code story doesn't prove AI code is bad. It proves that an output metric without a verification metric produces exactly what you measure."
+madeWith: { model: "claude-opus-5-5", sourceCount: 5, reviewedBy: "Koby Almog" }
+---
+
+250,000. That's how many API calls a single bug in Claude Code burned every day, according to a techtrenches analysis from April 2026. The bug wasn't a secret. Someone left a comment about it in the code, and the code shipped to paying customers anyway. We only know this because on March 31, 2026, Anthropic accidentally exposed 512,000 lines of the product's source.
+
+The story here isn't the leak. It's what the leak showed about AI engineering. Rohit Ghumare's open course AI Engineering from Scratch (542 lessons, MIT license) defines the field as "building reliable software on top of machine learning models". The word that matters there is reliable. Not fast, and not "100% written by the model".
+
+## Dec 27, 2025: 259 PRs in a month, not one line by hand
+
+Boris Cherny, the lead engineer on Claude Code, posted on X:
+
+> "In the last thirty days, 100% of my contributions to Claude Code were written by Claude Code." (Boris Cherny, X, December 27, 2025)
+
+With numbers to match: 259 PRs, 497 commits, 40,000 lines added. In one month. 1.3 million views and applause from every direction.
+
+This didn't come out of nowhere. In March 2025 Dario Amodei said we were "3 to 6 months" from a world where AI writes 90% of the code. In September it was "70, 80, 90%". In October, on stage with Benioff at Dreamforce, he said it was "absolutely true now", and when pressed, added "Not uniformly". In February 2026 Mike Krieger said "effectively 100%" for most products. On March 7 Cherny said it again.
+
+Notice what got measured all year: how much code the model wrote. Nobody published a number for how much of it anyone checked.
+
+## Mar 31, 2026: one file that shouldn't have been in the package
+
+A packaging mistake. Claude Code's source map shipped, and The Register reported 512,000 exposed lines. Anthropic responded fast: human error, nobody fired.
+
+So far, a normal incident. Anyone who has never shipped a .map file to production can raise their hand. Usually it ends with a new check in the release pipeline and a short postmortem.
+
+<figure><img src="/posts/ai-engineering/diagram.svg" alt="How the mechanism works" loading="lazy" /><figcaption>How the mechanism works</figcaption></figure>
+
+<figure><img src="/posts/ai-engineering/src1.jpg" alt="The snake that ate itself: a product written 100% by the model, exposed by one file no check stopped (credit: techtrenches)" loading="lazy" /><figcaption>The snake that ate itself: a product written 100% by the model, exposed by one file no check stopped (credit: techtrenches)</figcaption></figure>
+
+## What people found when they read the code
+
+But people started reading. According to techtrenches:
+
+- 64,464 lines of core TypeScript, serving paying customers.
+- One function that runs 3,167 lines.
+- Sentiment analysis done with regex, at a company that builds one of the strongest models in the world.
+- The 250,000-calls-a-day bug, documented in a comment and shipped anyway.
+
+The author closed it in one line: "the leak was an accident. The code was a choice." I'd argue a bit with the second half. I don't think anyone chose a 3,167-line function. It grew. PR after PR, each one reasonable on its own, and no automated check ever said "that's enough".
+
+<figure><img src="/posts/ai-engineering/v2-strip-en.jpg" alt="Only the first number was an accident. The other two passed review and shipped to customers (techtrenches)" loading="lazy" /><figcaption>Only the first number was an accident. The other two passed review and shipped to customers (techtrenches)</figcaption></figure>
+
+## The first fix: lock down the package
+
+The official response focused on packaging. That's the easy fix: add a check before publish and move on. About the code itself, Anthropic said nothing.
+
+It's the right fix for the wrong problem. The leak was the symptom visible from outside. The problem was inside before that, and it will still be there after the .map is gone from the package.
+
+## The real cause: output grew, review stayed human-sized
+
+Wait, is this just Anthropic? We don't think so. Faros published The AI Engineering Report 2026: two years of telemetry, 22,000 developers, more than 4,000 teams. The acceptance rate for AI code went from 20% to 60%. Epics per developer rose 66%, task throughput 33.7%. Bugs and incidents rose at the same time. They call it Acceleration Whiplash, and explain that "AI has flooded a system built around human-paced development and human-quality code with output it was never designed to absorb."
+
+Cloudflare shows the volume side. Their moving average of merge requests went from ~5,600 a week to more than 8,700, and in the week of March 23, one week before the Anthropic leak, they hit 10,952. Nearly double Q4. To their credit, they wrote explicitly that they had to "rethink how standards are codified, how code gets reviewed". In other words, they saw where the bottleneck was.
+
+That's the mechanism. The model multiplies throughput, and the reviewer is still one person with the same eight hours. Whatever isn't enforced automatically just doesn't get checked.
+
+> **My take:** I don't buy "100%" as a success metric. It's an output metric, and when you only measure output you get exactly that: lots of code, and a 3,167-line function nobody ever saw whole. I'd want a second number next to the 100%: how much of it passed a check that a machine enforces.
+
+<figure><img src="/posts/ai-engineering/v3-svg-en.jpg" alt="259 PRs a month go into the same human review, and whatever isn't enforced automatically ships (techtrenches, Faros)" loading="lazy" /><figcaption>259 PRs a month go into the same human review, and whatever isn't enforced automatically ships (techtrenches, Faros)</figcaption></figure>
+
+## What to set up this week
+
+The opposite example came in October 2026. CIQ published Ginux: a Rust kernel that boots Rocky Linux 10 userspace with systemd, built by a single coding-agent task in 11 days. But humans defined the architecture, constraints, milestones, acceptance criteria and stop points up front. They call it Human-Directed Agentic Engineering. The agent wrote the code. What was defined in advance decided when it was good enough.
+
+So, in order.
+
+**First, the package.** Define `files` in package.json (a whitelist, not .npmignore) and run this in CI before every publish:
+
+```bash title="scripts/check-pack.sh"
+#!/usr/bin/env bash
+# fails the release if the npm tarball contains source maps
+set -euo pipefail
+
+files=$(npm pack --dry-run --json | jq -r '.[0].files[].path')
+
+if echo "$files" | grep -E '\.map$'; then
+  echo "refusing to publish: source maps in the package" >&2
+  exit 1
+fi
+
+echo "package OK: $(echo "$files" | wc -l) files"
+```
+
+**Next, size.** A model won't stop a function on its own. Stop it in lint, as an error, not a warning:
+
+```js title="eslint.config.js"
+export default [
+  {
+    rules: {
+      "max-lines-per-function": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
+      "max-lines": ["error", { max: 800, skipBlankLines: true, skipComments: true }],
+      complexity: ["error", 25],
+    },
+  },
+];
+```
+
+**Known-bug comments.** Add a CI check on the diff (`git diff origin/main...HEAD | grep -E '^\+.*(known bug|HACK|FIXME)'`) that fails unless there's a ticket link next to it. A bug documented only in a comment is a bug nobody will fix.
+
+**Cost per endpoint.** Alert on a 2x jump in daily API calls per feature. 250,000 wasted calls a day is one line on a dashboard. If there is a dashboard.
+
+**PR size.** A PR over 400 changed lines either gets split or gets a second reviewer. The agent doesn't get tired. The reviewer does.
+
+**And what you measure.** Take "percent of code written by AI" off the dashboard. Put change failure rate and incidents per deploy there instead. If the model wrote 100% of the code and a machine checked 0% of it, that's not AI engineering. That's faster typing.

@@ -1,0 +1,1215 @@
+[0:00] I'm going to get started here shortly.
+[0:14] Hey, I am Ross.
+[0:26] I am a member of the technical staff at Factory.
+[0:29] For those of you who do not know, Factory makes AI coding agents for the enterprise.
+[0:33] Our coding agent is called Droid.
+[0:35] It specializes across the entire SDLC.
+[0:38] But today I'm going to be talking about a new product we've been working on called Workstreams.
+[0:43] Workstreams is the evolution of our long-running agentic workflows.
+[0:47] So I don't know how many people here are familiar with Factory, but we used to have a product
+[0:50] or we still do have a product called Missions.
+[0:52] This was our first iteration of what would it mean to have agents run pretty autonomously
+[0:56] for days, even weeks at a time.
+[0:59] Obviously we launched that in January, and the models have evolved quite a lot since then.
+[1:04] And so Workstreams is this next evolution of all of our harness research, model evolution,
+[1:09] and what we've seen really work for our customers.
+[1:12] So before I do get started, I know Kyle, who is also from Factory, and Julia, who is somewhere
+[1:18] around here, have Factory codes and various things.
+[1:21] There will be a collaborative portion at the end.
+[1:23] If people want to download Factory, give it a try.
+[1:25] We have codes for free.
+[1:28] Wanted to call that out at the beginning,
+[1:29] just so people had time if they'd like.
+[1:33] So really, the idea behind a work stream
+[1:36] is that most work is not these one-off tasks
+[1:39] that people prompt agents for.
+[1:41] At the end of the day, you really just
+[1:43] want to give a direction and ultimately have the agent
+[1:45] orchestrate that, handle delegating tasks, deciding,
+[1:49] should this be a sub-agent?
+[1:50] Should this be a new task?
+[1:51] How should I break down PRs?
+[1:52] Ultimately, as the models get smarter and smarter,
+[1:55] More and more of this becomes implementation details
+[1:57] that we believe should and ultimately will be
+[2:00] abstracted away from the end developer.
+[2:02] What it is not is saying the humans are completely
+[2:05] out of the loop.
+[2:06] Ultimately, it depends how you use a workstream
+[2:09] and what you're trying to go into, which I'll talk into next.
+[2:11] But I think we still view that the human developer
+[2:13] is there to guide the workstreams, provide directions,
+[2:16] set up the scaffolding.
+[2:18] But they really shouldn't have to think about how
+[2:19] to break down PRs, how to think about, oh,
+[2:23] should I do this first?
+[2:24] Should I do that first?
+[2:25] have this really smart, we think of it almost like an engineering manager they can converse
+[2:28] with, and that engineering manager can go down to their team and delegate the work.
+[2:33] So in this concept, we call it an orchestrator.
+[2:35] So really at a high level, a work stream is a chat with an orchestrator, and that orchestrator
+[2:41] is really deciding how everything gets implemented.
+[2:45] There's a lot of things behind the scenes that go into how that actually works, and
+[2:48] actually someone else from factory, I think, I believe tomorrow will be going more detail.
+[2:52] But at a high level, it should feel like you're having a conversation with this really smart
+[2:57] engineering manager, and they are then delegating to your agents.
+[3:01] And you can kind of see this on the side here, where the orchestrator will communicate with
+[3:06] the agents.
+[3:07] The agents will then communicate back.
+[3:08] They can surface up details.
+[3:10] Depending on how you set up your work stream, sometimes the orchestrator will just handle
+[3:13] all the questions from the agents.
+[3:15] If you want to be a little more hands-on, you can kind of jump in in founder mode, if
+[3:19] you want to call it that, and really kind of get in the nitty-gritty with each of the
+[3:21] agents, but again, it depends how you want to use a work stream, which goes into nicely
+[3:27] here.
+[3:29] So I think there's obviously other products in the market that are trying to accomplish
+[3:32] this similar thing, and I think what we want to specialize in on work streams are these
+[3:36] six core workflows that we found really work, or well, five core ones and then the ability
+[3:40] to kind of customize it to your needs.
+[3:43] So the one that we've seen, probably the most used cases internally, is just a core development
+[3:47] partner. So internally, I have a work stream set up for, I lead our apps development. And so anytime
+[3:54] I really just want to clean up bugs, I just have one work stream for that. I have an orchestrator
+[3:59] that really has context across our entire, how I like to fix bugs, what bugs I think are important.
+[4:06] And really, I can kind of just delegate essentially how many bugs I want it to fix.
+[4:10] Because ultimately, like the bottleneck then becomes like, okay, we're now just dealing with
+[4:15] like a lot of PRs and everything like that.
+[4:18] But ultimately, I can trust that development partner
+[4:21] to kind of carry out my wishes around how to fix bugs,
+[4:24] especially in an app surface, it's not always exactly clear.
+[4:28] And so we do have a concept of a shared file system,
+[4:30] which I'll go into later, which you can think of it
+[4:32] as a collaborative space for both agents, humans,
+[4:36] and your orchestrator to kind of build
+[4:37] this shared understanding about how you're
+[4:39] trying to accomplish your task.
+[4:42] Another one is a very hot button topic right now,
+[4:44] obviously, is vulnerability discovery and remediation.
+[4:48] There is, and I'm kind of hinting at all these core
+[4:49] components I'll get into later, but one big component
+[4:52] of a work stream is the ability to set up automations
+[4:54] within them.
+[4:55] So anyone who's ever, you know, you build an app,
+[4:57] typically there's maybe a surface or anything like that.
+[5:00] There is this initial hill climb to get the feature out.
+[5:02] And then some of the things start to become
+[5:04] these background automation tasks.
+[5:05] And we wanted to build that natively into work streams
+[5:07] from the get go, where you can essentially tell
+[5:10] your orchestrator, hey, this is going
+[5:12] to be a pretty continual task.
+[5:13] want you every day to go scan the code base for the latest vulnerabilities or things like
+[5:17] that. It can also be, hey, do a sweep of our bug reports and triage the most important
+[5:22] issues. And then that orchestrator will surface the issues to me, or if I ask it to, just
+[5:26] go clean up the issues itself. But we find this is really helpful for vulnerability issues
+[5:32] because, again, it's just you need that level of autonomy where ultimately at the end of
+[5:35] the day we... And for some of these, we just auto-merge them, given obviously sometimes
+[5:39] the complexity or simplicity.
+[5:42] But at the end of the day, the engineer really should be there just to click approve on a
+[5:45] PR if ultimately that's the final gate.
+[5:48] Migrations.
+[5:49] So anyone who's ever used our early missions products, this was the most popular use case
+[5:53] by far, where I have X code base in maybe some coding language, I want to get it in
+[5:58] another.
+[5:59] I have this legacy service, I want to modernize into something else.
+[6:02] This is by far the most hands-off use case.
+[6:04] I've seen these run for weeks at a time.
+[6:09] And really, they're designed for the human
+[6:10] to be as pretty out of loop as possible
+[6:12] with a heavy planning stage.
+[6:14] So we wanted work streams to be adaptable to sometimes,
+[6:17] you really do need a big planning stage up front.
+[6:19] And then you can trust the agent to kind of build
+[6:22] these validation loops.
+[6:23] And that's ultimately how we kind of view migrations,
+[6:25] is building these automated validation loops,
+[6:28] again, that your work stream can handle.
+[6:31] Automated research and discovery.
+[6:33] this is probably my favorite use case of Workstreams,
+[6:35] are just really long-running agents in general.
+[6:37] I think auto research is another term
+[6:39] that I obviously was popularized.
+[6:41] But really just defining the objective function
+[6:44] and then letting the agent hill climb on it
+[6:46] is going to be an increasingly popular way of doing work,
+[6:49] especially around UI, UX performance, optimizations,
+[6:53] and really anything where ultimately you're really just
+[6:54] trying to optimize a set of numbers.
+[6:56] Agents don't get tired, and ultimately they're really
+[6:58] good at hill climbing on those types of things.
+[7:01] And what we wanted to build into Workstreams
+[7:02] is the ability to maintain coherence across really long runs.
+[7:06] We found with some other auto research tools
+[7:08] and things like that, ultimately, you
+[7:10] need to be a little more prescriptive
+[7:11] and really make sure that the agent is kind of not
+[7:15] deviating too far from your initial expectations
+[7:17] over a long time.
+[7:18] And again, I'll talk about this in a second,
+[7:20] but the shared file system is really our core concept there,
+[7:23] is trying to build the equivalent of what would a Notion project
+[7:26] look like if it was collaborative across humans, agents,
+[7:29] or well, your orchestrator, agents, humans,
+[7:31] and then obviously all the agents doing the work.
+[7:36] AI development automation,
+[7:38] I think almost every PR at factory
+[7:40] is just thrown through a work stream at this point
+[7:42] as a get-go, which I find really interesting
+[7:45] because obviously we have our own internal QA
+[7:48] that runs on all of our PRs,
+[7:50] but we found that everyone,
+[7:52] especially more senior engineers,
+[7:53] have particular things they wanna look out for.
+[7:55] And you can't obviously customize
+[7:57] a generic code review bot
+[7:58] that will scan for everyone's preferences.
+[8:01] And so for example, I have a really strong preference
+[8:03] to make sure we don't have any performance regressions.
+[8:05] And so I have a work stream that's basically taking any PR
+[8:08] that touches UI files and running it
+[8:11] through my preconfigured workflows for performance
+[8:15] regressions.
+[8:16] And I know everyone's tried to encapsulate that of,
+[8:19] what does it mean to have these, in the age of AI code review,
+[8:23] what does it mean to still have maybe these nuances?
+[8:25] And how do you incorporate human taste and preferences
+[8:28] and things like that without necessarily having to scale.
+[8:31] You'd spend all your time doing code review with,
+[8:33] I've seen a work stream crank out 100 PRs in a day,
+[8:36] and ultimately you need another work stream
+[8:38] to handle that volume.
+[8:40] And so it's a little bit of, you create a great solution,
+[8:43] you have to find a great defense against it.
+[8:46] And then custom.
+[8:47] So that's the fun part of work streams.
+[8:48] They build upon almost every open standard that's available.
+[8:52] You can customize them.
+[8:53] You can create an orchestrator to behave pretty much
+[8:56] however you'd like, delegate however you'd
+[8:58] like, this is where we think developers
+[9:00] are going to have a lot of fun, and especially
+[9:01] a lot of our bigger customers, pre-configuring these workflows
+[9:05] for their employees to come in and just have
+[9:07] a great experience off the bat.
+[9:11] So I'll kind of go through this a little faster.
+[9:14] But how setup works is, ultimately,
+[9:18] you have to decide where this system is going to run.
+[9:21] We have a handful of compute options across BYOM,
+[9:24] our own ephemeral cloud sandboxes, a local.
+[9:28] My favorite part of Workstreams is they
+[9:29] can pair all of these together in any which way you want.
+[9:32] I can have a local orchestrator delegating
+[9:34] to my Mac mini at home and also delegating
+[9:36] to a series of cloud sandboxes that it spun up for simple tasks.
+[9:42] I can obviously do the reverse, where
+[9:43] I can set my home computer up as a BYOM machine
+[9:46] and then delegate past.
+[9:48] Ultimately, we just think this idea that everything's cloud,
+[9:51] everything's local, everything needs to be on-prem,
+[9:53] everything needs there.
+[9:54] you need to have the flexibility.
+[9:55] And we wanted to design Workstreams from the ground up
+[9:57] to make sure it was adaptable.
+[10:00] Pick a starter, which is kind of what I mentioned earlier.
+[10:03] Confirm the goal.
+[10:04] I think we find the best thing is you really should just
+[10:06] chat with your orchestrator to start.
+[10:08] What are you trying to do?
+[10:09] What are you trying to go after?
+[10:11] I find the most fun I have with Workstreams
+[10:13] is the less I say up front and the less prescriptive I am,
+[10:17] I get some of the most interesting results.
+[10:19] I think if you're too prescriptive,
+[10:20] I think you're going to end up constraining what the agents can
+[10:23] And in some cases, I don't want to say the agents are smarter than me, but I think they're
+[10:28] less maybe blinded by my biases or expectations or I'm thinking that we need to solve something
+[10:32] in this way.
+[10:33] And I think when you set up a system that really can operate autonomously for long-running
+[10:37] periods, it's really beneficial to let it come to its own conclusions, obviously with
+[10:42] guardrails.
+[10:43] But I think the best results we've seen is where you really provide this directionality
+[10:48] goal and less prescriptive on exactly how to achieve it.
+[10:51] Obviously, unless you specifically know.
+[10:54] Yeah, some more questions.
+[10:56] And then yeah, I think the final thing is how involved you want to be.
+[10:58] And so this pairs with all of them that at the end of the day, development workflows
+[11:02] are very unique.
+[11:03] Some people want to be, I've seen people jumping into each orchestrator chat.
+[11:07] I think there was a photo.
+[11:09] So yeah, if you have your agents right there, jumping into each one, really treating it
+[11:12] like each agent is its own session.
+[11:14] I've seen I personally just talk to the orchestrator and kind of close all the other panels and trust that things are going to work out well.
+[11:21] But ultimately, I think the one thing we've learned is you need to adapt to people's workflows.
+[11:26] And there is no, at least in my opinion, no right way to build software today.
+[11:31] I think there's a lot of great ways.
+[11:33] But ultimately, it depends what you're doing, how you're doing, how you prefer to work, and honestly, what you just enjoy.
+[11:39] It's one thing to say you can take your hands off the wheel.
+[11:41] but if you like your hands on the wheel,
+[11:42] I think it's crazy to say the otherwise.
+[11:47] Here's a little high-level diagram.
+[11:51] Really, this is essentially everything
+[11:53] I've been sharing earlier,
+[11:54] just maybe in a nicer picture.
+[11:55] The one thing I wanted to call out
+[11:57] are the automations and the shared folder.
+[11:59] You can think of these as these shared context spaces
+[12:01] across all of the agents working.
+[12:04] The shared folder can be plans, notes, handoffs.
+[12:09] It is interesting because,
+[12:10] Because depending on how prescriptive you are, sometimes the agents like to communicate
+[12:14] in fun ways that I don't exactly, not that type of way I don't understand, but in a way
+[12:21] that is very adaptive and you can see really this really cool coordination happening.
+[12:27] And then sometimes I actually prompt a lot of my agents to say, in this shared folder,
+[12:31] keep a space for us.
+[12:32] And that's where I want the notes a lot more structured.
+[12:34] I want the notes a lot easier for me to follow.
+[12:36] Versus when it's the agents communicating, it's actually pretty interesting patterns
+[12:39] that emerge.
+[12:40] But yeah, ultimately this can be outputs, images, plans, specs, learnings.
+[12:46] For my code review workflow, I actually have a folder for each person on my team who I
+[12:51] have basically learned preferences and learned maybe areas where I think they often make
+[12:55] mistakes.
+[12:56] And so I think it's kind of building this shared understanding that ultimately now my
+[12:59] org trader can just pull that in whenever I send a PR.
+[13:03] And then on the back end, as I was kind of saying, the agent can delegate across any
+[13:09] environment, team, et cetera.
+[13:11] And then at the end of the day, you get PRs.
+[13:14] That's ultimately the output I think we're optimizing for.
+[13:17] We have some internal workflows where people are using this for non-technical work, but
+[13:20] I think ultimately really where we're headed initially is you'll get a list of PRs.
+[13:25] We have, yeah, and then you get to review them right in the app and hopefully merge
+[13:30] them.
+[13:33] I've kind of been hinting at a lot of these.
+[13:35] Ultimately, the orchestrator's job is to coordinate the agents.
+[13:39] So we give it a series of tools.
+[13:41] I don't think these are the exact tools,
+[13:42] but it's representative of the tools
+[13:44] that the agent has to basically create agents,
+[13:46] ask what they're doing, receive a message, interrupt an agent,
+[13:50] and create an automation.
+[13:51] And really, the only job of the orchestrator
+[13:53] is to make sure that you are having
+[13:55] an enjoyable development workflow
+[13:56] and that things are getting done.
+[13:58] They really should not be doing any work.
+[14:00] Sometimes it is helpful if you just have a quick question.
+[14:03] but really they should be delegating as much as possible.
+[14:05] And I think what that allows you to do
+[14:07] is maintain an always on partner to ask questions.
+[14:11] I think people have tried to figure out
+[14:12] how do you do this with side chats
+[14:14] and multiple sessions and things like that.
+[14:16] I think our solution is that the orchestrator
+[14:18] should always be available
+[14:20] and really just delegate everything out
+[14:21] so that when you come in,
+[14:23] you're not really interrupting anything.
+[14:25] And the agent can figure out if it needs to go interrupt
+[14:28] or do anything else.
+[14:30] The agents, so these you can think of as the closest semblance to what sessions have existed
+[14:37] for maybe the better part of the last year, where you can configure them to models, skills,
+[14:42] MCPs, basically any open standard you want.
+[14:45] They report back to the orchestrator.
+[14:47] They can be long-lived.
+[14:48] I've seen some agents that honestly kind of outlive maybe not a week's worth of work.
+[14:53] They can be throwaway agents.
+[14:55] this is again somewhat how you prompt the agent and also how you, you know, what you're working on.
+[15:04] Machines, yeah, I talked about this a little earlier, but we believe that really this should
+[15:09] work across any type of environment that you were doing development in and it should work.
+[15:14] You shouldn't be constrained just because you started in one and you delegate to the other.
+[15:17] If you have, you know, and sometimes in a corporate setting you have information that
+[15:20] has to live on specific types of BYOM machines, but you really want to be able to fan out other
+[15:24] work across kind of an ephemeral cloud compute plane.
+[15:27] And then ultimately, maybe you have some files locally you need to orchestrate, or the orchestrator
+[15:30] needs access to.
+[15:32] And so really, we want it to be adaptable.
+[15:34] I do find that the scalable cloud compute is really the best way to run this at scale.
+[15:40] I think the best, a lot of the best results from work streams come from being able to
+[15:46] fan out work across 10, 20, 30, 40 different agents.
+[15:50] And each one of those agents typically will run on their own machine.
+[15:53] And so this is something where we are seeing that,
+[15:55] how can you make sure that you have this type
+[15:57] of scalable compute infrastructure?
+[15:58] And we think it's gonna be increasingly important
+[16:00] to make sure as we kind of get into this next layer
+[16:03] of agentic orchestration.
+[16:07] The shared folder.
+[16:08] So I wanted to talk a good bit about this.
+[16:12] One thing we learned with missions,
+[16:13] which was our first foray into agentic orchestration,
+[16:16] you know, long running agentic orchestration,
+[16:19] is that maintaining coherence,
+[16:22] especially as you make the objective function
+[16:24] less and less defined is quite hard.
+[16:27] Obviously, if you create a long running agent,
+[16:28] you say I want to get this number smaller,
+[16:31] it can kind of maintain coherence
+[16:32] because it has that North Star.
+[16:34] As soon as you start saying I want to make this product
+[16:36] better, well that becomes a little more subjective.
+[16:38] Little becomes what is better.
+[16:40] Sometimes maybe removing a feature is better,
+[16:42] but you don't want to remove the feature.
+[16:44] It's all these things where you need to kind of understand
+[16:45] preferences and taste and kind of these micro interactions
+[16:49] you might have with the orchestrator
+[16:50] where it suggests something.
+[16:51] You're like, no, I really care about this.
+[16:53] Well, you don't want to keep saying that.
+[16:55] And so the shared folder is our kind of thought
+[16:59] on how, I guess, large scale projects
+[17:05] will be orchestrated across humans and agents in the long run.
+[17:08] And so the agents can write up to the shared folder.
+[17:12] The orchestrator can write up to the shared folder.
+[17:14] Obviously, humans can read it.
+[17:15] And then everyone can obviously pull down
+[17:17] from the shared folder.
+[17:18] And the agents are prompted to basically use this
+[17:20] as a source of truth.
+[17:22] And actually, sometimes it is how they communicate.
+[17:24] So they can communicate with each other,
+[17:26] but also it's very helpful if multiple agents
+[17:28] are working on one project to be able to basically write
+[17:32] everything up, and then everyone can pull everything down.
+[17:35] You get into some fun race conditions,
+[17:36] but I think we've solved that in some fun, interesting ways.
+[17:39] And actually, it's pretty amazing how adaptable the agents
+[17:42] are to understanding when something feels out of date,
+[17:45] and then basically asking the other agent to update it
+[17:48] and everything like that.
+[17:50] It's one of those things where I think, yeah,
+[17:53] agents really are quite adaptable for their ability
+[17:56] to handle what I think used to be maybe blocking edge cases
+[17:59] where it's like, oh, this would never work.
+[18:02] They're just quite smart.
+[18:03] I think the general rule of thumb is if a human
+[18:06] would kind of understand that, then at this point
+[18:08] we find that especially for large scale collaboration,
+[18:10] agents are sometimes better.
+[18:14] And as I said, the ultimate end result is a pull request.
+[18:17] And so at the end of the day,
+[18:19] you'll get a list of pull requests.
+[18:20] You'll be able to review it directly in our app.
+[18:23] We've built some really fun stuff when it comes to actually
+[18:26] viewing these pull requests around semantic diffs,
+[18:29] walkthroughs, validations.
+[18:31] Because as easy as it might be to say that, oh,
+[18:36] you need to read through the code.
+[18:37] You need to understand what your agents are doing.
+[18:40] When the work stream is populating hundreds of PRs
+[18:43] potentially a day, really you need
+[18:45] to pull up the level of understanding
+[18:48] to what humans can kind of quickly go through.
+[18:50] And we find what we've built with walkthroughs,
+[18:52] which I don't know if I have in the slides,
+[18:54] but I have an example of later,
+[18:56] is really a great way to do that.
+[18:58] And I think you really have to start rethinking
+[19:01] code review at scale when you start
+[19:03] kind of implementing these types of solutions.
+[19:05] And so I think baking pull requests into work streams
+[19:09] from day one was something we just realized you had to do,
+[19:12] or else you, actually, the first version of work streams
+[19:14] did not have any of this, and we ended up
+[19:16] with a lot of draft pull requests that were not merged.
+[19:19] And that's not good for anyone.
+[19:22] The final thing, I think, final thing, automations.
+[19:26] So as I said earlier, you don't want
+[19:29] the human to have to keep going into the chat every day
+[19:32] and saying, hey, can you go check my inbox and see it?
+[19:34] Or well, not inbox.
+[19:35] Can you go check our linear and see
+[19:37] if there's any new bug reports?
+[19:38] A lot of that is pretty monotonous.
+[19:40] You can put that on autopilot.
+[19:41] And so automations are built directly into a work stream
+[19:44] where either the human can suggest that and say,
+[19:47] hey, I'm every day, every weekday at nine,
+[19:51] summarize the open to do's.
+[19:52] What I find most powerful is actually
+[19:54] the orchestrator can create these automations
+[19:57] as it kind of discovers the workflows that you're doing.
+[20:00] Obviously, again, depending on how hands-on you want to be,
+[20:02] it will ask for your approval.
+[20:03] But I think people often find that you
+[20:06] get used to these micro frictions of just every day
+[20:08] doing something.
+[20:09] And really, the goal of the orchestrator
+[20:10] is to try to make this as smooth as possible.
+[20:12] And we find giving it as much power as possible
+[20:15] to really create these new types of workflows for you,
+[20:22] and then be like, hey, wouldn't this be more helpful?
+[20:27] So in the hands-on portion, which I don't know,
+[20:30] by a show of hands, does anyone actually
+[20:32] have factory up with a work stream possibly
+[20:36] able to be working on?
+[20:38] OK, all good.
+[20:40] I'll do more of a live demo then.
+[20:41] I was prepared for this.
+[20:54] Hey, Dex.
+[20:55] This is also Dex.
+[20:56] He'll be around to help as well.
+[20:57] If anyone does like to get started,
+[20:59] we do have Dex and Kyle,
+[21:00] who would be happy to answer any,
+[21:01] like maybe specific questions
+[21:03] if you need help getting started as we go.
+[21:06] Let me see how you make this bigger.
+[21:11] Oh, fun of live demos.
+[21:24] Good fun.
+[21:29] While I debug this in the background,
+[21:31] because this was working earlier,
+[21:32] does anyone have any specific questions
+[21:34] or anything in particular
+[21:35] they would like me to go deeper into
+[21:36] when it comes to work streams
+[21:38] and what we've seen work?
+[21:41] Any thoughts?
+[21:43] Anything that people find very interesting?
+[21:45] Do you use different models
+[21:48] because of the means of ?
+[21:52] Yes, so the models can be configured
+[21:54] across the different agents and the orchestrator.
+[21:57] I believe right now it is constrained
+[21:59] to a orchestrator model and a worker model.
+[22:02] The next evolution, I believe,
+[22:03] we want to let the orchestrator
+[22:04] essentially delegate to the model of choice.
+[22:07] Obviously, because you might,
+[22:08] And then each agent can then delegate to sub-agents,
+[22:13] which then can have their own models.
+[22:15] And so really, our typical suggestion
+[22:17] is your highest level orchestrator
+[22:18] is your state of the art model, and then you
+[22:20] cascade down as the work gets simpler and simpler.
+[22:38] Okay, perfect.
+[22:43] We're gonna do this locally then.
+[22:46] Yes, I believe that we can share that.
+[22:52] Yeah, that sounds great.
+[22:54] Okay, perfect.
+[22:56] So let's, we're gonna run this locally.
+[23:00] Is it a workflow that provides the engineering pipeline?
+[23:20] Yes.
+[23:23] Yeah, so this, it really adapts to the workflows you have.
+[23:27] So we have people who are using it kind of really
+[23:30] who want to automate the SDLC.
+[23:31] And I think what that creates is you
+[23:33] can have this planning stage where you just suggest
+[23:35] to your agent, I want to make things faster, better.
+[23:39] I need to solve this customer pain point.
+[23:40] And it will first present you with a series of plans, specs,
+[23:43] kind of how you define them.
+[23:44] And then you can approve those and delegate off all the way
+[23:47] to PR review, where then you can have automations that
+[23:49] essentially review the code.
+[23:51] And then if you're feeling risky, auto-merge,
+[23:53] or obviously get people to merge those code pieces.
+[23:57] Perfect.
+[24:00] Kyle, do you have any good demos we could run, possibly?
+[24:03] Oh, Dex.
+[24:12] I think that would be amazing.
+[24:22] I think you have a loud enough voice.
+[24:23] What?
+[24:24] Do you have a loud enough voice?
+[24:25] Oh, I can, I can, does this one, is this one hot?
+[24:28] Lovely.
+[24:29] Can you guys hear me okay?
+[24:30] What's up everybody?
+[24:32] I am Dex.
+[24:33] I work with Ross and Kyle.
+[24:36] Formerly I was the CEO of Human Layer, but we have now joined forces.
+[24:41] And while he's getting that set up, because like I can show you all basically what a work stream,
+[24:47] well, would you rather see like one from scratch or like what does a work stream look like
+[24:51] after it's been running for a while with all the pieces going?
+[24:55] Okay, all right.
+[24:56] I did not make out any of that in any manner,
+[24:59] but I'm going to do the thing I said I was going to do,
+[25:01] and we're going to see how it goes.
+[25:08] Give Ross a break.
+[25:09] I know he's been cooking for, what is it, like 40 minutes on stage?
+[25:12] I've done one 40-minute talk in my entire, like, life of doing talks,
+[25:17] and I think 20 is where I run out of steam.
+[25:21] Let's see.
+[25:22] All right, can you guys see this?
+[25:23] Nope.
+[25:25] I'll display, actually move this over.
+[25:32] Are you just mirroring, Ross?
+[25:33] Yeah, mirror.
+[25:34] Okay.
+[25:36] Let's see what we got.
+[25:43] Incredible.
+[25:44] Okay, cool.
+[25:45] So this is a work stream I've been working on
+[25:47] for quite a while now.
+[25:49] It's got, and I can zoom this in a little bit maybe.
+[25:51] I'm working on a specific feature for factory,
+[25:56] actually a Workstreams related feature,
+[25:58] but I'll close the sidebar
+[25:59] just so we can see this a little bit better.
+[26:01] So I have my orchestrator.
+[26:04] It's been running for basically since like
+[26:08] roughly two weeks ago I started all this work.
+[26:10] So it's got a ton of different agents,
+[26:12] all of whom have been working on various bits of research
+[26:16] and things like this.
+[26:18] And then, has anyone heard of like RPI or Crispy,
+[26:21] like this methodology of context compaction with agents.
+[26:25] So yeah, I've been using the shared file system
+[26:27] to track all of my RPI docs.
+[26:29] So we have research on some roadmap stuff.
+[26:33] We have a product requirements document
+[26:37] of the thing we're gonna build.
+[26:40] And then we have a whole stack of PRs.
+[26:43] So there's 22 merged PRs from here
+[26:47] and five draft PRs and two open PRs.
+[26:51] I did have like 30 open PRs or 10 open PRs,
+[26:54] but then the CI team told me that we should
+[26:57] stop thrashing all the review bots.
+[26:59] But I have this thing, it has a rule of like,
+[27:01] hey, have two open PRs at any given time,
+[27:03] keep an eye on them, watch them, update them,
+[27:06] or merge in the issues with them.
+[27:07] So it's like, I can just come in here and like check.
+[27:10] So this is a specific agent,
+[27:11] but I'll go back to the orchestrator and I can say like,
+[27:14] let's check on the open PR statuses.
+[27:18] And we'll see what we got.
+[27:22] And then, yeah, we have the PR review.
+[27:24] The PR view in here I'm a huge fan of.
+[27:27] I basically don't even review PRs on GitHub anymore
+[27:29] because it just surfaces all of the interesting stuff.
+[27:32] Looks like this one was approved
+[27:34] and was small enough to be eligible for auto-merge.
+[27:38] So, but other things that this work tree,
+[27:42] so I was gonna check on that, we'll jump back.
+[27:44] Other things that this thing is managing
+[27:46] is basically our product requirements docs
+[27:49] and being able to work with the team
+[27:52] and kind of align on what are we going to build
+[27:55] and what is it going to look like.
+[27:56] I can send this to my team and get feedback from product,
+[27:59] from other engineers who have a lot of opinions,
+[28:01] and then also had my work stream walk through building out
+[28:04] the technical design of what are the database tables going
+[28:07] to look like and what order are we
+[28:08] going to do all this work because this is probably
+[28:10] like 20,000 lines of code for this feature, of which we've
+[28:13] done a few thousand so far in the last couple days.
+[28:17] It's a lot of planning up front.
+[28:19] So really powerful workspace to have a long running
+[28:22] large project and manage the context with your team.
+[28:27] So let's see what it said about our PRs.
+[28:30] So can merge now, approved, all checks passed,
+[28:34] ready to merge, let's merge and promote the next draft
+[28:39] into an open slot.
+[28:40] That's really the basics. I don't know, Ross, did you have something you want to show off?
+[28:45] Should I just do like creating one from scratch?
+[28:47] Do people have questions so far about like how we're using this and like why it's dope?
+[28:51] Yes.
+[28:53] Yeah.
+[29:05] There's PRD, there's tech design, there's how do we break it out into slices.
+[29:09] This is the whole thing, how can I know what brand?
+[29:13] Ah, that's a great question.
+[29:14] So it's, actually it's not visualized here,
+[29:17] that's actually a thing that we were talking about,
+[29:18] like kind of baking into the UI more so.
+[29:22] I'm using a open source skill that you are welcome to grab,
+[29:25] which, let me just unplug quickly,
+[29:29] because I'm gonna switch to my browser,
+[29:30] and who knows what tab is open.
+[29:34] Oh, I know what tab is open, because I opened this.
+[29:37] Here we go, we're going back.
+[29:39] So, this is currently still in the human layer skills repo, but we're going to get this packaged
+[29:49] up and probably somehow merged into factory.
+[29:52] But it's basically a single skill that has all of the stages of product design and building
+[30:00] built into it.
+[30:01] This is how I like to build.
+[30:02] But the idea with work streams is not to bring opinions about how your SDLC works.
+[30:06] to give you the right building blocks
+[30:08] so that you can kind of codify in skills and prompts
+[30:12] how your team likes to work.
+[30:14] And then you have the shared file system
+[30:16] as a source of like shared context between agents.
+[30:18] You have the orchestrator
+[30:19] and then you have the automations feature,
+[30:21] which allows you to kind of say like,
+[30:22] hey, every hour check on the open PRs
+[30:24] and if there's merge conflicts, go fix them
+[30:26] or things like this.
+[30:27] That's like the most generic, like simple automation.
+[30:29] I don't actually think I have that.
+[30:31] create an automation so that when PRs are ready to go, they get merged.
+[30:46] Because I left this last night. I came back to it. It's like, hey, this PR is ready to merge. I'm
+[30:50] like, okay, well, if it's approved and everything, why isn't it merged? So we need an automation for
+[30:55] that. But the other thing I think that's interesting is just talking through how all this
+[31:00] fits together, which is, you know, you have the work stream itself, which is sort of the
+[31:08] large parent object of all of this stuff.
+[31:11] And then in here you have the orchestrator, which will run, you know, any number of agents,
+[31:18] agent one, agent two, and it will sort of like archive these if their job is like completely
+[31:23] finished.
+[31:24] But like our agent that built that product requirements doc is still open.
+[31:28] And every time we hit a surprise during development, the orchestrator, without being prompted,
+[31:32] is going back to my PRD agent and having it update that description of what we're building
+[31:37] as well.
+[31:39] The other things that sit in here are the shared file system.
+[31:44] So the orchestrator and all of the agents are basically all able to read files, write
+[31:53] files, communicate with each other through that file system.
+[31:56] And then, yeah, we have this automations thing, which is basically the orchestrator or any
+[32:03] agent can basically create a trigger.
+[32:05] Like, the simplest version of this is like, on a cron, send a message to, you know, agent,
+[32:12] whether that's one of the individual agents or the orchestrator agent.
+[32:16] And so these automations kind of talk back.
+[32:18] There's also stuff here where you can...
+[32:21] Ross, I believe, do we have webhooks too?
+[32:24] Yes.
+[32:25] So you can tie this up to like web hooks.
+[32:27] Like if a, you know, PR review comes in
+[32:31] with like requested changes, send it to the agent.
+[32:36] Comes in with requested changes.
+[32:39] I know this is planned, but I wasn't sure if it was out yet.
+[32:43] Send to the agent, send to dollars agent.
+[32:47] And these are kind of like, for me,
+[32:48] the main building blocks you need
+[32:50] to run a giant agent swarm.
+[32:52] You need the ability to manage
+[32:53] a bunch of different workers.
+[32:54] You need a way to wake things up, whether on a schedule or in response to an event.
+[33:02] And you need a way for all those systems to kind of share context and share memory.
+[33:06] And so when I run this, I have this orchestrator is running on one server that is built off of a template.
+[33:12] So I'm running all this in the cloud.
+[33:14] You can also run this locally.
+[33:15] So I have a template, which then every time a new agent runs, it gets a fresh template with just the repo checked out.
+[33:23] and so the orchestrator will tell it,
+[33:24] hey, go get that branch that the other agent was working on,
+[33:26] or they can communicate to each other through Git,
+[33:28] or however you'd like as far as sharing work in progress,
+[33:33] but every agent kind of sits on this
+[33:35] in like a VM slash sandbox for each agent.
+[33:42] And so the template has my setup of my skill.
+[33:45] It's just like a bash script I can actually show you probably.
+[33:51] Let's see.
+[33:53] So we just have all these environments on the team.
+[33:55] And so this one is mine.
+[33:57] And it's just got a setup script that installs a couple tools
+[34:00] and things like this.
+[34:01] And then any time an agent launches,
+[34:02] it gets all this setup.
+[34:04] And this is a pre-baked image.
+[34:05] This doesn't run every time an agent launches.
+[34:08] We bake the image one time every time you change the script.
+[34:11] Other questions?
+[34:12] Yeah.
+[34:13] Yeah, what's up?
+[34:14] To go back to the diagram, is the only way
+[34:18] for each one to know what's been done by agents
+[34:20] doing to look at the shared class system,
+[34:22] or is there another system that you don't want to get that allowed them to gain knowledge on what you can do?
+[34:28] So they also talk, they can talk to the orchestrator.
+[34:31] So they can send messages to the orchestrator with a tool,
+[34:34] and the orchestrator can interrupt them and inject steering messages into them,
+[34:38] either as they're working or if they're stopped.
+[34:40] I can also just go to one of these specific agents.
+[34:45] Let's see.
+[34:46] I can just pop into one of these specific agents and talk to it directly.
+[34:49] I find myself 80% of the time I am talking to the orchestrator.
+[34:53] And then every once in a while, if I'm doing like a very like an interview, sort of like
+[34:57] a Matt Pocock style, like grill me thing, I may just talk directly with that agent so
+[35:01] that it doesn't have to like do two hops through the whole thing.
+[35:03] But you can see here that this one created an automation which will check every 15 minutes.
+[35:09] And then it messaged one of my working agents that's working on like slice number five of
+[35:13] like, hey, by the way, I made an automation that will ping you every 30 minutes or whatever
+[35:17] it is.
+[35:17] And so it's like, yeah, you can stop checking every 30 minutes, you will get a ping.
+[35:24] And so they can message each other.
+[35:25] So I can come here and tell the orchestrator you're on screen at a fun workshop.
+[35:41] And so you can see here it sent another message of like, hey, I redeployed the site with the
+[35:44] tech design.
+[35:45] Heads up from the human.
+[35:48] I'm on screen in a fun workshop right now.
+[35:50] And then in the orchestrator view, we'll see that it got a message from TDD, and it's
+[35:59] thinking about it.
+[36:02] I'll keep things quiet.
+[36:04] Yeah, thank you.
+[36:05] Don't post anything in Slack without me.
+[36:07] Cheers.
+[36:08] Other questions?
+[36:09] And Ross, I don't know if you want to come help answer questions or whatever.
+[36:12] I've been, my computer decided to stop working midway through, so I've been live.
+[36:17] Oh, nice.
+[36:18] Well, yeah, happy to help answering the questions while I work on this.
+[36:20] Yeah, what's up?
+[36:21] Yeah, you did play pretty great talk.
+[36:24] You once called live software.
+[36:26] Oh, God.
+[36:27] All right.
+[36:28] And then, but you should be good.
+[36:30] Good idea from your experience, clearly, to be a lot of it.
+[36:33] Yeah.
+[36:34] On pushing a lot of the time invested in the upfront step.
+[36:40] Yeah.
+[36:40] Can you talk a bit, just from a high level, how well that's worth transitioning to a new,
+[36:45] new, much more on the team?
+[36:46] How much of your time are you actually still spending communicating with agents and chat
+[36:50] versus letting things run after you put together a very good document of spec?
+[36:55] All right.
+[36:56] So first of all, why software's factories fail was probably a bad name for that talk.
+[37:00] And if you watch it, you kind of understand.
+[37:02] Like, I actually love software factories, right?
+[37:04] And the whole point was, like, not all software factories are doomed to fail.
+[37:08] but there are things you could do that might cause your software factory to fail.
+[37:13] And I, you know, here's what they are and please don't do them.
+[37:16] Things like going fully lights off and things like that and like losing touch with the architecture of your system.
+[37:21] I will talk more about that on Thursday at the keynote about like, hey, what's the next chapter and how is that thinking evolved?
+[37:27] But overall, I think upfront planning and building product requirements docs like this is so much more useful on a team of 50 engineers, especially everyone's super high agency, everyone's super autonomous, everyone's building 10 different things at once.
+[37:43] We have these little autonomous pods.
+[37:45] And so it's very useful to be able to be like, hey, here's what I'm thinking about this feature.
+[37:50] And people are very active and chime in and give feedback.
+[37:53] and I even built a janky commenting system into here
+[37:56] where I could say, this sucks.
+[37:58] This is actually just a fun HTML trick you can do
+[38:00] if you're doing static HTML,
+[38:01] is you could say, keep it all,
+[38:03] there's no backend to this, right?
+[38:04] So I say, this sucks, I say, this is great.
+[38:08] And then this thing just stores those comments
+[38:10] in local storage, so if I refresh the page,
+[38:12] I can just copy them onto my clipboard,
+[38:15] and then I can paste them into my agent like this.
+[38:18] And it just tells it, hey, the human said this
+[38:19] about this part of the doc.
+[38:21] So these are the kind of workflows,
+[38:22] And so people would send me these.
+[38:24] The short, very long answer,
+[38:26] but I think the short answer is that
+[38:27] the bigger your team and the more that is happening,
+[38:33] the more valuable it is.
+[38:34] I mean, before it was like me and Kyle
+[38:35] and a couple engineering contractors.
+[38:37] And it was kind of like, yeah, we do this review stuff
+[38:39] because we believe it's important.
+[38:40] We need to use the product to do it
+[38:43] so we can make the best product.
+[38:44] But I think it matters even more.
+[38:45] I mean, Atheusis was always like,
+[38:46] if you're at an enterprise with hundreds of engineers
+[38:48] and hundreds of repos, this gets even more valuable.
+[38:51] Great question.
+[38:53] Yes.
+[38:54] So, with some of the ARS 15, how do you help people stay active for a month?
+[39:00] What's mentioned something about those things?
+[39:03] What's the reason for them to use a time to make fun?
+[39:07] Yeah, what is that one?
+[39:08] You want to show that off?
+[39:09] Yeah, I can show that real fast.
+[39:10] Did we fix your laptop?
+[39:12] It is slowly getting back to sanity.
+[39:14] I don't know what I did to it.
+[39:16] Perfect, okay, yeah.
+[39:30] This is actually for a random feature I had a Quirkstream work on.
+[39:34] I was saying I love this thing and then I didn't show them the cool part of it.
+[39:39] So yeah, it starts off just like a normal PR review.
+[39:41] This should feel a lot like GitHub.
+[39:44] Files change again should feel a lot like GitHub.
+[39:45] But walkthrough is kind of our opinionated take around what we think code review should
+[39:49] be or will increasingly become.
+[39:52] So you can kind of click through these product changes.
+[39:55] It should tell you where in the code did this actually happen, things like that.
+[40:01] We tend to break it down of like what will the, this is a UI change, so it breaks it
+[40:04] down into what will like the user experience change, and that's the product change.
+[40:08] Under the hood, obviously, how does this all work?
+[40:11] Then you get the architecture of basically kind of walking through how these different
+[40:15] changes happen.
+[40:16] So this is not really like a systems architecture.
+[40:18] It's more like a code architecture.
+[40:20] Like where are these changes happening?
+[40:23] Where were files added?
+[40:24] Where were they modified?
+[40:25] Where were they possibly removed?
+[40:26] This is a relatively small change, so it's still pretty easy to follow.
+[40:30] And then it breaks it down into a semantic, essentially a semantic diff where it kind of
+[40:34] walks you through each one of these changes, what happened, where the files changed.
+[40:39] Obviously, if there are just any normal GitHub comments and things like that that run, they'll
+[40:43] show up where they should.
+[40:45] I don't know if this is correct.
+[40:47] I'll just say what's really cool about this grouping
+[40:49] is if you open a PR in GitHub, you usually
+[40:52] get it in alphanumeric order.
+[40:54] And I don't know how you review code,
+[40:57] but when we were working on human layer,
+[40:58] it was always like, OK, I have to scroll all the way
+[41:00] to packages slash DB, because the first thing I want to read
+[41:03] is what new tables are we adding and what new schemas
+[41:06] are we adding.
+[41:07] And then I want to scroll up midway through the PR
+[41:09] to find the API stuff.
+[41:10] And then I always want to read the web app stuff last.
+[41:12] But if you're just doing it in alphanumeric order,
+[41:14] like, you're going to get all the changes way out of order.
+[41:17] And this is a problem that AI is actually really, really
+[41:20] good at solving of, like, take all the information that's
+[41:22] here and restructure it so it's more consumable.
+[41:25] Yeah.
+[41:26] And then I think the final thing for, like, so if this is a UI
+[41:28] change, we always push through a validation PR.
+[41:32] So have the agent then walk through the exact product
+[41:34] changes, run the app locally, or in the cloud in this case,
+[41:37] and then send you a video of what the new change would look like.
+[41:40] This obviously works when you're working
+[41:41] like a front-end styled repo, but basically the general concept is you should make PRs
+[41:48] as human readable as possible.
+[41:49] You should have as much visual evidence as possible and as much things that allow people
+[41:54] to get context without necessarily having to read every line of code.
+[41:58] My actual code review, I was mentioning this earlier, I do then have an opinionated code
+[42:04] review work stream that is around specific files.
+[42:07] So I think as Dex was kind of mentioning,
+[42:09] there are still files that matter, in my opinion.
+[42:12] But not every file should have the same level of importance.
+[42:15] And so how do you kind of pull out these very core files
+[42:17] that you probably should still understand
+[42:20] at a pretty deep level how the code works
+[42:22] while pulling out the noise of like,
+[42:24] you made a bunch of components that arguably,
+[42:27] the agents wrote them anyway,
+[42:28] they're gonna understand them a lot better.
+[42:29] Or maybe there's like specific patterns in the code base
+[42:32] that, hey, you've reviewed 30 PRs in the last month
+[42:34] and you're like, I keep seeing this issue
+[42:35] And I'm happy to keep commenting on it,
+[42:37] but how do I log that and make sure that these things
+[42:40] that we know the agents have a propensity for doing
+[42:42] that we maybe don't think is optimal?
+[42:44] How do you bake your opinions into that review process,
+[42:47] whether it's by file or by pattern or whatever?
+[42:49] I was going to say very nicely.
+[42:51] This is my detection pattern file that's
+[42:53] in their shared file system for reviewing front-end PRs.
+[42:56] But basically, it's all the patterns
+[42:59] I've noticed that I find people mess up in our code base.
+[43:02] Then the idea is you can pull this back.
+[43:03] So actually, I now have a workflow that
+[43:05] pulls this back into skills that then modify how we tell the agents how to do
+[43:09] certain things in the code base to hopefully make this like a self-improving
+[43:11] loop.
+[43:12] Do you talk to the AI to build this out or is this like an automation that just
+[43:16] checks whenever you review a PR, like tries to pull new insights out of your
+[43:20] This was part of how I set up the, this is how I set up the work stream was
+[43:23] basically my whole goal is to build like this knowledge base.
+[43:25] And so as you review, check against our detection patterns.
+[43:28] And then I have an automation that will then try to update the skills in our
+[43:31] repo.
+[43:31] Okay, software factory building blocks for the world where you're not quite designing the code, but you're designing how do we make sure that the code is constantly getting better and we never have to say the same thing twice, right?
+[43:45] Yeah.
+[43:45] Okay, I was about to have a...
+[43:47] Yeah, there's actually an entire talk that could be given about the unreasonable effectiveness of Oxlant.
+[43:53] factory actually has a really good open source oxalant rules repo that i highly recommend
+[43:59] checking out and trying but that's also actually like a great use case for work streams is to have
+[44:04] an automation that is periodically like going through all your pull requests and looking like
+[44:08] what are the things that humans keep saying over and over and over and over again and then turn
+[44:13] those into oxalant rules or into formatter or linter rules so that you don't have to keep telling
+[44:18] agents that there's even like a jev plugin for oxalence so you can just write a rule in in natural
+[44:24] language and and run it um it's another like great use case for just how do you actually make a
+[44:30] software factory that's getting smarter over time and like lowering the load on humans who have to
+[44:35] do code review over time is anybody here writing in typescript no the rest of you are not writing
+[44:42] in TypeScript. Wait, what languages are you using?
+[44:47] Prompts?
+[44:49] Elixir?
+[44:50] Okay, well, if you are writing in TypeScript, you should absolutely
+[44:52] be using Oxlint. Factory has a great config.
+[44:54] Also, Dylan Mulroy is a principal engineer at Cloudflare.
+[44:56] He has an awesome public repo with a bunch of rules of how to prevent
+[45:00] 100 agent patterns that he saw over and over again
+[45:04] and then curated into this rule set.
+[45:06] But whatever language you're in, you probably have a good linter,
+[45:08] or you can vibe up one that works for you.
+[45:12] Can you say that word key thing?
+[45:16] Oxlint.
+[45:18] It's O-X-L-I-N-T.
+[45:20] So ox as in oxide, which is like a rust thing.
+[45:24] It's so rust linter for TypeScript, basically.
+[45:29] Yes.
+[45:29] That is my favorite thing.
+[45:31] I'm working at factory and kind of seeing the agentic code
+[45:34] base develop, is it's all these patterns
+[45:36] that I think engineers probably should have been doing
+[45:38] for the last 20 years.
+[45:39] Just kind of annoying to write lint rules
+[45:42] and keep them up to date.
+[45:43] And honestly, there's probably only one engineer
+[45:45] who actually knew how to write them.
+[45:47] Code commenting, all these things,
+[45:49] I think we've realized, like work streams,
+[45:51] if you set them up correctly, can really just automate
+[45:53] all of these code base hygiene.
+[45:56] That where you do take very opinionated stances of like,
+[45:58] our code base should work this way.
+[46:00] We had an engineer who was very opinionated around use effect.
+[46:02] Went kind of viral on Twitter,
+[46:03] and we have no use effect hooks in our entire code base.
+[46:07] Because there's a lint rule,
+[46:08] like you actually can't add one.
+[46:10] I forgot that was Factory that posted that.
+[46:12] Yeah, we were right around the same point
+[46:14] in that journey at HumanLayer.
+[46:15] We were like, did you take the Factory post
+[46:17] and implement that?
+[46:18] Yeah, okay.
+[46:19] Yeah, we stole that.
+[46:20] It was great.
+[46:20] You guys should steal that.
+[46:21] Ban use effect from your code base.
+[46:23] But it's all those things.
+[46:24] Actually, as a human, it's quite annoying sometimes
+[46:26] to figure out how to write around use effect,
+[46:28] but the agents are quite good at that.
+[46:30] And so you can get very opinionated
+[46:32] without worrying about developer velocity,
+[46:34] or you can ban things that typically you're like,
+[46:36] well, this is just unreasonable.
+[46:37] Our developers are never going to go for it.
+[46:38] It's going to make things take too much time.
+[46:39] And then again the agents they get a rule they try to run something the lint says you can't and they write it in a better way
+[46:46] Should we do some more questions? Yeah
+[46:54] Sorry, what was the question?
+[47:01] The question was can you integrate the work streams concept into other harnesses?
+[47:05] No. I mean, I think there's concepts around large-scale agentic orchestration that are
+[47:12] maybe just more generalizable, but this works with Droid.
+[47:15] Within the factory system, the work stream concepts work with Droid.
+[47:20] Any other questions?
+[47:22] On that strategy, .
+[47:29] Are we .
+[47:33] Fair.
+[47:35] So there are deterministic portions of that around basically code analysis that kind of
+[47:41] generate some of these structures.
+[47:42] But no, they are mostly, like, a lot of the, like, these are the product changes are AI
+[47:46] telling you that these are the product changes.
+[47:49] I'm actually curious, X, you probably have a stronger opinion on this than I do.
+[47:54] How do you trust AI to review code?
+[47:56] I mean, in general, my take is like linters are necessary but not sufficient.
+[48:03] AI code review is absolutely helpful to catch low-hanging stuff
+[48:07] and find weird edge cases that humans might not have caught.
+[48:10] But it is not sufficient if your goal is to build a well-architected system
+[48:16] that will stand the test of time
+[48:17] and you won't have to rewrite in six months.
+[48:21] So I believe that there is a ton, a ton of value
+[48:24] in finding ways to better understand the code.
+[48:27] I don't know, the question was about
+[48:28] like is it deterministic or not, these PR walkthroughs?
+[48:31] And I think probably the one we showed
+[48:32] is mostly generated by AI.
+[48:34] Other than obviously the code diffs
+[48:36] are the actual code diffs.
+[48:38] We're not having AI reproduce the diff in the artifact.
+[48:42] But I think whether it's deterministic or using AI,
+[48:45] I think, or a blend of those things, I think it's really, really important. Optimize for human
+[48:50] understanding. Like the thing I love about interview skills and these PRD things is like,
+[48:56] how do we pull as much context and intent out of the human into a format that the AI can use it?
+[49:02] And then on the other side, on the review side, it's how do we pull as much like and efficiently
+[49:06] pull context out of the agent so that it's very easy for a human to consume? And, you know,
+[49:12] The high level summary may not be sufficient,
+[49:14] but it will tell you where you need to look
+[49:16] if you actually want to go into the weeds
+[49:18] and look at individual files or code blocks that
+[49:20] are super critical or core to your system.
+[49:42] where something wasn't in the hand,
+[49:45] but those things have a stage and stage vision
+[49:48] and you want that to be a stage
+[49:49] and that decision,
+[49:51] if you want to do that.
+[49:53] Yeah, I think that's two things.
+[49:55] One, in the work stream setup,
+[49:56] it's very important to kind of build the work stream
+[49:59] in a way depending on how fault tolerant
+[50:01] maybe some of these workflows are.
+[50:03] The orchestrator can be as kind of hand-holdy
+[50:06] or as hands-off as needed
+[50:08] in a way that sometimes people do prefer smaller specs
+[50:11] that maybe leave out certain details
+[50:12] and you're leaving a little trust in the agent
+[50:14] versus if you prefer saying,
+[50:15] hey, let's make sure everything is in there.
+[50:17] I found that the orchestrator is often very good
+[50:18] at making sure that happens.
+[50:20] With regards to making sure context is up to date
+[50:23] with the code base, the shared file system,
+[50:25] maybe anything else you might have,
+[50:26] all of these agents are still able to access
+[50:28] the latest Git commits.
+[50:30] If you have any documents in Notion
+[50:32] or any of these other external file sources
+[50:33] and the shared folder context is,
+[50:36] while important for kind of understanding
+[50:38] how the agents are orchestrating together,
+[50:40] they do still understand that there might be sources of truth and can prompt around or you
+[50:44] know are designed to make sure that they have the latest information yeah i would say again like the
+[50:50] goal here is building blocks not an opinionated like spec driven development process or something
+[50:56] you bring this however you want to and we can we can bring you the tools to basically say like
+[51:01] hey you know once a day check what's been built and compare it to the spec and if the spec is
+[51:06] If it's out of date, tell the agents to fix it.
+[51:09] If there was a new decision, surface it to the human.
+[51:11] If the human made a decision, go update the spec.
+[51:13] You can kind of fragment what would normally be a giant prompt that might be hard for a
+[51:18] model to follow into all these tiny little loops that will, over time, push your feature
+[51:24] to production, to whatever the end state you want, whether it's migrating or building a
+[51:30] new thing or just fixing every sentry alert that comes in.
+[51:33] Does that sound right?
+[51:35] Yeah.
+[51:36] Question two.
+[51:37] Yes.
+[51:38] How orchestrated they use to change
+[51:41] on the ?
+[51:43] So the question, sorry, I'm just going to repeat the question for the live stream.
+[51:54] But it's basically like, hey, we have a big agent orchestrator and it uses Git work trees
+[51:58] to keep agents from stepping on each other and messing with each other's work so they
+[52:02] can all work in parallel.
+[52:04] How do you think about that?
+[52:05] Do you use Worktrees these days?
+[52:07] I typically use delegate across like,
+[52:09] so for example, actually in this demo right now,
+[52:11] each one of these agents is running
+[52:12] in its own cloud sandbox that was spun up
+[52:14] specifically for its run.
+[52:16] If you are delegating across just local,
+[52:19] then we find Worktrees are quite effective.
+[52:20] There's some limitations with Worktrees,
+[52:22] especially as I've seen this scale to, you know,
+[52:24] 30, 40, 50 agents at once.
+[52:26] Ultimately, Worktrees don't scale as nicely.
+[52:30] Yeah, I think one of the first problems
+[52:31] that people tend to run into is like,
+[52:33] if you have a really big monorepo or lots of different repos.
+[52:37] Worktrees are really great until you
+[52:38] need to actually run services that bind ports
+[52:41] and have to interact with each other.
+[52:43] And then you end up having to spend a ton of time
+[52:45] having to wire it so that it can locate all the ports that it
+[52:48] needs and find them that are available,
+[52:50] and then wire those through into the URLs
+[52:52] for the different services to talk to each other.
+[52:55] And the benefit of just using Cloud sandboxes for everything
+[52:58] is you don't have to worry about that.
+[53:00] So I have a work stream that's been running for about a week.
+[53:03] like rewriting 100,000 lines of Go into TypeScript
+[53:07] and it's doing a bunch of like Kubernetes stuff
+[53:09] with different services.
+[53:10] And it's really easy to just have it tested
+[53:12] because it can use K3Ds to like spin up
+[53:14] a little local Kubernetes cluster
+[53:15] and test everything locally.
+[53:17] And to parallel path that with like lots of different agents
+[53:20] that are working on different parts of that.
+[53:22] And all those can like test the entire like service stack
+[53:26] against everything else without having to like worry
+[53:29] about stepping on each other's toes.
+[53:31] And the thing that when Dex and I were working
+[53:34] just on our workstations all the time,
+[53:35] you'd have agents killing each other's services
+[53:38] because they're trying to free up ports for their own thing,
+[53:41] and they just trample all over each other.
+[53:43] It wasn't even running services sometimes.
+[53:46] It was just like, oh, this agent is running the TypeScript compiler,
+[53:50] and there's three of them, and your Mac is literally out of memory
+[53:52] because you're running TSGO in four places at once.
+[53:57] And I think this is actually the example.
+[53:59] So for context, in the background, when I was sitting over there, I decided to say, ask our orchestrator to make our desktop app faster because I was annoyed that it was bugging out.
+[54:09] And so right now, well, we have one, two, three, four, five.
+[54:11] But basically, especially when you're dealing with performance, having like an isolated environment where you can control all the other services running.
+[54:19] Basically, anything that can be measured, the more you try to paralyze that on the same machine, you're introducing noise into those measurements.
+[54:26] And so it can create issues.
+[54:27] You also can do things like I said to spin up 20 more.
+[54:31] We'll see if it agrees with that statement.
+[54:34] But I was determined to see how many PRs I could get before this is over.
+[54:38] We might not get to one, but we'll see.
+[54:44] Question was, do we have non-technical roles using work streams in factory?
+[54:48] Yes.
+[54:49] Actually, across the entire gambit of technical roles.
+[54:52] So obviously, like tech adjacent, product design, things like that.
+[54:55] I know our sales team also has started having like a work stream per account and keeping all of the context for that account in there.
+[55:02] Ultimately, we view it as just a better way to get work done.
+[55:04] That's awesome.
+[55:05] I hadn't heard about that, let's say.
+[55:08] Yeah, it's definitely maybe not purpose built for our sales team right now.
+[55:12] But I do think at the end of the day, really what you're giving people is a powerful tool to get work done.
+[55:17] And I also have the opinion that the best coding agents are just the best agents.
+[55:20] And so over time, I think we see this really just transforming in a way that people are just going to work.
+[55:25] Didn't Troy, the head of finance, didn't he post a long Twitter thread of all the cool shit he uses this for, for running the books?
+[55:33] Yep. Troy is our, actually, I look at our token, Troy is our second highest token spender.
+[55:37] And he's not an engineer. He works in finance.
+[55:41] Those Excel spreadsheets, man, they'll get to you.
+[55:43] Okay, we got four and a half minutes left. We'll do as many questions as we can.
+[55:46] Let's go. Rapid fire.
+[55:50] What kind of what?
+[55:54] What kind of bottlenecks?
+[55:55] Oh.
+[55:56] Yeah.
+[55:57] I think PR review is definitely the, that was why we really had to iterate on how to review
+[56:01] PRs because I have a, someone on my team sent me 37 PRs to review one morning and I was
+[56:07] like, this is simply not going to scale that well.
+[56:10] As you can see, I'm very curious how many PRs this one ends up making.
+[56:14] But I think code review was the most obvious bottleneck.
+[56:15] I don't know.
+[56:16] less bad for sending you five PRs yesterday.
+[56:21] He created his own Slack channel, just me and him.
+[56:25] But sorry, I just want to make sure we get to all the questions.
+[56:28] Any, oh, sorry.
+[56:31] Oh, I think PR review is probably the biggest bottleneck initially.
+[56:35] Yeah, I think PR review and the ability to run agents, like a bunch of agents at once.
+[56:40] I think the solutions we found were making PR review more approachable for humans.
+[56:43] and then cloud sandboxes and things like that
+[56:46] to really scale across not just your laptop.
+[56:50] Because I think this would truly be killing my laptop right now.
+[56:54] Because these are all running our performance harness.
+[56:56] Sorry. Yes.
+[56:57] Yes.
+[56:58] Okay, so as your agents are working and learning things and wanting to make changes to your
+[57:16] skills, how do you actually eval that and know that the new version of the skill is
+[57:19] actually better and is not going to cause regressions for engineers working on other
+[57:23] things?
+[57:24] That's a good question.
+[57:25] I think for performance it's the easiest
+[57:26] because we have baseline performance metrics
+[57:28] that we basically, on each PR, I can essentially see
+[57:31] how is the performance trending over time
+[57:34] and are there regressions.
+[57:36] I think it ends up being a little context dependent
+[57:39] of which systems are you trying to measure.
+[57:41] I'm a big fan of you just should be measuring everything
+[57:44] and ultimately you need a source of truth
+[57:46] for whatever you're trying to hill climb on.
+[57:50] Wait, sorry.
+[57:53] Yes.
+[57:55] Yes.
+[57:56] Like a BYOM situation where you want to bring maybe your own cloud sandboxes, or you have
+[58:01] a machine at home, or basically you want to delegate to a machine that you own that is
+[58:05] not necessarily your local laptop.
+[58:07] Yes, if you want to spin up like an EC2 and AWS and use that, that could work as well.
+[58:23] Yeah.
+[58:35] I'm gonna hand this to Dex, I'll quickly re-re-re-date the question, but it was essentially, how do you, how do we thought about, like,
+[58:39] multiplayer and the ability to have people collaborate? I think Dex is gonna have, by far, the best take here.
+[58:42] I realize I'm probably not on camera here, so I'm gonna come hang out on stage with you.
+[58:46] How are you gonna swap?
+[58:47] For the last 90 seconds.
+[58:50] Yes, I think the idea of having, I mean, this was one of the things that we found was like the highest impact to how we worked.
+[58:58] We built like prototypes of things like this in human layer where multiple people can all prompt the same session.
+[59:03] I don't know how much I can say about what's coming, but yes, we're very excited about the idea of taking a work stream
+[59:10] and making it collaborative among multiple people, both across the documents, across talking to the orchestrator, etc.
+[59:16] Ross, do we have any benchmarks that show that work streams and agent swarms are a great
+[59:44] way of doing work?
+[59:45] So we have a blog post out that is basically, so we had missions v1, and as we were hill
+[59:50] climbing on what is the next version of missions, we put out a blog post that's basically, there's
+[59:55] a handful of benchmarks we essentially indexed against of how do you fan out these really
+[59:58] long running tasks.
+[1:00:00] I don't remember any specific numbers, but there is a great blog post that kind of goes
+[1:00:03] actually quite deeply into how we, where we were, how we got to this architecture, and
+[1:00:08] why it actually is better on these various long running tasks.
+[1:00:12] Yeah, maybe final question?
+[1:00:13] Yeah.
+[1:00:13] Yeah.
+[1:00:20] Yeah, I guess in this case, they're actually all, I'm curious here.
+[1:00:34] Okay, so let's go look at one of these. What is it doing?
+[1:00:37] That's actually a point. Okay, let me load into one.
+[1:00:42] I saw the word V8. That's that's scary. We're digging into the node VM. Okay
+[1:00:49] So I think in this case the agent actually what it decided to do is instead of spinning up
+[1:00:52] Maybe one or two across like just our entire repo has stuck each agent on its own particular portion of our repo
+[1:00:58] And I think that's how it avoids collisions that these actually can work quite autonomously without worrying
+[1:01:03] And I think that is time so awesome. Thanks, everybody
+[1:01:12] Thank you.

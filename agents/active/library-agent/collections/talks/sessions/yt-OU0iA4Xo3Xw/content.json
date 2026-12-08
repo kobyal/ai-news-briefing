@@ -1,0 +1,455 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "להפסיק לכתוב prompts ולהתחיל להאציל: Factory Workstreams",
+ "subtitle": "איך Factory עוברת מ-prompts בודדים לפרויקטים שלמים שמנהל orchestrator: agents, shared folder, automations ו-code review בקנה מידה",
+ "meta": [
+  "Ross Cefalu, Dex Horthy (Factory) · AI Engineer · 4 בדצמבר 2026",
+  "משך: כ-61 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "Ross Cefalu, Dex Horthy",
+ "topics": [
+  "Agent Orchestration",
+  "Code Review",
+  "Factory Workstreams",
+  "Developer Workflows"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "זו סדנה של Factory, החברה שמפתחת את סוכן הקוד Droid, מתוך Code Summit (Workshop Room 4, 10 בנובמבר 2026, לפי הכיתוב על המסך). בחלק הראשון Ross Cefalu, חבר צוות טכני שמוביל את פיתוח האפליקציות ב-Factory, מציג את Workstreams. זה ממשיך הדרך של Missions, המוצר שהושק בינואר להרצת agents לאורך ימים ואפילו שבועות. אחרי שהדמו החי שלו נתקע בתקלת מחשב, עולה לבמה Dex Horthy (לשעבר CEO של HumanLayer, שהתאחדה עם Factory) ומראה workstream אמיתי שרץ אצלו כבר כשבועיים. משם הסשן עובר לשאלות ותשובות.\n\nהטענה המרכזית: רוב העבודה איננה משימות חד-פעמיות שכותבים להן prompt. המפתח צריך לנהל שיחה עם orchestrator, מעין engineering manager, שמפרק את העבודה, מאציל ל-agents על מכונות שונות, שומר הקשר משותף ב-shared folder ומקים automations. מה שיוצא מהתהליך הוא pull requests. מכאן נובע הטיעון השני, שהוא כנראה החשוב יותר: כשמכונה מייצרת מאות PRs ביום, צוואר הבקבוק עובר ל-code review, וצריך לבנות אותו מחדש.\n\nשימו לב: הפריימים שחולצו מההקלטה הם צילומי מסך של הדמו ושל האפליקציה. השקפים של Ross, כמו שקף ששת תהליכי העבודה ודיאגרמת הארכיטקטורה שהוא מתאר, לא נקלטו בפריימים, ולכן התוכן שלהם מובא כאן מהתמליל."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות ומה חסר בהן."
+    ],
+    [
+     "2. מ-prompt ל-workstream: ",
+     "הרעיון של orchestrator כ-engineering manager."
+    ],
+    [
+     "3. תהליכי עבודה והקמה: ",
+     "חמשת תרחישי השימוש, בחירת compute, הגדרת המטרה ומידת המעורבות."
+    ],
+    [
+     "4. ארכיטקטורה: ",
+     "orchestrator, agents, machines, shared folder ו-automations."
+    ],
+    [
+     "5. הדמו של Dex: ",
+     "workstream שרץ שבועיים, עם 22 PRs ממוזגים, PRD ומערכת הערות."
+    ],
+    [
+     "6. Code review בקנה מידה: ",
+     "walkthroughs, semantic diffs, detection patterns ו-Oxlint."
+    ],
+    [
+     "7. סביבות הרצה ושימושים נוספים: ",
+     "worktrees מול cloud sandboxes ושימוש מחוץ להנדסה."
+    ],
+    [
+     "8–9. פעולות ומילון: ",
+     "מה כדאי לעשות עכשיו, שאלות פתוחות ומונחים."
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך הופק אוטומטית מהתמליל ומהפריימים של ההקלטה. שמות ומונחים עלולים להשתבש בתמלול האוטומטי (ASR), ובמקומות כאלה הם מסומנים כלא ודאיים. הציטוטים מועתקים מילה במילה מהתמליל ונבדקו מול חותמת הזמן שלהם. לא נוסף מידע ממקורות חיצוניים."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "Factory מציגה את Workstreams כשכבה שמעל ה-session הבודד: שיחה מתמשכת עם orchestrator שלא כותב קוד בעצמו, ומאציל ל-agents, ל-automations ולמכונות. הדובר הראשון בונה את המסגרת המושגית. השני מראה איך זה נראה בפועל אחרי שבועיים של עבודה על פיצ'ר בהיקף משוער של כ-20,000 שורות. שניהם מגיעים לאותה מסקנה: הקושי עובר מכתיבת הקוד לסקירה שלו ולשמירה על קוהרנטיות לאורך זמן."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "ה-orchestrator לא עובד, הוא מאציל: ",
+     "Ross אומר ש-orchestrators \"really should not be doing any work\" [13:51]. כך ה-orchestrator נשאר זמין לשיחה בלי שהמשתמש קוטע עבודה שרצה."
+    ],
+    [
+     "הכי טוב כשמפרטים פחות מראש: ",
+     "לדברי Ross, ככל שהוא פחות פרסקריפטיבי בהגדרת המטרה, התוצאות מעניינות יותר [9:14]. עם זאת, בהגירות קוד (migrations) נדרש שלב תכנון כבד מראש [6:09]."
+    ],
+    [
+     "הקוהרנטיות היא הבעיה שהשיעור מ-Missions לימד: ",
+     "כשפונקציית המטרה עמומה, למשל 'לשפר את המוצר', קשה לשמור על כיוון. הפתרון של Factory הוא shared folder שמשמש source of truth לבני אדם ול-agents [15:24]."
+    ],
+    [
+     "ה-PR הוא תוצר החובה: ",
+     "הגרסה הראשונה של Workstreams לא כללה PRs מובנים, ונשארו הרבה drafts שלא מוזגו [18:26]."
+    ],
+    [
+     "מספרים מהדמו: ",
+     "22 PRs ממוזגים, 5 drafts ו-2 פתוחים ב-workstream שרץ כשבועיים. Dex הגביל את עצמו לשני PRs פתוחים במקביל אחרי שצוות ה-CI ביקש להפסיק להעמיס על בוטי הסקירה [26:25]."
+    ],
+    [
+     "Code review הוא צוואר הבקבוק: ",
+     "Ross קיבל 37 PRs לסקירה בבוקר אחד [55:54]. התשובה של Factory היא walkthroughs, semantic diff ו-validation בווידאו [39:27]."
+    ],
+    [
+     "Review חוזר הופך לכללים: ",
+     "קובץ detection patterns ב-shared folder, ו-automation שמעדכנת skills ו-lint rules, כדי ש-\"we never have to say the same thing twice\" [43:20]."
+    ],
+    [
+     "Cloud sandboxes עדיפים על worktrees בקנה מידה: ",
+     "התנגשויות על פורטים, מחסור בזיכרון ורעש במדידות ביצועים כשהכול רץ על מכונה אחת [51:50]."
+    ],
+    [
+     "לא רק מהנדסים: ",
+     "Troy מכספים הוא, לדברי Ross, \"our second highest token spender\" [54:19]."
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "אין מספרים על איכות: ",
+     "Ross מפנה לפוסט בבלוג של Factory עם benchmarks, אבל מודה: \"I don't remember any specific numbers\" [58:58]. לא הוצגו שיעורי merge, באגים או עלויות."
+    ],
+    [
+     "אין נתוני עלות: ",
+     "לא נאמר כמה עולה להריץ 10 עד 40 agents במקביל, למרות שזה ההמלצה."
+    ],
+    [
+     "נעילה ל-Droid: ",
+     "לשאלה אם אפשר לשלב את הקונספט ב-harness אחר התשובה הייתה \"No\" [46:23]."
+    ],
+    [
+     "Race conditions ב-shared folder: ",
+     "Ross אומר שפתרו אותן \"in some fun, interesting ways\" [16:55], בלי להסביר איך."
+    ],
+    [
+     "מדידה של skills: ",
+     "לשאלה איך מוודאים ש-skill מעודכן לא גורם לרגרסיה ניתנה תשובה רק לגבי ביצועים [57:25]."
+    ],
+    [
+     "מגבלות של Multiplayer: ",
+     "עבודה של כמה אנשים על אותו workstream עדיין לא קיימת ומתוארת רק כ'מה שמגיע' [58:58]."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. מ-prompt ל-workstream: שיחה עם engineering manager"
+  },
+  {
+   "kind": "image",
+   "file": "k_014.jpg",
+   "caption": "מסך ה-workstream באפליקציית Factory בזמן הדמו: שיחה עם ה-orchestrator משמאל ורשימת פריטים בצד ימין",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "נקודת המוצא של Ross היא שכשהמודלים משתפרים, ההחלטות 'איך לפרק את זה ל-PRs', 'האם זה sub-agent או משימה חדשה' ו'מה קודם' הופכות לפרטי מימוש שאמורים לרדת מהמפתח. המפתח לא יוצא מהלולאה. הוא נותן כיוון ובונה את הפיגומים. workstream הוא בבסיסו שיחה עם orchestrator, וה-orchestrator מחליט איך הדברים ממומשים.\n\nאפשר לבחור את רמת המעורבות: לתת ל-orchestrator לענות לכל השאלות של ה-agents, או להיכנס ל'founder mode' ולדבר ישירות עם כל agent [3:06]. Ross עצמו מדבר כמעט רק עם ה-orchestrator וסוגר את שאר הפאנלים. הוא מדגיש שאין דרך נכונה אחת: \"if you like your hands on the wheel, I think it's crazy to say the otherwise\" [10:48]."
+  },
+  {
+   "kind": "quote",
+   "text": "we think of it almost like an engineering manager they can converse with, and that engineering manager can go down to their team and delegate the work.",
+   "by": "— Ross Cefalu [1:33]"
+  },
+  {
+   "kind": "h1",
+   "text": "3. חמישה תהליכי עבודה ואיך מקימים workstream"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "תהליך",
+    "מה Ross תיאר"
+   ],
+   "rows": [
+    [
+     "Core development partner",
+     "השימוש הנפוץ ביותר בתוך Factory. ל-Ross יש workstream קבוע לתיקון באגים באפליקציות, עם orchestrator שמכיר את סדרי העדיפויות שלו [3:06]."
+    ],
+    [
+     "Vulnerability discovery",
+     "automations יומיות שסורקות את בסיס הקוד או ממיינות דיווחי באגים. חלק מהתיקונים ממוזגים אוטומטית [4:37]."
+    ],
+    [
+     "Migrations",
+     "השימוש הפופולרי ביותר ב-Missions. ריצות של שבועות, שלב תכנון כבד ו-validation loops אוטומטיים [4:37]."
+    ],
+    [
+     "Automated research",
+     "הגדרת objective function ו-hill climbing על ביצועים או UI/UX. האתגר הוא קוהרנטיות לאורך ריצה ארוכה [6:09]."
+    ],
+    [
+     "AI development automation",
+     "כמעט כל PR ב-Factory עובר דרך workstream. ל-Ross יש workstream שבודק רגרסיות ביצועים בכל PR שנוגע בקבצי UI [7:40]."
+    ],
+    [
+     "Custom",
+     "orchestrator שמוגדר לפי הצורך, על בסיס open standards. מיועד בעיקר ללקוחות גדולים שמגדירים תהליכים מראש [7:40]."
+    ]
+   ],
+   "widths": [
+    1.6,
+    5.0
+   ]
+  },
+  {
+   "kind": "image",
+   "file": "k_002.jpg",
+   "caption": "מדריך הסדנה 'Your first workstream': ליצור workstream, לתת לו משימה ראשונה, לעקוב אחרי ה-agents, לסקור את ה-PRs ולתת את המשימה הבאה",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "ההקמה כוללת ארבעה שלבים [9:14]. הראשון הוא בחירת compute: BYOM (מכונה שבבעלותך, למשל EC2 או Mac mini בבית), ephemeral cloud sandboxes של Factory, או הרצה מקומית. אפשר לשלב ביניהם, למשל orchestrator מקומי שמאציל ל-Mac mini ול-sandboxes בענן. אחר כך בוחרים starter, מאשרים את המטרה בשיחה עם ה-orchestrator, וקובעים את רמת המעורבות.\n\nלגבי מודלים: כרגע אפשר להגדיר מודל אחד ל-orchestrator ומודל אחד ל-worker. ההמלצה היא מודל state of the art למעלה, ומודלים פשוטים יותר ככל שהעבודה פשוטה יותר [21:31]. הסיבה לבנות workstream ל-review מקבלת ניסוח חד: \"I've seen a work stream crank out 100 PRs in a day, and ultimately you need another work stream to handle that volume.\" [7:40]"
+  },
+  {
+   "kind": "h1",
+   "text": "4. ארכיטקטורה: orchestrator, agents, machines, shared folder, automations"
+  },
+  {
+   "kind": "image",
+   "file": "k_036.jpg",
+   "caption": "התרשים ש-Dex צייר בזמן הדמו: ה-workstream כאובייקט-אב, orchestrator שמפעיל agents, shared file system משותף ו-automations שמעירים agents",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Orchestrator: לפי Ross, הכלים שלו כוללים יצירת agents, בירור מה הם עושים, קבלת הודעות, interrupt ויצירת automation [12:21]. הוא אומר במפורש שהשמות בשקף אינם בהכרח השמות המדויקים.\n\nAgents: הדבר הקרוב ביותר ל-sessions המוכרים. אפשר להגדיר לכל agent מודל, skills ו-MCPs, והוא מדווח ל-orchestrator. יש agents שחיים כמעט שבוע ויש agents חד-פעמיים [13:51]. Machines: התוצאות הטובות ביותר מגיעות מפיזור עבודה ל-\"10, 20, 30, 40 different agents\", כשכל agent רץ בדרך כלל על מכונה משלו [15:24].\n\nShared folder: זה השיעור המרכזי מ-Missions. \"maintaining coherence, especially as you make the objective function less and less defined is quite hard\" [15:24]. בתיקייה נשמרים plans, notes, handoffs, specs ו-learnings. ה-agents מונחים להתייחס אליה כ-source of truth, ולפעמים גם מתקשרים דרכה. ל-Ross יש בה תיקייה לכל חבר צוות, עם ההעדפות שלו והטעויות שהוא נוטה לעשות, וה-orchestrator שולף אותה בכל review [12:21].\n\nAutomations: cron או webhook ששולחים הודעה ל-agent או ל-orchestrator. החלק המעניין הוא שה-orchestrator עצמו מציע automations כשהוא מזהה חיכוך חוזר, ומבקש אישור לפי רמת המעורבות שהוגדרה [19:57]."
+  },
+  {
+   "kind": "quote",
+   "text": "You need the ability to manage a bunch of different workers. You need a way to wake things up, whether on a schedule or in response to an event. And you need a way for all those systems to kind of share context and share memory.",
+   "by": "— Dex Horthy [32:31]"
+  },
+  {
+   "kind": "image",
+   "file": "k_037.jpg",
+   "caption": "שיחת ה-orchestrator בדמו: דיווח על PRs שמוזגו ובקשה ליצור automation שממזגת PRs שמוכנים ל-merge",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "5. הדמו של Dex: workstream בן שבועיים"
+  },
+  {
+   "kind": "image",
+   "file": "k_030.jpg",
+   "caption": "תשובת ה-orchestrator לבקשה לבדוק את הסטטוס של ה-PRs הפתוחים, ובצד ימין רשימת ה-PRs של ה-workstream (ממוזגים, drafts ופתוחים)",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Dex עובד על פיצ'ר של Workstreams עצמו, שלדבריו יגיע לכ-20,000 שורות קוד, ומתוכן נכתבו עד כה כמה אלפים [27:55]. ה-shared file system מחזיק את מסמכי RPI שלו (מתודולוגיית research → plan → implement, שמוזכרת גם בשם Crispy): research, PRD, tech design ופירוק ל-slices. ה-skill שהוא משתמש בו נמצא כרגע בריפו humanlayer/skills [29:25].\n\nהכלל שהוא נתן לאורקסטרטור: לא יותר משני PRs פתוחים בכל רגע, לעקוב אחריהם, לעדכן אותם או למזג. בשידור חי ה-orchestrator מדווח ש-PR אחד אושר ועבר את כל הבדיקות, ומקדם את ה-draft הבא לסלוט הפנוי. הדבר ש-Dex מתלהב ממנו: \"every time we hit a surprise during development, the orchestrator, without being prompted, is going back to my PRD agent and having it update that description of what we're building as well.\" [31:00]\n\nבתשתית: כל agent מקבל VM או sandbox טרי שנבנה מ-template, image שנאפה מראש מסקריפט bash ונבנה מחדש רק כשהסקריפט משתנה [32:31]. ה-agents משתפים עבודה דרך Git ודרך הודעות. Dex אומר שבכ-80% מהזמן הוא מדבר עם ה-orchestrator, וניגש ישירות ל-agent רק בשיחות מסוג 'grill me' בסגנון Matt Pocock [34:02]."
+  },
+  {
+   "kind": "image",
+   "file": "k_019.jpg",
+   "caption": "מסמך PRD/tech design שה-workstream פרסם כדף HTML סטטי, עם מערכת ההערות שנבנתה במהירות ושומרת את ההערות ב-local storage כדי להעתיק אותן חזרה ל-agent",
+   "width": 5.6
+  },
+  {
+   "kind": "image",
+   "file": "k_047.jpg",
+   "caption": "תצוגת ה-orchestrator: הודעה בין agents על automation שבודקת כל 15 דקות, והעברת ההודעה 'I'm on screen in a fun workshop' מהאדם ל-agents",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "6. Code review בקנה מידה: walkthroughs, detection patterns ו-lint"
+  },
+  {
+   "kind": "image",
+   "file": "k_029.jpg",
+   "caption": "תצוגת Factory Code Review: לשוניות Conversation, Files changed, Walkthrough ו-Validation, ובצד רשימת ה-PRs של ה-workstream",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "ה-walkthrough מפרק PR לשלוש שכבות [39:27]: product changes (מה ישתנה למשתמש), code architecture (אילו קבצים נוספו, שונו או נמחקו), ו-semantic diff שמסדר את השינויים בסדר הגיוני ולא בסדר אלפביתי. Dex מסביר למה זה חשוב: ב-GitHub הוא תמיד גלל קודם ל-packages/db כדי לקרוא את הסכמות, אחר כך ל-API, ורק בסוף ל-web app. לדבריו, \"this is a problem that AI is actually really, really good at solving\" [40:15]. ב-PRs של UI מצורף גם validation: agent מריץ את האפליקציה ושולח וידאו של השינוי. התוכן של ה-walkthrough נוצר ברובו על ידי AI, אבל ה-diffs עצמם הם ה-diffs האמיתיים [47:54].\n\nמעל זה Ross מפעיל workstream סקירה משלו שמתמקד בקבצי ליבה. לא לכל קובץ אותה חשיבות. יש לו קובץ detection patterns ב-shared folder עם הטעויות שחוזרות בקוד ה-frontend, ו-automation שמכניסה את הדפוסים האלה חזרה ל-skills של הריפו [42:00]. Dex מוסיף שאפשר להפוך הערות חוזרות של בני אדם לחוקי Oxlint. Factory מפרסמת config פתוח, ויש גם ריפו של מהנדס מ-Cloudflare (השם בתמלול הוא Dylan Mulroy, לא ודאי) עם חוקים נגד דפוסים חוזרים של agents [44:52]. הדוגמה הבולטת: ב-Factory \"we have no use effect hooks in our entire code base. Because there's a lint rule, like you actually can't add one.\" [44:52] הסיבה שזה עובד היא ש-agents לא מתלוננים על כללים שבני אדם היו דוחים בגלל המחיר ל-velocity.\n\nבתשובה לשאלה עד כמה אפשר לסמוך על AI review, Dex משרטט גבול ברור: \"linters are necessary but not sufficient.\" לדבריו AI review תופס בעיות קלות ו-edge cases, אבל לא מבטיח מערכת שתחזיק מעמד גם בעוד חצי שנה [47:54]."
+  },
+  {
+   "kind": "image",
+   "file": "k_049.jpg",
+   "caption": "PR נוסף בתצוגת הסקירה של Factory, עם תיאור השינוי ופאנל שבו מוצגת ראיית ה-validation",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "7. סביבות הרצה, שימושים מחוץ להנדסה ושאלות מהקהל"
+  },
+  {
+   "kind": "body",
+   "text": "Worktrees מול sandboxes: מקומית worktrees עובדים טוב, אבל \"Worktrees are really great until you need to actually run services that bind ports and have to interact with each other.\" [51:50] Dex מספר על workstream שרץ כשבוע וממיר כ-100,000 שורות Go ל-TypeScript. כל agent מרים אשכול Kubernetes מקומי עם k3d בתוך ה-sandbox שלו. Ross מתאר מה קרה כשהכול רץ על תחנת עבודה אחת: agents שהרגו זה לזה שירותים כדי לפנות פורטים, ו-TSGO שרץ בארבעה מקומות במקביל עד שה-Mac נשאר בלי זיכרון. עוד בעיה: במדידות ביצועים, כל עבודה מקבילה על אותה מכונה מוסיפה רעש למדידה [54:19].\n\nסנכרון בין spec לקוד: ה-agents רואים את ה-commits האחרונים ומקורות חיצוניים כמו Notion. אפשר להגדיר לולאה יומית שמשווה את מה שנבנה ל-spec, מעדכנת אותו ומעלה החלטות לאדם. Dex מסביר שבמקום prompt ענק שקשה למודל לעקוב אחריו, מפרקים את העבודה ללולאות קטנות [49:45].\n\nמחוץ להנדסה: צוות המכירות מחזיק workstream לכל לקוח, ו-Troy מכספים הוא השני ברשימת צריכת הטוקנים בחברה [54:19]. בתקופה הקודמת Dex פרסם הרצאה בשם 'why software factories fail', והוא אומר שהשם היה גרוע. הכוונה הייתה להצביע על מלכודות כמו עבודה 'lights off' מלאה ואובדן הקשר לארכיטקטורה. התכנון מראש, לדבריו, משתלם יותר ככל שהצוות גדל: \"the bigger your team and the more that is happening, the more valuable it is.\" [37:13]"
+  },
+  {
+   "kind": "h1",
+   "text": "8. מה לעשות עם זה"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "להתחיל מ-workstream לבאגים: ",
+     "זה תרחיש השימוש הנפוץ ביותר בתוך Factory. orchestrator אחד שמכיר את סדרי העדיפויות שלכם, ואתם קובעים כמה באגים לתקן."
+    ],
+    [
+     "להגביל את מספר ה-PRs הפתוחים: ",
+     "הכלל של Dex, לא יותר משני PRs פתוחים, מונע הצפה של בוטי הסקירה ושל הסוקרים."
+    ],
+    [
+     "לפתוח תיקייה משותפת עם מבנה: ",
+     "plans, notes ו-handoffs, ואזור נפרד ומסודר בשבילכם, בנוסף למה שה-agents כותבים לעצמם."
+    ],
+    [
+     "לתעד כל הערת review שחוזרת: ",
+     "קובץ detection patterns, ואחריו automation שמתרגמת אותו ל-skills או לחוקי lint, למשל ב-Oxlint ל-TypeScript."
+    ],
+    [
+     "לדרוש PR שבן אדם יכול לקרוא: ",
+     "סדר סמנטי של השינויים, ובשינויי UI גם ראיה ויזואלית."
+    ],
+    [
+     "לתת ל-orchestrator להציע automations: ",
+     "משימות יומיות כמו מיון באגים, תיקון merge conflicts ו-merge של PRs מאושרים."
+    ],
+    [
+     "לעבור ל-sandboxes כשעוברים כמה agents: ",
+     "בעיקר כשיש שירותים שתופסים פורטים או כשמודדים ביצועים."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "למה היא חשובה"
+   ],
+   "rows": [
+    [
+     "כמה עולה להריץ 10 עד 40 agents במקביל לאורך שבועות?",
+     "לא הוצג שום נתון עלות. ההמלצה לפזר עבודה רחב נשארת בלי מחיר."
+    ],
+    [
+     "האם הבלוג של Factory מראה יתרון מדיד ל-Workstreams?",
+     "לא צוטטו מספרים בסשן [58:58]."
+    ],
+    [
+     "איך מוודאים ש-skill שה-agents עדכנו לא גורם לרגרסיה?",
+     "תשובה ניתנה רק לגבי ביצועים [57:25]."
+    ],
+    [
+     "איך נפתרו ה-race conditions ב-shared folder?",
+     "הוזכרו אבל לא הוסברו [16:55]."
+    ],
+    [
+     "האם יהיה multiplayer ואינטגרציה עם harnesses אחרים?",
+     "כרגע זה עובד רק עם Droid, ושיתוף בין כמה אנשים עדיין בפיתוח [46:23, 58:58]."
+    ]
+   ],
+   "widths": [
+    2.6,
+    3.6
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "9. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "משמעות"
+   ],
+   "rows": [
+    [
+     "Workstream",
+     "פרויקט מתמשך ב-Factory: שיחה עם orchestrator, agents, shared folder ו-automations"
+    ],
+    [
+     "Orchestrator",
+     "ה-agent המנהל, שמאציל עבודה ולא מבצע אותה בעצמו"
+    ],
+    [
+     "Droid",
+     "סוכן הקוד של Factory"
+    ],
+    [
+     "Missions",
+     "המוצר הקודם של Factory להרצת agents ארוכה (ינואר)"
+    ],
+    [
+     "Shared folder / file system",
+     "מרחב קבצים משותף לבני אדם, ל-orchestrator ול-agents, שמשמש source of truth"
+    ],
+    [
+     "Automation",
+     "טריגר מתוזמן (cron) או אירוע (webhook) ששולח הודעה ל-agent"
+    ],
+    [
+     "BYOM",
+     "הרצה על מכונה שבבעלות המשתמש ולא על הענן של Factory"
+    ],
+    [
+     "Ephemeral cloud sandbox",
+     "סביבת ענן זמנית ומבודדת לכל agent"
+    ],
+    [
+     "RPI",
+     "research, plan, implement: מתודולוגיה לניהול context מול agents"
+    ],
+    [
+     "PRD",
+     "מסמך דרישות מוצר"
+    ],
+    [
+     "Walkthrough",
+     "הסבר מובנה ל-PR: שינויי מוצר, ארכיטקטורת קוד ו-semantic diff"
+    ],
+    [
+     "Semantic diff",
+     "הצגת השינויים בסדר לוגי ולא אלפביתי"
+    ],
+    [
+     "Hill climbing",
+     "שיפור איטרטיבי מול מדד מוגדר"
+    ],
+    [
+     "Worktree",
+     "עותק עבודה נוסף של ריפו Git על אותה מכונה"
+    ],
+    [
+     "Oxlint",
+     "linter ל-TypeScript שכתוב ב-Rust"
+    ]
+   ],
+   "widths": [
+    1.8,
+    4.6
+   ]
+  }
+ ]
+}

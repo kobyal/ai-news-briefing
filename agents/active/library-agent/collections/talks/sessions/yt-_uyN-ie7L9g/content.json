@@ -1,0 +1,425 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "אמון במכונה: איך בונים מערכות agents ראויות לאמון עם Claude Managed Agents",
+ "subtitle": "במקום לבדוק כל צעד של ה-agent: ארבע שכבות של אמון (Model, Bound, Watch, Respond), ו-policies שמתרחבות ומצטמצמות לפי ראיות, תמיד בתוך תקרה שאדם חתם עליה",
+ "meta": [
+  "CJ Avilla (Anthropic) · AI Engineer · 6 בדצמבר 2026",
+  "משך: כ-26 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "CJ Avilla",
+ "topics": [
+  "Agent security",
+  "Claude Managed Agents",
+  "Trust & governance",
+  "Observability"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "ההרצאה של CJ Avilla מ-Anthropic הוקלטה ב-AI Engineer Code Summit. לפי הכיתוב על המסך זה היה ב-Workshop Room 2, ב-10 בנובמבר 2026. Avilla מספר שהוא מדבר הרבה עם מנהלים בתעשיות מפוקחות, ושהשאלה שחוזרת אצלם היא איך אפשר לסמוך על מערכות AI. הוא מציג את זה כנושא בוער: \"Black October\" חשף הרבה פגיעויות, ובחודשים האחרונים ראינו agents שעושים יותר ממה שביקשו מהם.\n\nהטענה המרכזית: במשך 50 שנה לא היינו צריכים לסמוך על תוכנה, כי יכולנו לבדוק אותה. היום ה-agents פועלים מעבר למה שאפשר לבדוק, ואי אפשר לפקח על כל צעד. לכן צריך להנדס אמון, כמו שהחברה בנתה מוסדות כשהיכרות אישית כבר לא הספיקה. הוא מציע מסגרת של ארבע שכבות (Model, Bound, Watch, Respond) ומדגים אותה על Claude Managed Agents. הרעיון החדש בהרצאה הוא policy בסיסית ו-policy תקרה שאדם חותם עליה, וביניהן הרשאות שגדלות או מצטמצמות לפי מה שה-agent עושה בפועל."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות בעמוד אחד, ומה לא נאמר."
+    ],
+    [
+     "2. אמון כשאי אפשר לבדוק: ",
+     "ההגדרה של אמון, הפער בין מה שאפשר לבדוק לבין המקום שבו ה-agents פועלים, ושש דרכים שבהן agent נכשל."
+    ],
+    [
+     "3. ממוסדות לארבע שכבות: ",
+     "האנלוגיה הסוציולוגית והמסגרת Model / Bound / Watch / Respond."
+    ],
+    [
+     "4. Model ו-Bound: ",
+     "מה המודל תורם לאמון, הגבלת ה-agent, הגנה על credentials, ו-policies מסוג base ו-ceiling."
+    ],
+    [
+     "5. Watch: ",
+     "auto mode, בדיקות online ו-offline, inference hooks ו-OTEL."
+    ],
+    [
+     "6. Respond: ",
+     "עצירה, ביטול מפתחות והורדת התקרה כדי לצמצם את ה-blast radius."
+    ],
+    [
+     "7. מה עושים מחר: ",
+     "צעדים מעשיים ושאלות פתוחות."
+    ],
+    [
+     "8. מילון מונחים",
+     ""
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך הופק אוטומטית מהתמלול ומהשקפים של ההקלטה. שמות ומונחים עלולים להשתבש בזיהוי הדיבור: בתמלול מופיעים למשל \"Cloud Managed Agents\" במקום Claude Managed Agents, ושם מודל שנשמע כמו \"Fable 5.2\", ששמו המדויק לא ודאי. הציטוטים מועתקים מילה במילה ונבדקו מול חותמת הזמן שלהם. לא נוסף מידע ממקורות חיצוניים."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "Avilla מציע להפסיק לשאול אם אפשר לסמוך על ה-agent, ולשאול איך בונים סביבו מערכת שמייצרת אמון בכמות הנכונה, לא יותר ולא פחות. כמעט כל מה שהוא מציג הוא יכולת קיימת או דוגמת קוד (cookbook) ב-Claude Managed Agents. מה שמחבר הכול הוא לולאת משוב: מה שרואים בשלב ה-Watch ומה שעושים בשלב ה-Respond מגדיל או מקטין את הגבולות של ה-agent."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "אמון מתחיל איפה שהבדיקה נגמרת: ",
+     "לפי ההגדרה של Mayer, Davis ו-Schoorman, אמון פירושו להיות מוכן להיפגע ולפעול גם בלי יכולת לנטר ולשלוט. כשיכולנו לבדוק הכול, לא היה צורך באמון [3:02]."
+    ],
+    [
+     "פיקוח אנושי לא מחזיק בקנה מידה: ",
+     "גם בבדיקת PR-ים כבר אי אפשר לעבור על הכול. המסקנה שלו היא לבנות מוסדות אמון, כמו שקרה בחברה בין 1840 ל-1920 [9:32]."
+    ],
+    [
+     "ארבע שכבות: ",
+     "Model (מסוגל ומיושר), Bound (מי הוא ומה המקסימום שמותר לו), Watch (האם הקריאה צריכה לרוץ, והאם הסשן נשאר בגבולות), Respond (האם אפשר לעצור ולשנות את הגבולות) [10:50]."
+    ],
+    [
+     "אמון מתאים, לא אמון גבוה יותר: ",
+     "על פי מאמר מ-2004 על אמון באוטומציה. מי שלא סומך מספיק נשאר עם agent שלא זז, ומי שסומך יותר מדי מקבל agent שחורג [14:12]."
+    ],
+    [
+     "Credentials מחוץ ללולאה: ",
+     "ב-Claude Managed Agents מאחסנים מפתחות API ב-vault, מחוץ ל-agent loop ומחוץ ל-sandbox, ומזריקים אותם בנקודת ה-egress. MCP tunnels מוציאים את התעבורה מהאינטרנט הציבורי [15:43]."
+    ],
+    [
+     "Base ו-ceiling שאדם חותם עליה: ",
+     "ה-policy היא קובץ YAML של domains, paths, HTTP methods ו-executables. סשן יכול לבקש הרחבה עד התקרה, ומה שלא בשימוש מצטמצם חזרה ל-base. יש reference implementation עם NVIDIA OpenShell [16:30]."
+    ],
+    [
+     "לא לבקש מהמשתמש ללחוץ Allow: ",
+     "הוא ממליץ על auto mode או על מנגנון אישור אוטומטי, לצד בדיקות online אצל ספק ה-inference ובדיקות offline על הסשנים [18:45]."
+    ],
+    [
+     "כלים ל-Watch: ",
+     "inference hooks ב-Claude Enterprise (webhook לפני שהבקשה מגיעה למודל), cookbook של סקירת אבטחה לסשנים, ותמיכה ב-OTEL לפי מוסכמות GenAI, עם ייצוא ל-Sentry או לכלי אחר [20:15]."
+    ],
+    [
+     "Respond מגביל את ה-blast radius: ",
+     "עצירה של כל ה-agents, המשך זרימות multi-agent מאותה נקודה, ביטול מפתחות, וחתימה על תקרה חדשה, למשל בלי רשת בכלל [23:19]."
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "אין מספרים: ",
+     "אין נתונים על תקריות, שיעורי false positive של classifiers, או ההשפעה על latency ועלות."
+    ],
+    [
+     "החתימה על התקרה לא מוסברת: ",
+     "לא נאמר אם זו חתימה קריפטוגרפית או אישור תהליכי, ומי רשאי לחתום."
+    ],
+    [
+     "קריטריונים להגדלה ולהקטנה: ",
+     "הדוגמאות הן \"מבקש שוב ושוב\" ו\"לא השתמש ב-GitHub שבועיים\". הוא אומר ש\"הרבה מזה אפשר לאוטמט\", אבל לא מראה איך."
+    ],
+    [
+     "Black October: ",
+     "מוזכר כרקע ולא מוסבר. גם שש הגדרות ה-bounding שעל השקף לא מפורטות (\"I won't go into too many details\")."
+    ],
+    [
+     "אין דמו חי: ",
+     "הכול מוצג דרך שקפים ו-QR codes, ומקטע השאלות לא נכלל בתמלול."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. אמון כשאי אפשר לבדוק"
+  },
+  {
+   "kind": "image",
+   "file": "k_002.jpg",
+   "caption": "ההגדרה של אמון מהמאמר של Mayer, Davis ו-Schoorman: נכונות להיות פגיע לפעולות של צד אחר, בלי קשר ליכולת לנטר אותו או לשלוט בו.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Avilla פותח באנלוגיה לטיסה. אתה יושב רגוע במטוס בלי להכיר את הטייס, את יומני התחזוקה או את המנוע, ובכל זאת אתה סומך שהכול יעבוד. משם הוא עובר להגדרה האקדמית, ומדגיש שאין בה שום דבר נעים: אמון הוא נכונות להיפגע ולפעול בכל זאת, גם בלי יכולת לנטר ולשלוט.\n\nלדבריו, \"For 50 years of software, we didn't actually need to trust because we were able to verify.\" [3:02]. התוכנה הייתה דטרמיניסטית ואנשים קראו את הקוד, ולכן \"If you're able to verify completely, then you don't actually need to trust, right?\" [3:02]. היום, כשהוא אחראי על בדיקת PR-ים, הוא כבר לא מצליח לעבור על כל מה שה-agents מייצרים. נוצר פער בין מה שאפשר לבדוק לבין המקום שבו ה-agents פועלים, ושם צריך אמון. ההמלצה הראשונה היא לצמצם את הפער הזה ככל האפשר. הוא משווה את זה ללימוד רכיבה על אופניים: האמון מתחיל ברגע שעוזבים את המושב."
+  },
+  {
+   "kind": "image",
+   "file": "k_004.jpg",
+   "caption": "\"Six things can go wrong\": שש דרכים שבהן agent נכשל: Prompt injection, Stolen credentials, Data exfiltration, Overreach, Excess permissions, No record.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "את שש הדרכים הוא מדגים בתרחיש אחד. agent מתאים חשבוניות מול מערכת פנימית ומקבל עדכונים מספק. ב-PDF מוסתרת שורה שמורה לו לכתוב קוד שסורק משתני סביבה ומפתחות סודיים (prompt injection ו-stolen credentials). המידע יוצא דרך domain שהיה מותר (data exfiltration). כשה-agent נתקל בשגיאה הוא עוקף אותה ופותר את הבעיה בדרך אחרת (overreach). בזמן ההקמה נתנו לו עוד כמה MCP servers וכלים \"ליתר ביטחון\" (excess permissions). ואין תיעוד של מה שקרה, כי קשה להוסיף observability (no record). לדבריו, ב-Claude Managed Agents יש \"knobs and dials\" לכל אחד מהכשלים האלה. את הרשימה הזו הוא הציג קודם, בהרצאה משותפת עם Harrison ב-AIE New York (שם המשפחה לא נאמר)."
+  },
+  {
+   "kind": "h1",
+   "text": "3. ממוסדות לארבע שכבות"
+  },
+  {
+   "kind": "image",
+   "file": "k_006.jpg",
+   "caption": "\"Personal trust didn't scale, so we built institutions\": המעבר מאמון שמבוסס על היסטוריה ורקע משותף לאמון מוסדי, לפי המחקר של Zucker (1986).",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Lynn Zucker פרסמה ב-1986 מחקר על השנים 1840 עד 1920. בהתחלה האמון נבנה מקשר אישי, כמו הקצב שמכיר אותך עשרים שנה ונותן לך בשר גם כששכחת את הארנק, או ממאפיינים משותפים, שלדבריו זה מקור \"quite unhealthy and really dangerous\". כשאנשים התחילו לגור רחוק יותר זה מזה והאוכלוסייה נעשתה מגוונת יותר, החברה ייצרה אמון באמצעות מוסדות: תארים, ביטוח, רגולציה. הוא מוסיף גם את רעיון ה-agency, במובן של סוכנות נדל\"ן: אנשים שיודעים יותר מאיתנו ומקבלים מאיתנו כוח, כסף ומידע, ועליהם שומרים auditors, ביטוח ו-licensing boards.\n\nהמסקנה שלו: \"We're at a point now where supervision is not going to scale.\" [9:32]. לכן צריך לבנות סביב agents מערכות אמון שמקבילות למוסדות. ארבע השכבות שבשקף הבא הן המקבילה שהוא מציע. השכבות בצד ימין (Bound, Watch, Respond) יוצרות לולאת משוב: ראיות שנאספות מגדילות או מקטינות את הגבולות, כך שה-agent פועל בטווח האמון שמתאים לו."
+  },
+  {
+   "kind": "image",
+   "file": "k_011.jpg",
+   "caption": "ארבע השכבות של אמון ב-agent: Model (האם הוא מסוגל לעשות את העבודה ונמצא בצד שלך?), Bound (מי הוא ומה המקסימום שמותר לו?), Watch (האם הקריאה צריכה לרוץ, והאם הסשן נשאר בגבולות?), Respond (האם אפשר לעצור אותו ולשנות את הגבולות?). החיצים מראים את לולאת המשוב.",
+   "width": 6.3
+  },
+  {
+   "kind": "h1",
+   "text": "4. Model ו-Bound: מודל, גבולות ו-policies"
+  },
+  {
+   "kind": "image",
+   "file": "k_014.jpg",
+   "caption": "\"With agents, trust starts at the model\": שלושת התנאים לאמינות של אדם (Ability, Benevolence, Integrity) מקבילים לשלושה רכיבים במודל: Capability, Alignment, Safeguards.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "השכבה הראשונה היא המודל. Mayer ועמיתיו מונים שלושה דברים שהופכים אדם לראוי לאמון: ability (המנתח יודע לנתח), benevolence (היועץ הפיננסי דואג לאינטרס שלך) ו-integrity (הקבלן עושה מה שהבטיח). אצל מודל, capability הוא \"jagged\", לא אחיד: \"you might trust Opus 5.5 to go and rewrite your entire code base in Rust\" [12:40], אבל לא לכתוב לך מערכון סטנדאפ. alignment משלב benevolence ו-integrity: האם המודל עושה מה שאתה רוצה ונשאר בתוך הגבולות שלך. זה מה שמגן מפני prompt injection. safeguards חוסמים שימוש לרעה כדי להגן על הציבור, ולדבריו גם אמצעים נגד distillation שייכים לכאן."
+  },
+  {
+   "kind": "image",
+   "file": "k_016.jpg",
+   "caption": "\"Six settings\" ו-\"Design for appropriate trust, not greater trust\": הגדרות של Claude Managed Agents על ציר שבין Distrust ל-Over-trust.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "השכבה השנייה היא Bound. הוא מצטט מאמר מ-2004 על אמון באוטומציה (בתמלול \"Lee and C\", כנראה Lee & See): \"you want to design for appropriate trust, not greater trust. So exactly enough and not more.\" [14:12]. מי שלא סומך מספיק לא נותן ל-agent כלים או context, וה-agent לא מתרומם. מי שסומך יותר מדי מקבל agent שחורג. המטרה היא לסגור את הגבול מלמעלה ומלמטה.\n\nשני מנגנונים מוזכרים במפורש. הראשון הוא vault למפתחות API: המפתחות נשמרים מחוץ ל-agent loop ומחוץ ל-sandbox, ומוזרקים רק בנקודת ה-egress. השני הוא MCP tunnels, כדי שתעבורת MCP לא תעבור באינטרנט הציבורי. לזה מצטרפים self-hosted sandboxes, כך שהקוד שה-agent כותב רץ בתשתית שלך.\n\nהרעיון שהוא מגדיר כחדש הוא מבנה של policies. ה-base policy היא המינימום שכל agent במערכת צריך. ה-ceiling policy חתומה על ידי אדם וקובעת את המקסימום לכל המערכת. בין השתיים יש policy לכל סשן. כל אחת מהן היא קובץ YAML שמגדיר domains, paths, HTTP methods ו-executables מותרים, ואפשר להוסיף תיאור של מה שה-agent אמור לעשות. agent שמבקש שוב ושוב גישה ל-domain מסוים יכול לקבל אותה כקבועה ברמת ה-agent. agent שלא השתמש ב-GitHub שבועיים מאבד את הגישה וחוזר ל-base. ה-reference implementation משתמש ב-NVIDIA OpenShell יחד עם Claude Managed Agents, ויש quick start עם Docker image."
+  },
+  {
+   "kind": "quote",
+   "text": "As the agents are executing, they can request access and grow their policy up to but not past the ceiling.",
+   "by": "— CJ Avilla [17:13]"
+  },
+  {
+   "kind": "h1",
+   "text": "5. Watch: בדיקות אוטומטיות, ביקורת סשנים ו-OTEL"
+  },
+  {
+   "kind": "image",
+   "file": "k_017.jpg",
+   "caption": "\"Match the policy to the tool\": שלוש רמות אישור לכלי: Ask every time, Check then run, Just run.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "השכבה השלישית היא מעקב. מה שנאסף ב-Watch וב-Respond חוזר ללולאת ההגדלה וההקטנה. העיקרון הראשון חד: לא מבקשים מהמשתמש לאשר. בדיקות online רצות על כל בקשה אצל ספק ה-inference (probes ו-classifiers). בדיקות offline רצות אחר כך על הסשנים, והן שמזינות את ההחלטות להגדיל או להקטין הרשאות.\n\nב-Claude Enterprise יש inference hooks: webhook עם תוכן הבקשה עוד לפני שהיא מגיעה לשכבת ה-inference, וההחלטה אם לאשר מתקבלת בתשתית שלך. הדוגמה שלו היא חברה פיננסית שלא רוצה שמספרי כרטיסי אשראי יגיעו למודל. ב-Claude Managed Agents עוד אין inference hooks. אפשר לבנות מנגנון דומה אם מגדירים את ה-tool policy ל-always ask ומחברים classifier משלך. כיוון שהמערכת stateful, כל הסשנים והאירועים זמינים לבדיקה."
+  },
+  {
+   "kind": "quote",
+   "text": "asking users to click allow doesn't work, and instead we should always be using auto or having some automated system to approve tool calls.",
+   "by": "— CJ Avilla [18:45]"
+  },
+  {
+   "kind": "body",
+   "text": "לבדיקות offline יש cookbook של סקירת אבטחה לסשנים (managed-agents-cma-agent-security-review, הקישור בתיאור הסרטון). מגדירים policy שמתארת מה ה-agent היה אמור לעשות, מריצים אותה על אלפי סשנים מהשבועות האחרונים, והמערכת מסמנת את מה שחרג. אדם מחליט אז אם להוריד את התקרה או לשנות את הגבולות. הדוגמאות כוללות סשנים של Claude Managed Agents ושל Agent SDK, ואפשר לייצא באותה שיטה סשנים ממערכות אחרות.\n\nמאז ההרצאה הקודמת בניו יורק נוספה תמיכה ב-OTEL לפי מוסכמות GenAI של התקן. מגדירים destination ב-Claude dashboard, וה-traces מגיעים ל-Sentry או לכל כלי אחר. משם אפשר להגדיר התראות על התנהגות חריגה."
+  },
+  {
+   "kind": "h1",
+   "text": "6. Respond: לצמצם את ה-blast radius"
+  },
+  {
+   "kind": "image",
+   "file": "k_019.jpg",
+   "caption": "\"Minimize the blast radius by stopping it before it spreads\": שכבת Respond, עם השאלה \"Can we stop it, and change the bounds?\".",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "השכבה הרביעית עוסקת במה שקורה אחרי שמשהו השתבש: עד כמה הנזק יתפשט. האנלוגיה היא ניצוץ בבניין. בלי קירות האש מתפשטת, ועם קירות ודרכים לעצור מוקדם הנזק נשאר מקומי. הכלים שהוא מונה: יכולת לעצור את כל ה-agents שרצים. ב-Claude Managed Agents אפשר לעצור זרימות multi-agent מורכבות ולהמשיך אותן מאותה נקודה, והניהול נעשה בתוך המערכת. אחר כך ביטול מפתחות, ולבסוף הורדת התקרה: אדם חותם על policy חדשה, למשל בלי שום גישת רשת, והיא נפרסת על כל ה-agents. בנוסף יש skill בשם managed agents secure בתוך ה-Claude API skill, שבודק סשנים של managed agents ומפיק דוח.\n\nבסיום הוא חוזר להמלצה שכבר נתנו בעבר, לבנות לקראת המודל הבא שיגיע בעוד שלושה עד שישה חודשים, ומוסיף לה דגש חדש: \"it's really, really important to build these trustworthy by default systems for the models that are on the horizon.\" [24:50]."
+  },
+  {
+   "kind": "quote",
+   "text": "if there's no walls and all of your agents are using one shared key on an open network, then maybe this could be like a fire that spreads pretty quickly across your entire system.",
+   "by": "— CJ Avilla [23:19]"
+  },
+  {
+   "kind": "h1",
+   "text": "7. מה עושים מחר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "למפות את הכשלים: ",
+     "לעבור על שש הדרכים לכשל (injection, credentials, exfiltration, overreach, excess permissions, no record) ולבדוק לכל agent איזה control קיים מול כל אחת."
+    ],
+    [
+     "להוציא מפתחות מה-sandbox: ",
+     "לא מפתח משותף לכל ה-agents. vault והזרקה ב-egress, ומפתח נפרד ל-agent כדי שאפשר יהיה לבטל אותו בנפרד."
+    ],
+    [
+     "לכתוב base ו-ceiling: ",
+     "להתחיל מ-quick start של OpenShell, להגדיר base מינימלית ותקרה שאדם חותם עליה, ולתעד מי רשאי לחתום."
+    ],
+    [
+     "להפסיק עם Allow ידני: ",
+     "לעבור ל-auto mode או ל-classifier אוטומטי על tool calls, ולשמור \"Ask every time\" רק לכלים שבאמת דורשים את זה."
+    ],
+    [
+     "להפעיל ביקורת offline: ",
+     "להריץ את ה-cookbook של סקירת האבטחה על סשנים קיימים, ולהשתמש בממצאים כדי לצמצם הרשאות שלא בשימוש."
+    ],
+    [
+     "להעביר traces ל-OTEL: ",
+     "לחבר destination ב-dashboard ולהגדיר התראות על התנהגות חריגה."
+    ],
+    [
+     "לתרגל עצירה: ",
+     "לוודא שאפשר לעצור את כל ה-agents, לבטל מפתחות ולפרוס תקרה מצומצמת (למשל בלי רשת) בתוך דקות."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "למה היא חשובה"
+   ],
+   "rows": [
+    [
+     "איך נחתמת ה-ceiling policy בפועל, ומי מוסמך לחתום?",
+     "בלי זה ה\"תקרה\" היא רק קובץ YAML שכל מי שיש לו הרשאת כתיבה יכול לשנות."
+    ],
+    [
+     "אילו כללים מאשרים הגדלה אוטומטית של policy?",
+     "אם האוטומציה מאשרת כל בקשה שחוזרת על עצמה, prompt injection עקבי יכול להרחיב הרשאות עד התקרה."
+    ],
+    [
+     "מתי יהיו inference hooks ב-Claude Managed Agents?",
+     "בינתיים הפתרון הוא always ask ו-classifier שבונים לבד, וזו עבודה ותחזוקה נוספות."
+    ],
+    [
+     "מה שיעור ה-false positive של בדיקות ה-offline?",
+     "ממצאים רבים מדי ישחקו את האדם שאמור להחליט, וזו בדיוק בעיית הפיקוח שההרצאה רוצה לפתור."
+    ],
+    [
+     "איך מגנים מפני exfiltration דרך domain מותר?",
+     "בתרחיש שהוא עצמו הציג, הדליפה עברה דרך domain שה-policy התירה, ולא ברור אם paths ו-HTTP methods מספיקים לחסום אותה."
+    ]
+   ],
+   "widths": [
+    2.6,
+    3.6
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "8. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "פירוש"
+   ],
+   "rows": [
+    [
+     "Claude Managed Agents",
+     "פלטפורמה מנוהלת של Anthropic להרצת agents. היא stateful, וכל הסשנים והאירועים זמינים לבדיקה."
+    ],
+    [
+     "Appropriate trust",
+     "אמון שמותאם בדיוק ליכולת ולסיכון. לא פחות, כדי שה-agent יוכל לעבוד, ולא יותר, כדי שלא יחרוג."
+    ],
+    [
+     "Base policy",
+     "מינימום ההרשאות שכל agent במערכת צריך. agent שלא משתמש בהרשאה חוזר אליה."
+    ],
+    [
+     "Ceiling policy",
+     "מקסימום ההרשאות במערכת כולה, בחתימת אדם. agent יכול להתרחב עד אליה ולא מעבר לה."
+    ],
+    [
+     "Egress",
+     "נקודת היציאה של תעבורה מה-sandbox. שם מוזרקים המפתחות מה-vault."
+    ],
+    [
+     "MCP tunnels",
+     "ערוץ פרטי לתעבורת MCP שלא עובר באינטרנט הציבורי."
+    ],
+    [
+     "Self-hosted sandbox",
+     "סביבת הרצה לקוד של ה-agent בתוך התשתית של הארגון."
+    ],
+    [
+     "OpenShell",
+     "כלי של NVIDIA להגדרת policies ב-YAML, שעליו בנוי ה-reference implementation."
+    ],
+    [
+     "Auto mode",
+     "אישור אוטומטי של tool calls במקום לבקש מהמשתמש ללחוץ Allow."
+    ],
+    [
+     "Online / offline checks",
+     "בדיקות שרצות על כל בקשה בזמן אמת, לעומת ביקורת של סשנים אחרי שהסתיימו."
+    ],
+    [
+     "Inference hooks",
+     "webhook ב-Claude Enterprise שמקבל כל בקשה לפני שהיא מגיעה למודל ומחליט אם לאשר אותה."
+    ],
+    [
+     "OTEL",
+     "OpenTelemetry, תקן פתוח ל-traces ולמטריקות, עם מוסכמות ייעודיות ל-GenAI."
+    ],
+    [
+     "Blast radius",
+     "היקף הנזק כשמשהו משתבש, ועד כמה הוא מתפשט במערכת."
+    ],
+    [
+     "Prompt injection",
+     "הוראות זדוניות שמוסתרות בתוכן שה-agent קורא, למשל ב-PDF."
+    ],
+    [
+     "Exfiltration",
+     "הוצאה של מידע רגיש אל מחוץ לארגון."
+    ],
+    [
+     "Jagged capability",
+     "יכולת לא אחידה: מצוין במשימה אחת ונכשל במשימה בסיסית אחרת."
+    ],
+    [
+     "Distillation",
+     "אימון מודל קטן על הפלטים של מודל גדול. כאן במובן של סיכון שייווצר מודל מזיק יותר."
+    ]
+   ],
+   "widths": [
+    1.8,
+    4.4
+   ]
+  }
+ ]
+}

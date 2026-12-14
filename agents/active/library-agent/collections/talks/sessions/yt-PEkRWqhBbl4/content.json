@@ -1,0 +1,444 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "להרוויח אוטונומיה: מ-Missions ל-Workstreams",
+ "subtitle": "איך Factory מעלה אוטונומיה של coding agents בהדרגה, checkpoint אחרי checkpoint, עד שמתקבל מפעל תוכנה שהאדם עדיין שולט בו",
+ "meta": [
+  "Luke Alvoeiro · AI Engineer · 12.12.2026",
+  "משך: כ-16 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "Luke Alvoeiro",
+ "topics": [
+  "Coding Agents",
+  "Agent Orchestration",
+  "Autonomy Levels",
+  "Validation"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "זו הרצאה של כ-16 דקות מ-AI Engineer Code Summit (שהוצג בחסות Google DeepMind). מרצה Luke Alvoeiro מ-Factory. בשקופית הוא מוצג כ-Member of Technical Staff, ובהרצאה עצמה הוא אומר שהוא מוביל את צוות ה-core agent. Factory בונה את ה-coding agent שנקרא Droid ופלטפורמה שלמה לפיתוח תוכנה מעליו. ההרצאה מתארת את המעבר מהמוצר הקודם, Missions, למוצר חדש בשם Workstreams: מטרה קבועה שצוות agents עובד עליה, עם זהות, סביבת ריצה וזיכרון משותף.\n\nהטענה המרכזית: הצוותים שמפיקים הכי הרבה מ-coding agents הם לא אלה שמעבירים להם הכי הרבה עבודה כבר ביום הראשון. אלה הצוותים שמעלים את רמת האוטונומיה בהדרגה, מ-L1, שבו אדם מאשר כל spec, כל PR וכל merge, ועד L4, שבו הכול עובר merge אוטומטי. את המעבר לרמה הבאה מצדיקים רק בעזרת מדד: regret-free merge rate, שמשווה בין PRs שכתב Droid ל-PRs שכתבו בני אדם."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות עם המספרים, ומה לא נאמר."
+    ],
+    [
+     "2. מפעל התוכנה ומה Missions לימדו: ",
+     "ההגדרה של signal, וחמש הבעיות שהובילו לבנייה מחדש."
+    ],
+    [
+     "3. מערכת הפעלה ל-agents: ",
+     "code mode ב-harness, וסביבות sandbox שגדלות עם העבודה."
+    ],
+    [
+     "4. Workstreams: ",
+     "מטרה, זהות, orchestrator ו-intake אוטומטי של signals."
+    ],
+    [
+     "5. אוטונומיה, זיכרון ו-validation: ",
+     "רמות L1 עד L4, file system משותף, risk judge ו-regret-free merge rate."
+    ],
+    [
+     "6. Workstreams בייצור: ",
+     "המספרים מתוך Factory עצמה."
+    ],
+    [
+     "7. מה לעשות עכשיו: ",
+     "צעדים מעשיים וטבלת שאלות פתוחות."
+    ],
+    [
+     "8. מילון מונחים: ",
+     "המונחים באנגלית שמופיעים במסמך."
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך נוצר אוטומטית מהתמלול של ההקלטה ומהשקופיות שחולצו ממנה. שמות ומונחים עלולים להשתבש בזיהוי הדיבור האוטומטי (ASR), למשל \"central alert\" שכנראה צריך להיות Sentry alert, ו-\"droid-ridden\" שכנראה צריך להיות droid-written. הציטוטים מועתקים מילה במילה מהתמלול ונבדקו מול חותמת הזמן שלהם. לא נוסף שום מידע ממקורות חיצוניים."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "Factory מציגה את עצמה כספקית של אבני בניין למפעל תוכנה, לא של מפעל מוכן. לפי ההרצאה, מפעל תוכנה הוא לולאה שקולטת signals, הופכת אותם לשינויים בקוד, מאמתת אותם ולומדת מה-production. התשובה ש-Factory נותנת לשאלת האמון היא מנגנון הדרגתי: מתחילים עם checkpoints אנושיים בכל שלב, ומסירים אותם רק כשהמדידה מראה שהעבודה של ה-agent לא שוברת יותר משל אדם."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "Missions נכשל בגלל הנחת תכנון מראש וגידול בעלויות: ",
+     "ה-adversarial review בכל milestone ניפח משימה מכ-60 features ליותר מ-200, והעלויות והלו\"ז גדלו בהתאם [3:06]."
+    ],
+    [
+     "DAG נוקשה של agents לא עבד: ",
+     "הוא היה יקר מדי ולא הכליל. במקומו בא orchestrator עם הוראות קצרות, שעובד כמו scheduler במערכת הפעלה [6:09]."
+    ],
+    [
+     "Code mode חוסך הרבה tokens: ",
+     "העברה של 150 tickets ב-Linear דורשת בדרך הרגילה כ-30 inference requests ומיליון tokens, וכתוכנית אחת שהמודל כותב בערך 60k tokens [4:39]."
+    ],
+    [
+     "Workstream הוא מטרה קבועה עם צוות agents: ",
+     "יש לו מטרה, זהות, environment וזיכרון. הוא רץ קודם עם ההרשאות שלך, ואפשר להעביר אותו ל-service account [6:09]."
+    ],
+    [
+     "אוטונומיה בארבע רמות: ",
+     "ב-L1 יש עצירה לאישור ב-spec, ב-PR ולפני merge. ב-L4 יש auto-merge כברירת מחדל. הבעלים מחליט על הרמה לפי מה שהוא רואה בעבודה בפועל [9:12]."
+    ],
+    [
+     "ה-validation בנוי כך שה-PR לא יכול לשנות את הכללים שלו: ",
+     "ה-risk judge קורא את ה-policy מה-mainline ולא מה-branch שהוא בודק [10:43]."
+    ],
+    [
+     "המדד הוא regret-free merge rate: ",
+     "אחוז השינויים שעוברים merge ולא דורשים revert או תיקון המשך. מודדים אותו במקביל ל-PRs של Droid ושל בני אדם, וזה התנאי ל-L4 [12:16]."
+    ],
+    [
+     "הנתונים מתוך Factory עצמה: ",
+     "בשבוע אחד באוקטובר היו כ-800 PRs, ש-Droid כתב 99% מהם וסקר את כולם. 52% מה-PRs מגיעים מ-workstreams, ו-workstream של bug reports מ-Slack עושה 53 merges בשבוע [12:16][13:48]."
+    ],
+    [
+     "המבחן שמבדיל מפעל תוכנה ממהנדסים מהירים יותר: ",
+     "\"can you name and track your signals?\" [13:48]"
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "אין ערך ל-regret-free merge rate: ",
+     "לא הוצג אף מספר, לא של Droid ולא של בני אדם. גם לא נאמר איזה פער נחשב מספיק כדי לעבור ל-L4."
+    ],
+    [
+     "מה בדיוק ההבדל בין L2 ל-L3: ",
+     "הוגדרו רק L1 ו-L4. הרמות שבאמצע לא פורטו."
+    ],
+    [
+     "הטענה ש-Droid טוב וזול יותר מכל coding agent אחר בשוק: ",
+     "נאמרה בלי benchmark, בלי מתודולוגיה ובלי מספרים [4:39]."
+    ],
+    [
+     "עלות בדולרים: ",
+     "לא הוצגו עלויות tokens או compute של workstreams בייצור. החיסכון הודגם רק על דוגמה אחת של code mode."
+    ],
+    [
+     "כשלים: ",
+     "לא סופרו מקרים שבהם workstream ב-autonomy מלאה שבר משהו, ולא תוארה פרוצדורת rollback."
+    ],
+    [
+     "מקור הנתונים: ",
+     "כל המספרים מגיעים מה-dev branch של Factory עצמה, ולא מלקוחות."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. מפעל התוכנה ומה Missions לימדו"
+  },
+  {
+   "kind": "image",
+   "file": "k_001.jpg",
+   "caption": "שקופית בהירה עם חמש עמודות שמתארות את השלבים בלולאת מפעל התוכנה. בפינה רואים את התוויות Droids ו-Human (הטקסט בעמודות לא קריא ברזולוציה של הפריים)",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "לפי Alvoeiro, מפעל תוכנה הוא מערכת שרצה 24/7 ובונה תוכנה בשליטת החברה. signal הוא כל דבר שאומר איך התוכנה צריכה להתפתח, למשל alert (בתמלול \"central alert\", כנראה Sentry) או רעיון שמישהו כתב ב-Slack. כל signal עובר את אותם שלבים, כלומר \"you standardize the process, not the output\" [0:00]. הוא מזכיר בין הלקוחות את Nvidia, T-Mobile ו-Adobe, ומדבר על מאות אלפי מפתחים."
+  },
+  {
+   "kind": "image",
+   "file": "k_002.jpg",
+   "caption": "We built the platform on five foundations: חמש העמודות Transparent, Modular, Governable, Efficient ו-Frontier",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "הוא דוחה את הדימוי של מפעל lights-out שבו נכנסות דרישות ויוצאים PRs. לדבריו, \"The best ones aren't set up like that. They're built around people instead.\" [1:33] בני אדם מחליטים מה חשוב ועד כמה לסמוך על ה-droids. לכן Factory מוכרת כלים להרכבת מפעל, לא מפעל מוכן.\n\nאת Missions הם השיקו באפריל: מתארים מטרה, מתווכחים עם ה-orchestrator עד שיש הסכמה, מאשרים תוכנית, וה-agent עובד ימים או שבועות. כשהמטרה הייתה ברורה וניתנת לאימות, זה עבד. לקוחות העלו שלוש בעיות: המוצר הניח שאפשר לתכנן הכול מראש ולא אפשר תקשורת עם ה-agent באמצע הביצוע, העלות והזמן התנפחו, וההקשר נשאר אצל אדם אחד ולא היה זמין לשאר הצוות."
+  },
+  {
+   "kind": "image",
+   "file": "k_003.jpg",
+   "caption": "Missions, Review kept adding scope: פס של 60 features לעומת פס אדום ארוך של יותר מ-200 features אחרי שנוסף review",
+   "width": 5.6
+  },
+  {
+   "kind": "quote",
+   "text": "That just kind of grew the scope of that mission from something like 60 features to over 200.",
+   "by": "— Luke Alvoeiro [3:06]"
+  },
+  {
+   "kind": "h1",
+   "text": "3. מערכת הפעלה ל-agents: harness וסביבות"
+  },
+  {
+   "kind": "body",
+   "text": "המודל המנטלי שהם אימצו הוא מערכת הפעלה. ארגון שמריץ עשרות או מאות agents במקביל נתקל באותן בעיות שמערכות הפעלה פתרו: תזמון, הרצה בטוחה של הרבה תהליכים במקביל, ושיתוף state. השכבה הראשונה היא ה-agent עצמו. agents ל-long horizon רצים אלפי turns, ולכן כל בזבוז קטן, כמו inference מיותר, tool result מנופח או prompt cache miss, מצטבר להרבה.\n\nהשינוי הכי גדול ב-harness היה programmatic tool calling, שנקרא גם code mode. במקום לקרוא לכלי אחד ולחכות לתשובה מהמודל לפני הקריאה הבאה, המודל כותב תוכנית קטנה שמריצה את כל הכלים בבת אחת ומדפיסה רק את מה שרלוונטי. בדוגמה של העברת 150 tickets ב-Linear: \"Done the normal way, that's like 30 inference requests, a million tokens.\" [4:39] כתוכנית אחת זה בערך 60k tokens. בנוסף הם מכוונים את ה-harness כך שיאזן את ה-jaggedness בין מודלים שונים, כי לדבריו כל מודל חדש נכשל בדרך אחרת."
+  },
+  {
+   "kind": "image",
+   "file": "k_004.jpg",
+   "caption": "Every agent gets its own computer: כל משימה מקבלת sandbox נפרד שרץ בענן של Factory, ב-VPC של הלקוח או על Kubernetes או EC2",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "ב-remote missions היה מחשב אחד שעשה את כל העבודה, וה-agents התחרו על אותם קבצים ומשאבים. הפתרון הוא environments: הגדרות sandbox לשימוש חוזר, שכוללות את ה-repos, הכלים וה-dependencies שה-droid צריך. control plane אחד מתזמר את כל ה-sandboxes, והם יכולים לרוץ ב-VPC של הלקוח על EC2, על Kubernetes או על כל compute אחר שכבר קיים. כך ה-compute נעשה pluggable, כמו שה-BYOK וה-auto model הופכים את שכבת המודל ל-pluggable."
+  },
+  {
+   "kind": "h1",
+   "text": "4. Workstreams: מטרה, זהות ו-orchestration"
+  },
+  {
+   "kind": "body",
+   "text": "קודם הם ניסו ארכיטקטורה של DAG: \"At first, we tried making this DAG, very complex system of agents composed together by these very strong rules, and it didn't really work.\" [6:09] היא הייתה נוקשה מדי, יקרה מדי ולא הכלילה, כלומר חזרו בה אותן בעיות שהיו ב-Missions. מה שבא במקומה הוא workstream, שמוגדר כך: \"It's a standing goal with a team of agents to support it.\" [6:09]\n\nלכל workstream יש מטרה, זהות, environment וזיכרון. הוא רץ בהתחלה בשמך ועם ההרשאות שלך. כשהוא גדל מעבר לאדם אחד, מעבירים אותו ל-service account עם credentials משלו, אתה נשאר חבר בו, והעבודה ממשיכה תחת זהות שהארגון שולט בה. במרכז יש orchestrator שמתנהג כמו scheduler. ההוראות שלו קצרות: קודם כל להאציל, לתת לכל agent תחום אחריות, ולהעביר משימות חדשות ל-agent שהתחום שלו מתאים. agents מדווחים כשהם מסיימים, כשהם נתקעים, וכשמשהו משנה את התוכנית."
+  },
+  {
+   "kind": "image",
+   "file": "k_007.jpg",
+   "caption": "מסך דמו: ה-orchestrator שואל את המשתמש How do you decide what to work on? כדי ללמוד את ההרגלים שלו ולהגדיר intake",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "ה-workstream לומד מההרגלים שלך. בדוגמה, ה-orchestrator שואל איך אתה מחליט על מה לעבוד, ומגלה שהבאגים מגיעים משני ערוצי Slack. אז הוא מגדיר intake ו-triage listener: כל 30 דקות הוא מושך דיווחים, מסיר כפילויות מול issues קיימים ב-Linear ומול alerts ב-Sentry, ומדרג כל דיווח מול המטרה של ה-workstream. התוצאה של ה-triage היא spec שאדם בודק לפני שנכתבת שורת קוד. אחרי שה-spec מאושר, אותו worker פותח PR ומלווה אותו עד שהוא מוכן ל-merge, עם review, comments ו-CI עוברים."
+  },
+  {
+   "kind": "h1",
+   "text": "5. אוטונומיה, זיכרון משותף ו-validation"
+  },
+  {
+   "kind": "body",
+   "text": "כל שלב בלולאה הוא גם רמת אוטונומיה. ב-L1 ה-workstream עוצר לאישור אנושי ב-spec, ב-PR ולפני merge. ב-L4 כל השינויים עוברים auto-merge כברירת מחדל. הבעלים קובע את הרמה, אבל הביטחון להעלות אותה צריך לבוא מצפייה בעבודה. כשה-specs מדויקים וה-PRs עוברים merge באיכות הצפויה, זה הסימן לעבור ל-checkpoint הבא."
+  },
+  {
+   "kind": "quote",
+   "text": "You don't need to decide on day one whether you trust a coding agent to own your CI health workstream off the bat. You just need to trust it to unlock the next checkpoint.",
+   "by": "— Luke Alvoeiro [9:12]"
+  },
+  {
+   "kind": "body",
+   "text": "זיכרון משותף: לכל workstream יש shared file system, וה-agents מתבקשים לשמור בו זיכרון ו-skills עם גרסאות, כדי שה-PRs ישתפרו עם הזמן. הם גם מחפשים בעצמם הקשר שחסר להם. למשל, אם ה-workstream (בתמלול \"worksheet\") מזהה שאנשים אחרים שולחים שינויים קשורים, הוא מגדיר automation שמושכת את ה-PRs שלהם ואת ההערות שהם קיבלו, ומכניסה את זה לזיכרון. אותה תיקייה משמשת גם לשיתוף פעולה. בשאלה כמו \"why checkout got slower\" ה-orchestrator שולח עשרות agents לבדוק כיוונים שונים, כל agent כותב את הממצאים שלו לתיקייה, וה-orchestrator ממזג אותם [10:43].\n\nValidation ברמת הפלטפורמה: כל PR מקבל code review, security review ו-QA ייעודי מול live preview. אחרי שכל ה-threads נסגרים, risk judge מחליט אם בטוח לאשר. ה-judge מקבל את ה-diff המדויק ו-checkout של ה-branch כדי לבנות ולבדוק אותו, אבל \"it reads its policy from our mainline branch so that the change can't rewrite the rules that it's being judged by.\" [10:43] פעם בשבוע droid עובר על הערות ה-review, מזהה על אילו מהן הכותבים באמת פעלו, ומוסיף אותן ל-review guidelines. droids יומיים מנתחים reverts, hotfixes ושגיאות Sentry חדשות, ומשייכים אותם ל-PRs שגרמו להם."
+  },
+  {
+   "kind": "callout",
+   "label": "המדד",
+   "text": "\"What we're really hill climbing on here is the regret-free merge rate, the share of changes that merge and never need a revert or a follow-up fix.\" [12:16] המדד נמדד במקביל ל-PRs של Droid ושל בני אדם, באנלוגיה לרכב אוטונומי: מאשרים אותו לכביש רק כשהוא מתרסק פחות מנהג אנושי. זה התנאי להעלות workstream ל-L4."
+  },
+  {
+   "kind": "h1",
+   "text": "6. Workstreams בייצור"
+  },
+  {
+   "kind": "body",
+   "text": "לפי Alvoeiro, Workstreams הם עכשיו הפלטפורמה ש-Factory בונה עליה פיצ'רים חדשים. הראשון הוא Migrate, חוויית מיגרציה חד-פעמית שתופסת את המקום ש-Missions תפס קודם. השני הוא continuous remediation, שמתאים למבנה המעגלי של workstreams כי העבודה בו לא נגמרת. Factory עצמה עובדת על workstreams."
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מדד",
+    "ערך",
+    "זמן"
+   ],
+   "rows": [
+    [
+     "PRs ב-dev branch בשבוע אחד באוקטובר",
+     "כ-800",
+     "12:16"
+    ],
+    [
+     "אחוז ה-PRs ש-Droid כתב",
+     "99% (ו-100% עברו review של Droid)",
+     "12:16"
+    ],
+    [
+     "אחוז ה-PRs שמגיעים מ-workstreams",
+     "52%",
+     "13:48"
+    ],
+    [
+     "Workstream של bug reports מערוץ Slack",
+     "53 merges בשבוע, autonomy מלאה",
+     "13:48"
+    ],
+    [
+     "Workstream של flaky tests",
+     "כ-40 merges בשבוע",
+     "13:48"
+    ],
+    [
+     "דוגמת code mode: 150 tickets ב-Linear",
+     "מיליון tokens ו-30 requests לעומת כ-60k tokens",
+     "4:39"
+    ]
+   ],
+   "widths": [
+    3.0,
+    2.6,
+    0.8
+   ]
+  },
+  {
+   "kind": "body",
+   "text": "לדבריו, השאלה החשובה היא לא כמה PRs עוברים באוטונומיה מלאה, אלא איך זה מתקדם: כמה מהעבודה זורמת דרך workstreams, וכמה checkpoints כל אחד מהם עדיין צריך. ככל שיותר עבודה עוברת בלי הגבלות, המהנדסים הופכים ל-regulators של המערכת. הם מחליטים אחרי אילו signals לעקוב, מה המטרות ומי הבעלים, אילו skills ו-review guidelines צריך, וכמה אוטונומיה מקבל כל workstream."
+  },
+  {
+   "kind": "h1",
+   "text": "7. מה לעשות עכשיו"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "לרשום את ה-signals: ",
+     "bug reports ב-Slack, CI jobs שנכשלים, קפיצות בשגיאות, tickets שאף אחד לא לוקח. לפי ההרצאה, רובם מחכים שמישהו ישים לב [13:48]."
+    ],
+    [
+     "לבחור signal אחד: ",
+     "את זה שמבזבז לכם הכי הרבה זמן, ולתת אותו ל-workstream ב-L1 עם כל ה-checkpoints."
+    ],
+    [
+     "להקים validation לפני שמעלים רמה: ",
+     "code review, security review, QA מול preview, ו-risk judge שקורא policy מה-mainline."
+    ],
+    [
+     "למדוד regret-free merge rate לשני הצדדים: ",
+     "PRs של agents ושל בני אדם, באותה שיטה. בלי המדד הזה אין בסיס להסיר checkpoints."
+    ],
+    [
+     "לשקול code mode: ",
+     "אם ה-agents שלכם עושים הרבה קריאות כלים חוזרות, תוכנית אחת במקום לולאה של inference יכולה לחסוך הרבה tokens."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "למה זה חשוב"
+   ],
+   "rows": [
+    [
+     "מה הערך בפועל של regret-free merge rate ב-Factory, אצל Droid ואצל בני אדם?",
+     "זה ה-gate ל-L4, ובלי מספר אי אפשר לדעת מה הסף"
+    ],
+    [
+     "איך מוגדרות L2 ו-L3?",
+     "הוגדרו רק הקצוות, ולא ברור מה הסדר שבו מסירים checkpoints"
+    ],
+    [
+     "כמה עולה workstream שרץ 24/7?",
+     "הבעיה של Missions הייתה עלות, ולא הוצג נתון עלות חדש"
+    ],
+    [
+     "האם המספרים נכונים גם אצל לקוחות?",
+     "כל הנתונים מה-dev branch של Factory עצמה"
+    ],
+    [
+     "מה קורה כש-workstream ב-L4 שובר production?",
+     "לא תוארו rollback או הורדת רמה אוטומטית"
+    ]
+   ],
+   "widths": [
+    3.4,
+    3.0
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "8. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "משמעות"
+   ],
+   "rows": [
+    [
+     "Signal",
+     "כל אות שמעיד איך התוכנה צריכה להשתנות: alert, דיווח באג, רעיון ב-Slack"
+    ],
+    [
+     "Missions",
+     "המוצר הקודם של Factory: multi-agent שמבצע תוכנית מאושרת לאורך ימים או שבועות"
+    ],
+    [
+     "Workstream",
+     "מטרה קבועה עם צוות agents, זהות, environment וזיכרון משותף"
+    ],
+    [
+     "Orchestrator",
+     "ה-agent המרכזי שמאציל משימות ומחלק תחומי אחריות, בדומה ל-scheduler"
+    ],
+    [
+     "Harness",
+     "שכבת הקוד שעוטפת את המודל ומנהלת prompts, כלים ו-cache"
+    ],
+    [
+     "Code mode / programmatic tool calling",
+     "המודל כותב תוכנית שמריצה כמה כלים בבת אחת ומחזירה רק את מה שרלוונטי"
+    ],
+    [
+     "Environment",
+     "הגדרת sandbox לשימוש חוזר עם repos, כלים ו-dependencies"
+    ],
+    [
+     "Control plane",
+     "שכבת השליטה שמתזמרת את כל ה-sandboxes"
+    ],
+    [
+     "BYOK",
+     "Bring Your Own Key: שימוש במפתחות API של הלקוח למודלים"
+    ],
+    [
+     "Adversarial review",
+     "סקירה עוינת של קוד שמטרתה למצוא בעיות"
+    ],
+    [
+     "Risk judge",
+     "agent שמחליט אם PR בטוח ל-merge לפי policy מה-mainline"
+    ],
+    [
+     "Regret-free merge rate",
+     "אחוז ה-merges שלא דרשו revert או תיקון המשך"
+    ],
+    [
+     "L1–L4",
+     "רמות אוטונומיה, מעצירה בכל שלב ועד auto-merge"
+    ],
+    [
+     "Service account",
+     "זהות ארגונית עם credentials משלה שלא קשורה לאדם מסוים"
+    ]
+   ],
+   "widths": [
+    1.8,
+    4.6
+   ]
+  }
+ ]
+}

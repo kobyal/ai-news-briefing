@@ -1,0 +1,305 @@
+[0:00] Hi everyone, I'm Luke. I lead our core agent team here at Factory. Today I want to talk about
+[0:18] autonomy and why the teams that are getting the most out of coding agents are not actually the
+[0:23] ones that are handing over like the most work on day one. It's instead the folks who are ramping up
+[0:28] autonomy gradually, one checkpoint at a time,
+[0:30] until what they have starts to resemble a software factory.
+[0:35] So for those who don't know us, factory
+[0:37] is a platform that builds Droid and then
+[0:40] a whole surface for software engineering and building
+[0:42] software on top of that coding agent.
+[0:45] Hundreds of thousands of developers
+[0:46] use us around the world at companies
+[0:48] like Nvidia, T-Mobile, and Adobe.
+[0:52] What these companies engineers are building with us
+[0:54] is really like a software factory, a system that
+[0:57] runs 24-7 and builds software under the company's control.
+[1:01] And that's a loop that takes in signals
+[1:03] from wherever information is already available,
+[1:06] turns them into changes, validates them,
+[1:08] and then learns from what production shows.
+[1:10] A signal is really like anything that tells you
+[1:13] how your software should evolve.
+[1:14] So that could be a central alert or someone's idea on Slack.
+[1:19] Every signal goes through the same stages,
+[1:21] so you standardize the process, not the output.
+[1:26] So we built that platform on five foundations.
+[1:29] It has to be transparent, modular, governable, efficient,
+[1:33] and frontier.
+[1:36] Most people picture a software factory
+[1:38] as this kind of lights out building
+[1:39] where there's no people inside of it.
+[1:42] Requirements come in one end and merged PRs come out the other.
+[1:45] And really, what we saw firsthand in the field
+[1:48] is that that's not the case.
+[1:49] The best ones aren't set up like that.
+[1:51] They're built around people instead.
+[1:54] Humans decide what matters and how we should trust droids over time.
+[1:57] And those droids earn their keep as they deliver more work that's higher quality.
+[2:02] Every company's software factory looks very different to each other.
+[2:05] So what we sell is not really this factory,
+[2:07] it's the tools and the building blocks to compose them.
+[2:11] Now it's worth kind of looking at how we got here in the first place.
+[2:15] Back in April, one of our flagship products was Missions,
+[2:18] which was one of the first multi-agent products to really take a bite out of
+[2:23] the human attention bottleneck that existed in software engineering.
+[2:27] You describe a goal, you know, like argue with the orchestrator until you were aligned,
+[2:32] you'd approve the plan, and then it would go handle implementation for like days or
+[2:36] even weeks.
+[2:37] When the goal was clear and verifiable, you really could come back to like completed work
+[2:41] pretty consistently.
+[2:43] But as more teams adopted it, we heard some consistent like pieces of feedback.
+[2:48] The first was how missions asked you to work.
+[2:50] The product assumed you could plan everything up front and then it would just work.
+[2:54] And the UX suggested you shouldn't interrupt them.
+[2:57] Machines didn't ask you any questions or provide an interactive surface for that communication
+[3:02] between you and the agent once it was starting implementation.
+[3:06] So this suits migrations and big coding feature projects, but didn't fit the bill for most
+[3:12] kinds of other work.
+[3:15] The second was cost and time.
+[3:17] That came from, honestly, the models getting really, really good.
+[3:21] I'm sure you've all seen now, adversarial review
+[3:23] is really, really good at finding these issues in your code.
+[3:26] And so at the time, we were adding adversarial review
+[3:30] into every milestone's boundary.
+[3:32] That just kind of grew the scope of that mission
+[3:35] from something like 60 features to over 200.
+[3:40] And so you ended up having a token bill and a timeline
+[3:42] that matched that.
+[3:44] And then the last one was that missions were keeping their context
+[3:46] to one person.
+[3:48] So that was fine for a single project,
+[3:50] but it meant that the rest of the team couldn't really
+[3:52] build on what that mission had learned.
+[3:55] So we went back to the drawing board.
+[3:57] And one mental model kept on coming up.
+[3:59] When you have an org that is running dozens or hundreds
+[4:03] of agents at a given point in time,
+[4:05] you actually have a lot of the problems
+[4:08] that operating systems back in the day solved.
+[4:11] How to schedule work, how to run many things at once safely,
+[4:15] and how to share state.
+[4:18] So every operating system starts with the thing that actually does the work.
+[4:22] And we wanted to revisit the agent itself.
+[4:25] Long Horizon agents run for thousands of turns,
+[4:28] and every inefficiency across of those gets multiplied.
+[4:31] So you could have an extra inference request that's unnecessary,
+[4:34] or a tool result that's pretty bloated, or a prompt cache miss.
+[4:39] All those things compound over time and lead to waste.
+[4:43] So we decided to make some pretty significant changes
+[4:45] to the harness itself.
+[4:47] The biggest one was programmatic tool calling, also known as code mode.
+[4:51] Instead of calling one tool, waiting on the model,
+[4:53] and then calling the next, we have the model write
+[4:56] a small program that executes all those tools in one go
+[4:59] and then prints out only what's relevant.
+[5:02] So there's this example here where you have 150 linear tickets
+[5:05] that are getting moved from one project to another.
+[5:08] Done the normal way, that's like 30 inference requests,
+[5:11] a million tokens.
+[5:12] But as one model-generated program, you actually
+[5:14] only have like 60k tokens, it runs much faster, and the model only sees what is
+[5:19] actually relevant to the task. The fact whether it was like successful or not.
+[5:23] So this layer of the OS is where being frontier and efficient matters the most.
+[5:27] A new model lands every few weeks and no two fail the same way. So we tune our
+[5:33] harness in such a way that evens out this jaggedness across all these
+[5:36] different models. The result is that Droid is now you know higher quality at a
+[5:40] at a lower cost than every other coding agent on the market.
+[5:45] Now, you have a faster agent, but that doesn't really
+[5:47] give you a step function increase in how much work gets
+[5:50] done inside of your system.
+[5:52] For that, you need many agents running at once,
+[5:55] and they need somewhere to run.
+[5:57] Remote missions were kind of held back
+[5:59] by this fundamental limitation in the system,
+[6:01] where there was one computer that handled all the work.
+[6:05] But to run a software factory, you
+[6:06] need a compute that scales with the volume of work
+[6:09] in the system.
+[6:10] Otherwise, every agent is fighting for the same files
+[6:13] or system resources.
+[6:14] And so that's why we build environments, which
+[6:16] are reusable definitions of the sandboxes
+[6:19] that your droids need, complete with the repos, tools,
+[6:22] and dependencies that they need to get started with.
+[6:25] The system is governable.
+[6:26] So there's one control plane that orchestrates all
+[6:30] of these sandboxes together wherever you need them.
+[6:33] They can run inside of your own VPC on EC2, Kubernetes,
+[6:37] whatever compute you already operate.
+[6:39] So your code, your data, and your network are in your control.
+[6:43] Compute becomes pluggable, just like we made the BYOK options
+[6:46] and auto model options that we provide, that provides
+[6:50] sort of like this model pluggable layer.
+[6:53] So now we had agents that were cheap enough to run all the time
+[6:57] and the compute to run many at once.
+[6:59] And so then the next question was, how do we orchestrate all this work?
+[7:03] At first, we tried making this DAG, very complex system of agents
+[7:08] composed together by these very strong rules,
+[7:11] and it didn't really work.
+[7:12] You end up having a lot of the same problems that plagued
+[7:15] missions in the first place because it was too rigid,
+[7:18] and as a result, it was too expensive to run,
+[7:20] and it didn't generalize well.
+[7:23] So what we landed on instead is something
+[7:25] that we call a work stream.
+[7:27] It's a standing goal with a team of agents to support it.
+[7:30] It has this goal.
+[7:31] It has an identity, an environment that it runs on, and memory.
+[7:36] A new work stream runs as you, and it has your access.
+[7:40] When it outgrows one person, it can be moved to a service account
+[7:43] with its own credentials.
+[7:44] So you stay on as a member, but the work keeps happening
+[7:47] under an identity that the org actually controls.
+[7:52] At the center of every work stream is an orchestrator.
+[7:55] And its job looks a lot like a scheduler in an OS.
+[7:58] Unlike the graph that we started with,
+[8:00] it assembles its agents in whatever way
+[8:02] is most natural for the model.
+[8:04] So the instructions are pretty short.
+[8:05] It's like, delegate first, give each agent an area of ownership,
+[8:10] and then for tasks that can fall into an existing area of ownership,
+[8:13] delegate to those.
+[8:15] You start by talking to it.
+[8:17] You just kind of hand things over as you think of them.
+[8:20] And then it fans out the work so then you can get the control back to you.
+[8:25] Agents report back when they finish, when they get blocked,
+[8:28] and when there's something that changes the plan overall.
+[8:32] But the work stream doesn't just stop there,
+[8:34] because it takes on more on its own,
+[8:36] and it learns from your habits.
+[8:38] At some point, the orchestrator may ask you
+[8:40] how you decide what to work on.
+[8:41] And it learns that maybe bugs are coming from two Slack channels.
+[8:46] So here, it can set up an intake and a triage listener.
+[8:50] Every 30 minutes, it can go in and pull in those reports
+[8:53] from those channels, dedupe them against existing linear issues
+[8:57] or sentry alerts that already exist,
+[9:00] and then weigh each of those against the work stream's goal.
+[9:03] So a Slack complaint and a customer error report
+[9:06] become one change.
+[9:08] The output of triage is a spec that you review
+[9:12] and you're capable of weighing in on before any code gets
+[9:16] written.
+[9:17] Once you approve a spec, the same worker opens a PR,
+[9:20] stewards it until it's merge ready,
+[9:23] and then makes sure that review, comments, and CI
+[9:26] are passing.
+[9:29] So each one of those stages actually
+[9:30] maps to an autonomy level in this system.
+[9:33] At L1, the work stream pauses for human review at the spec creation, at the PR, and before hitting merge.
+[9:41] But as you level up those levels of autonomy, you can get to L4, where you're auto-merging everything by default.
+[9:49] The owner gets to set the level, but the confidence to raise it comes from watching the work.
+[9:54] So when proposed changes are accurate or PRs consistently merge at the quality that you'd expect,
+[10:00] that's actually your cue to move to the next checkpoint.
+[10:03] And so that becomes the dial for you.
+[10:05] You don't need to decide on day one
+[10:07] whether you trust a coding agent to own your CI health
+[10:10] workstream off the bat.
+[10:12] You just need to trust it to unlock the next checkpoint.
+[10:18] So in a factory, an agent that starts from scratch
+[10:20] repeats the same mistakes the last one already did.
+[10:23] And so we built workstreams to have a shared file system.
+[10:27] Agents are encouraged to keep memory and version skills,
+[10:32] And so their PRs get better over time.
+[10:34] They're also proactive, and they go looking for context
+[10:37] that they're missing.
+[10:38] So for example, say that your worksheet notices
+[10:40] that other people are shipping related changes.
+[10:43] It sets them an automation that pulls in their PRs,
+[10:47] analyzes what they've been working on
+[10:49] and what comments they've been receiving in those PRs,
+[10:51] and then incorporates them into their memory and skills.
+[10:55] So what one agent learns, others can use,
+[10:57] and nothing starts cold.
+[10:58] That folder is also how agents work together on a project.
+[11:05] When the orchestrator spawns an agent, it's capable of telling each agent,
+[11:10] where does its results sort of belong inside of this shared folder?
+[11:15] And so every agent can read and write to the same place.
+[11:19] If you ask a work stream why checkout got slower, for example,
+[11:23] it can send dozens of agents out to track out all those different leads that you
+[11:27] have, and then ultimately each one
+[11:29] can write its findings to the folder
+[11:31] and the orchestrator can merge them.
+[11:34] Now you still need a barrier between implementation
+[11:37] and merging.
+[11:38] And for us, that barrier is platform level validation.
+[11:41] Every PR gets code review, security review,
+[11:44] and dedicated QA against a live preview.
+[11:47] And so once every review thread is resolved,
+[11:49] a risk judge then goes in and decides
+[11:51] whether it's safe to prove or not.
+[11:54] The judge gets the exact diff and a check out of the branch
+[11:56] so it can build and test it.
+[11:58] But ultimately, it reads its policy from our mainline branch
+[12:01] so that the change can't rewrite the rules
+[12:03] that it's being judged by.
+[12:06] Every week, a droid mines the review comments
+[12:09] and goes through, figures out which one authors have actually acted on,
+[12:12] and then pulls those into review guidelines
+[12:16] so that the loop improves over time.
+[12:19] We also have droids that every day run and analyze reverts, hotfixes,
+[12:24] new sentry errors, for example, and traces them back
+[12:26] to the PRs that caused them.
+[12:28] And so that also is a signal into this same loop.
+[12:33] What we're really hill climbing on here
+[12:35] is the regret-free merge rate, the share of changes that merge
+[12:39] and never need a revert or a follow-up fix.
+[12:42] We measure it for droid-ridden and human-ridden PRs side by side.
+[12:45] And it's the same way that we let self-driving cars onto the road.
+[12:49] We didn't just give them the green light.
+[12:50] We only did so once they crashed less often
+[12:54] than human driven ones did.
+[12:56] And so once AI ridden changes, break things less often
+[12:58] than human ones, and you can actually measure that,
+[13:01] then you can let them merge.
+[13:03] And that's the bar for turning a Workstream to L4.
+[13:07] Workstream is now the platform that we build new features
+[13:09] on top of.
+[13:10] So Migrate is the first one.
+[13:12] It sort of fulfills a niche in our product framework
+[13:16] for what missions used to be.
+[13:18] this dedicated one-shot migration experience.
+[13:21] And continuous remediation is the second,
+[13:24] where it follows that circular shape
+[13:25] that work streams are best suited for,
+[13:27] because there the work never ends.
+[13:31] We run factory on top of work streams ourselves.
+[13:35] And so this is what it actually looks like in production.
+[13:37] In a week in this past October, we
+[13:39] shipped about 800 pull requests in our dev branch.
+[13:42] And Droid wrote 99% of them and reviewed all of them.
+[13:46] Now, work landed in one of two ways.
+[13:48] It was either a human picking up a signal manually,
+[13:51] or increasingly nowadays, it's a work stream
+[13:53] picking it up automatically, triaging it
+[13:56] against the goal of the work stream,
+[13:58] and then ultimately writing a spec and merging it.
+[14:02] 52% of PRs that we ship right now
+[14:05] are coming from work streams themselves.
+[14:07] And some of these are operating on full autonomy.
+[14:09] So for example, the one that fixes bug reports
+[14:12] from a dedicated Slack channel merges 53 PRs per week.
+[14:16] Another one is our flaky test work stream, which merges at about 40.
+[14:22] Fully autonomous PRs aren't really the only thing worth tracking, though.
+[14:26] What matters a lot more is the progression.
+[14:28] How much of your work flows through work streams and
+[14:30] how many checkpoints does each one still need?
+[14:33] As more work flows unrestricted, your engineers become the regulators of this system.
+[14:38] They decide what signals to watch, what are the goals and
+[14:41] the owners of those, what are the skills and
+[14:43] review guidelines that you need in order to keep this code high quality
+[14:47] and how much autonomy each work stream gets.
+[14:50] And so there's just one question that tells you whether you have a software
+[14:54] factory or faster engineers, and that is, can you name and track your signals?
+[14:59] Every team already has them.
+[15:01] You have bug reports in Slack, failing CI jobs, error spikes,
+[15:05] tickets that nobody ever picks up, but most of them wait on a person to notice.
+[15:10] And so my ask to all of you is to write them down and
+[15:13] then pick the one that you waste the most time on.
+[15:16] Give it to a work stream on L1, and then set up
+[15:18] our validation experience.
+[15:20] And then you're well on your way to building software that
+[15:22] improves itself with all the signals that you choose to track.
+[15:26] Thanks, everyone.
+[15:27] And I'll be around to answer any questions today.
+[15:43] Thank you.

@@ -1,0 +1,783 @@
+[0:00] .
+[0:07] All right. So with that false start out of the way, let's get started.
+[0:17] The title of this talk is Forget AGI, You're Surrounded by Low-Hanging Fruit.
+[0:24] fruit. And the reason for that is that I found with a lot of engineers, when they got access
+[0:32] to these agents, everyone sort of starts behaving like this. Sort of like becoming architect
+[0:42] astronauts, making these super complicated setups. If that is the stuff you like, that's
+[0:50] That's totally fine, you do you, but you're probably in the wrong room.
+[0:55] I like to actually only solve the problems that I actually have today.
+[1:02] And I'm gonna go through some examples of that.
+[1:09] I don't know about you, actually I do know, because it happens to everyone.
+[1:14] When you start working with an agent and they make something cool, you land it, you do another
+[1:18] maybe you work on a team, everyone starts using these agents, feels really cool, and
+[1:23] before you know it, your code base looks like this. And everyone's sort of wondering how
+[1:32] we deal with this mess, how do we deal with all the PRs, how do we control this? And what
+[1:42] I find works for me is it actually feels so simple that I'm almost embarrassed to talk
+[1:48] about it at such a fancy AI conferences here, but it's basically just stop trying to one
+[1:53] shot your way to a solution. So when you ask the agent to do something, almost always when
+[2:01] it's done, I basically just have this static prompt that's the same every time that I just
+[2:08] fire as a follow-up prompt. It reads something like review your complete body of work, identify
+[2:16] Missed opportunities for simplicity and apply them. Reuse code that makes sense to be shared.
+[2:22] Remove code that now is dead. Find leftovers from previous attempts. And find shortcuts
+[2:29] you took. Sometimes when a new model comes out, I tweak it a little bit. But it's basically
+[2:35] the same. I'll put the slides online after the talk. So feel free to take pictures. But
+[2:40] be able to find them afterwards. And I find that by just doing this one static followup
+[2:48] prompt after every implementation task has a drastic effect on basically slowing down
+[2:54] your path to that living room that you just saw. The next thing that I like to do is looking
+[3:05] at the diff stats, so it's plus 23, 28 minus three,
+[3:11] and I like that because it gives,
+[3:14] I always have an intuition on how much code
+[3:18] the task should have been,
+[3:20] and if the stats are out of line with that,
+[3:23] that's like a red flag for me to sort of get
+[3:26] a little bit closer, and if it's not,
+[3:28] then if it's in line with my intuition,
+[3:31] then that's not a red flag.
+[3:35] And actually I love to split it up like this,
+[3:37] where you have a separate plus minus for your production code
+[3:41] and a separate plus minus for your tests.
+[3:44] Because a plus 800 on a test is maybe okay,
+[3:49] but plus 800 on the implementation code
+[3:51] when you only asked it to do something simple,
+[3:55] that is not okay.
+[3:58] In your use cases you might have different buckets, right?
+[4:00] You might want to split it up between evals
+[4:03] and like however your project works.
+[4:08] And the next thing is slash review.
+[4:11] I do this almost always, and to be honest,
+[4:14] I haven't found a workflow that really works well,
+[4:17] and I asked my little Twitter bubble
+[4:19] on who actually does have a review workflow
+[4:22] that they're happy with,
+[4:23] and I must say the findings are all over the map.
+[4:29] No one seems to be very happy.
+[4:33] There's people that do it all by hand.
+[4:34] There's people that use tons of sub-agents.
+[4:37] There's people that use different models.
+[4:41] I was hoping to sort of like find like a golden ticket,
+[4:44] but I haven't found it myself yet.
+[4:47] I noticed that a lot of people,
+[4:49] when they talk about Code Agent Review,
+[4:54] they use this word adversarial.
+[4:56] And I'm not sure what they actually mean.
+[4:59] I think some people mean that you use a model
+[5:03] from a different company.
+[5:05] Like if you made it with Opus,
+[5:06] you would have it reviewed by GPT.
+[5:11] I think some people maybe they mean
+[5:13] that they sort of like write a really sort of mean prompt,
+[5:17] you know, like to try to make this guy
+[5:21] slow down as much as you can.
+[5:24] What I, when I say it,
+[5:27] or actually I rarely use the word
+[5:29] because it's so vague, but I like to do my review
+[5:32] with the empty context.
+[5:33] So instead of having the same agent do the review,
+[5:36] since these agents have sort of like this trajectory
+[5:39] of that they like to stay on the same path,
+[5:44] I like to start a new one with new context.
+[5:47] And the common failure mode that I have in my reviews
+[5:52] is that the review, like if you ask an agent
+[5:55] to find problems, it's gonna find problems.
+[5:59] whether they exist or not.
+[6:02] And I find that very often you get these review findings
+[6:06] that feel like if a bomb blows up
+[6:11] in two Amazon regional availability zones,
+[6:15] at the same time, the modification date
+[6:17] on your file might be wrong.
+[6:20] And sort of like super niche stuff like that.
+[6:24] So what I like to do is ask the review agents
+[6:27] to not only come with the finding,
+[6:28] but have every finding come with a proof
+[6:32] that a user can actually hit it.
+[6:34] So that proof can be an integration test
+[6:37] or it can be like a playwright script.
+[6:39] It depends on the kind of product you are making.
+[6:43] And I do find that that really helps
+[6:47] in sort of like the agent not endlessly adding tons of code
+[6:51] to fix all sort of like fictional edge cases.
+[6:55] But it does, it is very slow.
+[6:58] It takes a lot of tokens, it takes a lot of time,
+[7:01] and I hate it.
+[7:03] There's also people, by the way,
+[7:05] that say I stopped using review completely.
+[7:10] I'm not quite there yet because the review
+[7:14] does actually find a lot of things also
+[7:17] that look quite scary, but I thought
+[7:19] that was an interesting data point.
+[7:23] All right.
+[7:24] My main trick is basically looking at what other people do and stealing their good ideas.
+[7:33] But I would recommend everyone to do that, maybe from this talk or any of the other talks
+[7:38] here at the conference, but always try, like don't copy in like an entire skill library
+[7:44] into your project, but read it and make it your own.
+[7:49] Because we all think we're sort of programmers, but actually everyone works on a completely
+[7:54] different kind of challenge.
+[7:58] I often find that if you work on an application, then maybe the code is not that important.
+[8:08] It's a means to an end.
+[8:10] And if you can still change the code later without changing the application, that's okay.
+[8:14] If you're writing a library, then your code is the actual product.
+[8:20] But then people that work on libraries and applications are all here at this conference talking about the same thing
+[8:27] and being surprised that the other one cares about code much more or less than themselves.
+[8:35] Okay, so all of the adaptations of other people's idea that I like to do are all sort of around the area of what I like to call
+[8:42] cognitive ergonomics. I just learned that word last week. I love using it.
+[8:51] All right. I put in a reminder to myself to kick off some work. Let's go here.
+[9:00] This will become clear later, but I'm going to ask, take the red parabola from the curve
+[9:08] through tips lesson and make it a rainbow.
+[9:14] Let's kick that off.
+[9:16] And then I'm gonna go here and say,
+[9:21] take the PyCodingAgent's source code
+[9:25] and change the settings screen to be all animated rainbow.
+[9:33] All right, we'll come back to that later
+[9:36] but I wanted to make sure that you saw me
+[9:38] actually type that in.
+[9:41] This is me.
+[9:43] Sometimes I have an idea,
+[9:45] and I need to feed that idea to the coding agent,
+[9:50] to the machine somehow.
+[9:53] The machine goes to work,
+[9:54] and out comes something that I need to evaluate.
+[9:59] I like to call this problem on the left
+[10:01] of explaining what it is that you want the agent to do,
+[10:05] to call that aligning, and then I call this part
+[10:08] on the right evaluation.
+[10:11] And I wanna start by talking about this process
+[10:13] on the left of aligning.
+[10:16] There's a few techniques that people like to do.
+[10:19] One of them is this interview style technique
+[10:21] where you ask the agents to interview you
+[10:24] about what you want.
+[10:26] There's this friendly chap, Matt Pokok,
+[10:28] who has an amazing library of skills.
+[10:30] You should check them out.
+[10:32] And he has this grill me skill that a lot of people,
+[10:34] including myself, have been using for a long time.
+[10:39] But at some point, I stopped liking it.
+[10:43] And this, because this is sort of like a live shot of me,
+[10:48] the moment I have to read another paragraph of Markdown.
+[10:53] I just can't do it.
+[10:55] It's too much Markdown.
+[10:56] I've never read this much stuff in my life.
+[10:59] It is walls of text everywhere from breakfast to dinner,
+[11:04] I get exhausted.
+[11:06] And so I wanted to try to find a way to have a less exhausting way to do this
+[11:12] alignment process.
+[11:14] And I want to show you what the grill me thing looks like.
+[11:21] So when you ask it for some random task up here, you get these rounds of
+[11:26] questions, right?
+[11:27] You get a question and then with four answers and with the recommendation.
+[11:31] And then you get a whole list of those.
+[11:34] And then you can do a few rounds of that.
+[11:37] But I found that almost always I would take the recommendation.
+[11:43] So I'd spend all this time and energy reading all these alternatives
+[11:48] that I actually turned out to not want to do.
+[11:51] And then take the recommendation anyway.
+[11:56] So I took Matt's good idea and I made it my own and let's see, I called it L plan for
+[12:08] lack of a better word. L is just for Lucas. It sounds maybe pompous but I don't like to
+[12:16] call it actually, I like to having a little bit of a weird identifier for a skill so that
+[12:23] When you use it, you know that the agent's actually gonna use the skill.
+[12:28] Whereas if you just call it plan, you have no idea if it might use yours or
+[12:32] not.
+[12:34] And what it does is,
+[12:40] instead of phrasing all these options as a question with a bunch of answers,
+[12:46] and a recommendation, it takes that recommended answer and
+[12:50] it phrases it in the shape of a statement of like, this is what I'm going to do. So
+[12:57] it's going to be like this, it's a decision, and then here under two there's a decision,
+[13:03] and under three there's a decision. And the way it's prompted is that it puts the big
+[13:08] decisions first, and it puts the decisions that sort of like build up on that below it.
+[13:16] So I would, in my tired markdown shape, I would read through one and I'd be okay, I
+[13:25] like that. I'd go through two, be okay, I like that. And then maybe on three, maybe
+[13:30] I'm not so sure. And then I have all the details in this foldout here. So the foldout has the
+[13:39] rationale, the background, like why does the agent actually recommend this. And it also
+[13:44] has a bunch of labeled alternatives. What I like mostly is that these two foldouts,
+[13:54] I'm sure they have tons of stuff, but I never had to fold them out because I don't care
+[13:58] because I was happy with what was here at the top.
+[14:05] Not only is reading walls of text exhausting, but also responding to walls of text can also
+[14:12] be exhausting. And I try to deal with that with this, let's call it like a protocol between
+[14:19] the skill and myself. It allows me to for instance respond to this entire wall of text
+[14:29] by just saying 3B. And the skill is sort of like prompted to understand what I mean when
+[14:36] when I say 3B. And what that means is I implicitly accept 1 and 2, I reject 3 because I want
+[14:46] the alternative 3B, and it makes the skill or the agent assume that I have not read 4,
+[14:53] 5, and 6. So I can just read up until the point that I no longer agree. I decide on
+[15:03] going in a different direction there.
+[15:04] And I don't need to read the rest.
+[15:06] And I hit 3B and when the agent responds,
+[15:11] it will always give you the summary on confirming with you
+[15:16] how it interpreted your very terse response.
+[15:21] And then it will come back with basically the next round
+[15:26] until you get tired of it and then you just say implement
+[15:29] and you're good to go.
+[15:33] Let me see how we are doing.
+[15:42] I should not forget to look at the questions,
+[15:44] but so far we, this is also the QR for the questions
+[15:47] by the way, but if questions remain so few and far between,
+[15:52] you're also welcome to just yell it out.
+[15:56] All right.
+[15:59] So the other part, so we talked about this aligning here.
+[16:02] The other part that you have to do
+[16:06] is evaluate the agent work.
+[16:08] And I guess it's sort of like a theme of this talk,
+[16:12] but this can also be exhausting.
+[16:16] And I wanna show you how I like to evaluate agent work.
+[16:22] Like the tool you've been seeing me work around here
+[16:25] is a tool I made for myself.
+[16:27] I'll talk a little bit more about that later.
+[16:29] And we'll go to these two work items that we started.
+[16:38] Cool if the Wi-Fi works.
+[16:43] So you'll see here that the agent provided,
+[16:49] the agent made the red parabola of this math tutor project
+[16:55] that I happened to be working on into a rainbow.
+[16:58] And, ooh, nice.
+[17:02] But the way I prompt the agent is to,
+[17:08] I make it do the legwork of my evaluation.
+[17:12] So I force it to think what would be convenient way
+[17:17] for me to evaluate it, and the agent knows
+[17:20] the tools it has in this environment,
+[17:22] and it knows it has an inline browser.
+[17:24] So it opens the browser, but it makes sure
+[17:27] to not open the browser at the beginning of this math project,
+[17:31] but it opens it in the correct lesson,
+[17:34] and you'll see at the bottom here actually,
+[17:36] that this is not the start of the lesson.
+[17:38] Like the lesson actually is over here,
+[17:41] but it basically sets it up precisely
+[17:44] so that when I show up,
+[17:47] I don't have to do all this leg work myself.
+[17:50] I can make up my mind about this rainbow,
+[17:53] and I can move on with my day.
+[17:57] A similar thing happens here with the PyCoding agent.
+[18:02] This is maybe a little bit of a meta example,
+[18:05] but imagine you were actually working
+[18:08] on the PyCoding agent,
+[18:10] and you want to change how the settings look.
+[18:13] This is the same prompt mechanism where I invite the agent
+[18:18] to think about what would be a convenient way
+[18:22] for me to evaluate this work,
+[18:24] and what it did is it opened a terminal,
+[18:27] it started the newly built PyCoding agent,
+[18:30] but instead of leaving it there,
+[18:32] you can actually see that it went into the settings screen.
+[18:37] We can immediately see this animated rainbow here,
+[18:40] and I think if we go,
+[18:44] if I open up the stuff it did over here,
+[18:47] you'll probably find, here, look at that.
+[18:51] It actually did a Tmux send keys.
+[18:54] So that means it's sending literally key presses
+[18:58] into that running program to get it into a state
+[19:03] so that when I show up, I don't have to do all this bullshit.
+[19:07] I can look at the animated rainbow
+[19:09] and see that that's an awesome rainbow.
+[19:17] Let me take a question.
+[19:18] What is the balance between time saved by skills
+[19:21] versus the time spent developing, refining the skills. That is a good question. I feel
+[19:30] like I usually start making the skill too late. I think if you've done something three
+[19:40] times, two or three times, that I would say for me, the fourth time I don't feel great
+[19:48] about myself anymore. You also don't want to make this perfect generalizable skill for
+[19:54] every little part that you do, but if you find yourself, especially if you find yourself
+[19:59] like re-explaining the same thing more than once or twice, that would be a good point
+[20:08] to not necessarily make a skill but to make sure that you don't have to type that again.
+[20:13] Whether that is, you know, some comment in the code,
+[20:17] an agent's empty change, a skill, whatever it is that
+[20:20] allows you to not have to do that again.
+[20:30] There's a question asking that,
+[20:33] saying that like, that a lot of these techniques look
+[20:36] reactive, sort of like responding to the code
+[20:40] that the agent produces after.
+[20:42] It does it, that I would say that is true
+[20:48] for this evaluation phase, but for all the stuff
+[20:52] that I was shown with the L plan stuff
+[20:55] with the aligning phase, that actually happens
+[20:58] before the agent goes to work.
+[21:01] So I'm not sure I understand that part of the question.
+[21:09] I showed this, I showed this.
+[21:12] I like this picture because this is what I feel like
+[21:17] when I work with agents.
+[21:20] I'm not sure if anyone here plays chess,
+[21:22] but there's this, how do you call it?
+[21:27] Variant of playing chess where you play against
+[21:30] many different people at the same time.
+[21:33] And when we do that variant, we have a rule
+[21:38] that when the guy that's playing everyone,
+[21:41] You have to wait for the guy to arrive at your chessboard
+[21:45] before you are allowed to make the move.
+[21:48] And that to me sort of like feels very close
+[21:51] to having the agent do the evaluation work.
+[21:53] Like you optimize the whole system for the convenience
+[21:57] of the operator who is working with 20 of these.
+[22:02] Or 10 or two, doesn't really matter how much they are.
+[22:04] All right, so we spent good time aligning with the agent. We evaluated its output, and now
+[22:20] what? The way I look at it, there's only a few options that you can do. You can table
+[22:28] flip and realize that it's never going to work because some reason you asked for the
+[22:34] wrong thing or your idea was horrible but you only realized later. You can clarify,
+[22:43] you can do a follow up prompt because it was almost great but you need a little bit of
+[22:52] of a change, but the more important way to respond
+[23:00] is to actually open up the machine and figure out
+[23:04] why it didn't give you the result you wanted
+[23:07] in the first place.
+[23:08] That kind of loops back to the question we had before,
+[23:11] like how many times do you go before you actually
+[23:18] do something about it?
+[23:19] Option three here is doing something about the agent
+[23:23] not producing the thing you want.
+[23:26] And it can have many shapes.
+[23:29] It can be as simple as adding a line to your agents MD
+[23:32] or improving your CLI dash dash help output.
+[23:41] It can also be restricting freedom.
+[23:44] When I was working on this development environment tool here,
+[23:47] the agents were constantly adding UI elements that were off.
+[23:52] Like some of them had a tool tip,
+[23:53] other ones didn't have a tool tip.
+[23:55] The padding was a bit off on that one.
+[23:57] Some had an animation, others didn't have an animation.
+[24:00] And at some point, I must admit, it was way more than three.
+[24:05] I was like, okay, I can't stand it anymore.
+[24:08] We need to go into the system and find a way for the agent
+[24:13] to not make this mistake anymore.
+[24:15] Because this system that I talk about here,
+[24:17] like this thing, it's not only the coding agent, right?
+[24:19] It's the coding agent with everything around it.
+[24:25] And an example of that restricting freedom,
+[24:28] what I like to do for that is this guy here.
+[24:33] I did like, I'm not sure how designers call that.
+[24:37] I called it like a design catalog.
+[24:40] It's basically I designed or had the agent design
+[24:45] all sorts of buttons, popups, sliders,
+[24:48] all the different UX elements that I had in my app,
+[24:52] and put it all into sort of like one system,
+[24:55] and then only with that,
+[24:58] I made sure that it looks great on mobile,
+[25:01] and it looks great on desktop,
+[25:03] and basically all this sort of annoying work,
+[25:06] I did it on this, and then,
+[25:12] what else do we have, popups,
+[25:14] I mean, this is just your regular web stuff.
+[25:16] And then I forced the agent to exclusively use
+[25:22] UI elements from the design catalog,
+[25:25] or the design system, and stop being able to do
+[25:30] things sort of like off the cuff.
+[25:34] And a third one that you will have in this conference a lot
+[25:40] is improving verification, right?
+[25:44] I expect actually many talks at this conference to be about this.
+[25:48] It's super important if you are unable to let the agent check itself,
+[25:54] if the work is good, then if the agent cannot do it, you have to do it.
+[26:00] And we are all tired, so let's have the agent do it.
+[26:05] And one example of having the agent do it that I would like to call out,
+[26:10] that I found recently that I really like
+[26:13] is this iOS serve sim tool by a guy called Evan, even.
+[26:20] I'm not sure.
+[26:24] What it does is, actually maybe I should first
+[26:27] explain my problem.
+[26:28] So when I work in my tool and when,
+[26:31] I'm not sure if everyone here works locally,
+[26:33] but I like to work with cloud agents a lot.
+[26:37] All my cloud agents are on Linux,
+[26:38] but on Linux you cannot test iOS.
+[26:40] So, what do you do?
+[26:43] And you could say, well, you know,
+[26:46] most of the things I make are not iOS apps,
+[26:48] but they are actually web applications,
+[26:50] and the web application needs to be great on iPhone.
+[26:54] So what I do is, I have like one Mac Mini,
+[26:57] and all my Linux boxes have SSH access to it,
+[27:00] and then on the Mac Mini, they can run their emulator,
+[27:03] and then Evan has this amazing tool
+[27:06] that lets you stream the image
+[27:09] from that remote Mac emulator through all these boxes
+[27:13] into your browser.
+[27:15] I'm not sure if our WiFi is up to par with that.
+[27:22] It looks like it's not, let me ask that again,
+[27:26] maybe we'll come back to this, but oh, here we are.
+[27:28] Look at this.
+[27:29] So he has this emulator here, controls for the emulator
+[27:33] where you can have all these rare iOS settings,
+[27:36] And then, oh look at this.
+[27:40] So this is my remote development environment
+[27:43] that is running on a Mac Mini in Amsterdam.
+[27:47] And actually the thing I use it most for
+[27:49] is allowing the agent to test out this soft keyboard.
+[27:56] Not sure if you're aware with the soft keyboard on iOS,
+[27:59] but like it pops up from the bottom.
+[28:01] You have no idea how far it gets,
+[28:03] but your own UI needs to accommodate it anyway.
+[28:09] Looks like the connection is a bit slow,
+[28:11] but by giving the agent access to a iOS emulator,
+[28:16] even if it's on a different machine,
+[28:18] it meant that basically this thing that kept on breaking,
+[28:22] which was the soft keyboard pushing away all my buttons
+[28:25] into wrong locations, that problem completely went away.
+[28:33] There's a question coming in, grill me asks some questions that I don't even
+[28:40] understand what the agent is talking about, which makes me use the bro skill.
+[28:47] How do you deal with this?
+[28:49] I don't have that problem a lot, to be honest.
+[28:58] I think if the agent would ask me a question I don't know yet, I would just say that I
+[29:06] don't understand. I heard good things about the slash bro thing that people like it a
+[29:13] lot. I haven't tried it myself. But obviously, if you were in this interview situation with
+[29:20] it is important that you understand the question.
+[29:26] Although I must say, on a bit of a tangent,
+[29:30] I have found sometimes I'm too lazy to do an interview.
+[29:33] Right, like if I think the agent will probably do an okay job.
+[29:36] I have this sort of 100% vibe based feeling
+[29:40] that if you do this sort of like grill me
+[29:43] or L plan style thing anyway, and you don't even read it.
+[29:48] you just assume that the recommendations will be okay.
+[29:52] I have a suspicion that the agent will actually do a better job
+[29:56] than when you don't do it.
+[29:57] Because it will have sort of like all the high level
+[30:01] and lower level sort of like the bigger decisions
+[30:04] in the context as it does the work.
+[30:08] I haven't done evals and checks on that,
+[30:10] life's too short to sort of like test every hypothesis like that.
+[30:14] I actually find that incredibly annoying part
+[30:19] of this new way of working that you,
+[30:22] as a programmer and a developer,
+[30:24] you're used to things being exact and precise.
+[30:28] And now, I'm here on stage saying that I have a vibe
+[30:32] that if you do it, it might get better.
+[30:36] And then everyone's like, yeah, I could try it.
+[30:39] Maybe, we also don't know.
+[30:40] Yeah, I also don't know.
+[30:42] This is engineering in 2026.
+[30:48] All right.
+[30:51] That was a long detour.
+[30:51] We were at option number four of the things you can do
+[30:55] when you are done evaluating.
+[30:57] And the easiest thing you can do is just be happy
+[31:01] and accept the changes.
+[31:03] That looks different for everyone's project.
+[31:06] Your project could be pushing straight to main.
+[31:08] For someone else, they might have this horrible
+[31:11] process where you have to make a PR and then wait on humans and wait on computers and wait
+[31:17] on agents. I've been lucky the last few years to work mostly alone, so I just get to push
+[31:23] straight to main. I can highly recommend it. The way I like to do that, for instance, let's
+[31:35] Let's take this parabola, right?
+[31:38] I have this land button here.
+[31:41] Like, the static prompts that I use a lot,
+[31:44] these prompt templates, you can find them
+[31:45] in the PyCoding agent that I like.
+[31:48] So I copied them into my thing.
+[31:50] I have one that's called commit and land your changes,
+[31:54] rebase if necessary, and then delete the workspace.
+[31:59] And I know it sounds silly because it's such a small thing,
+[32:02] But I absolutely love this, because it means that the moment
+[32:08] I hit enter on this prompt, let me just do that now,
+[32:13] I can forget about it.
+[32:15] It's out of my brain, I don't have to remember
+[32:18] that this thing exists, and I can trust that either
+[32:22] those changes are going to land in main,
+[32:25] or the workspace is gonna come back with the problem,
+[32:29] you know, like a rebase issue or whatever,
+[32:31] But then it will find me.
+[32:34] But my mental bandwidth is sort of like conserved.
+[32:37] It's not like another thing I have to keep in my mind.
+[32:41] You can see that by now it actually deleted itself.
+[32:57] So happy with my past self.
+[33:00] There's a question, how much importance do you give
+[33:02] to the top of the pyramid verification testing,
+[33:05] like emulating iOS or web browser testing?
+[33:08] Is it always worth investing time in?
+[33:11] I am in team, only solve the problems you actually have.
+[33:16] So in the beginning I don't do anything,
+[33:20] and then if I am for the fifth time
+[33:22] sending my agent a screenshot about the soft keyboard on iOS
+[33:26] being rendered over the send button,
+[33:30] then it becomes a problem I actually have,
+[33:34] and then I try to fix it.
+[33:40] I must say I have found,
+[33:45] like giving the agent access to something,
+[33:48] I mean it always has, I can always use Playwright,
+[33:51] but giving it access to check its own work,
+[33:53] to do verification, I have found that
+[33:55] always to be useful because who's really helping who here, right?
+[34:01] Like is the agent helping me do work
+[34:03] or am I helping the agent do its work?
+[34:06] I like to pretend that we're still in a phase
+[34:09] where it should be helping me.
+[34:15] Oh, there's a question what the rest of the prompt was.
+[34:17] Let me bring it back to you.
+[34:19] Commit and push your work, rebase when necessary.
+[34:22] When successful, delete this workspace.
+[34:25] It's not that this specific prompt is magic,
+[34:27] that it's just the concept I want to bring across
+[34:31] that you can make your own tools,
+[34:33] you can mold your own tools in your own workflow,
+[34:35] and that what I like to do is optimizing
+[34:40] for my own mental bandwidth, for my cognitive ergonomics,
+[34:45] making things that's easy for me because I'm tired.
+[34:49] I'm reading a lot of Markdown.
+[34:50] I'm also productive, but it's this weird new feeling
+[34:54] of tired and productive and overwhelmed,
+[34:57] but I also enjoy it, it's weird,
+[34:59] but I don't enjoy sort of having to keep
+[35:04] all this small stuff in my head.
+[35:07] I have another example for that coming up.
+[35:12] Because when you get better at working with the agent,
+[35:17] you can give them bigger tasks,
+[35:19] and bigger tasks take a longer amount of time,
+[35:22] and then you're in a situation where you just sit there.
+[35:28] Maybe I should try that actually.
+[35:31] And would it help with being so tired,
+[35:34] but for some reason I don't
+[35:37] because I feel I need to be more productive
+[35:39] and I add like another one and another one.
+[35:43] And I really like when my tools have a zero friction way
+[35:49] of adding a new parallel work stream.
+[35:52] Right, like if the way you work has friction
+[35:57] to create a parallel work stream,
+[35:59] because you need to add a new work tree manually
+[36:03] and then open up a new VS code for that,
+[36:05] and a new browser, for me that is already too much.
+[36:12] Fortunately, there's like one or two tools on the market
+[36:16] that let you work with multiple agents at the same time.
+[36:22] And when I saw this, I thought, yeah baby,
+[36:31] obviously this list is gonna need one more.
+[36:38] So this is the thing that I built,
+[36:40] it's called agentsinthecloud.com.
+[36:43] I made it for myself, but at some point I had spent
+[36:47] so much time in it that I figured
+[36:49] I'd make it available for everyone.
+[36:52] It's free, it runs on a computer.
+[36:55] Actually the name is horrible, Agents in the Cloud.
+[36:59] There was this Paul Graham tweet that made me do it
+[37:01] because he said something like, yeah, there's always
+[37:04] a .com that you're looking for but you don't have it
+[37:08] because you're too attached to whatever bullshit name
+[37:12] you have now.
+[37:14] And that was like a gut punch.
+[37:15] I was like, oh shit, that was me.
+[37:17] And then I hit the trigger, bought this domain name
+[37:20] too quickly because the agents actually do not live
+[37:22] the cloud. Yes, they are cloud agents, how people like to think on it, but the agents
+[37:28] actually live on your own machine in your own closet, which I like because then you
+[37:34] don't have another dependency. And you can use whatever model and whatever subscription
+[37:40] you want. I like that because this whole last year I was an open AI fan and I was always
+[37:47] on the OpenAI models because they were best, but now Opus 5.5 is out and it would really
+[37:52] suck if when Opus 5.5 ships, you know, none of my tools and workflows work anymore. I
+[37:58] want to be able to hop on the fastest horse whenever I can. Oh, yeah, I like it. Maybe
+[38:05] you like it. Feel free to use it. Feel free to not. And I want to show a few more things
+[38:13] in it about that sort of parallel work stream. So I showed the slash land which is a way
+[38:20] to preserve your mental bandwidth. Another way to preserve your mental bandwidth, do
+[38:27] you know how when you are working on something and you are deep in the zone and you are very
+[38:31] focused and then you see something that's wrong, there's a typo somewhere or maybe your
+[38:38] quit button has too much padding on the right side. Or whatever big or small thing you have
+[38:45] and you really don't want to forget about it, but you also really don't want to deal
+[38:51] with it right now because you were focusing on something. And previously what I would
+[38:55] do is I would just write it like in a notebook or in Apple Notes, but what I do now is I
+[39:01] use this Launch Composer feature. So let's say I'm working here and I see something that's
+[39:06] off in, let's say I was doing this, this guy, no.
+[39:15] Actually, let me, how much time do I have?
+[39:17] I think it might still be okay.
+[39:22] So each of these things on the left here
+[39:25] is like a little computer, like a little docker thing.
+[39:29] You have a full terminal window here.
+[39:34] You can do all your terminal things.
+[39:36] I can do npm run dev, you have a full VS code.
+[39:41] Oh, I should actually show a feature that I like.
+[39:47] Wow, this internet is hard.
+[39:49] You can add like the server is listening on 3000
+[39:55] in this workspace and you can do like an inner browser here
+[39:59] where you also say 3000 and that's inside the workspace
+[40:03] and you hit your own thing like that.
+[40:07] You have a full VS code.
+[40:09] I'm not sure how many people here still write code.
+[40:16] I don't actually write that much, but I do read a lot.
+[40:19] So I try, like this tool sort of gives you,
+[40:22] it is remote development,
+[40:24] but it tries to make it really feel local.
+[40:27] And then when you have an agent working here,
+[40:29] you could say like,
+[40:30] like make the mountains more rugged.
+[40:34] The agent works in the same workspace
+[40:36] on the same computer as here.
+[40:38] But if you go to a different workspace,
+[40:41] you get the terminal and the browser
+[40:43] and the agent from there.
+[40:45] Because at some point, a problem I actually had was
+[40:48] when I worked with multiple agents just on my Mac,
+[40:53] I lose track of ghosty windows,
+[40:55] I lose track of which VS code would belong to which thing,
+[40:58] which browser was connected to which thing,
+[41:00] and it was a very high friction way
+[41:03] to add a parallel workstream.
+[41:07] If I wanna add a parallel workstream here,
+[41:11] I would do this launch composer, and I would say,
+[41:18] let's do adjust the model catalog UI.
+[41:24] I don't know.
+[41:25] And what I want you to look at is like,
+[41:27] what happens if I send it, which is nothing.
+[41:32] Most tools when you do a prompt like that,
+[41:37] either you need to first make your own little sandbox
+[41:41] workspace and then start the agent in there
+[41:43] and then type the prompt in there,
+[41:46] but what I like is that that stuff happens automatically
+[41:50] and it keeps me at wherever I was
+[41:52] that was requiring my focus.
+[41:55] So it's just basically a very convenient way to take notes.
+[42:01] It's a note taking workflow and instead of just writing it down
+[42:06] in your notebook, you store your to-do list as a list
+[42:11] of computers that have an agent that already took
+[42:15] a first stab at the work and you can see that it is working
+[42:21] there, at some point it will be done, might be tonight,
+[42:24] might be tomorrow, I don't care.
+[42:26] I know that I am no longer on the hook
+[42:29] of having to remember this thing that I saw
+[42:32] that was broken.
+[42:34] And that is sort of like the,
+[42:36] that is the perseverance of my own mental bandwidth
+[42:41] that I care about.
+[42:43] Let's see, I guess we have some
+[42:47] rugged mountains here.
+[42:48] All right, a few more random stuff
+[42:52] that I want to show that really works for me.
+[42:57] Really sort of like living in the future kind of moment,
+[42:59] but asking an agent to do end user testing on your product,
+[43:07] telling it that you may not look at the source code,
+[43:10] but just use it as the website instructs you to,
+[43:16] and use the app as a normal user,
+[43:19] and then when you find something that's unclear or a bug
+[43:22] that you should create a finding using a narrated video.
+[43:27] And another thing I like to do is have it,
+[43:30] when it has a finding, already produce a prompt
+[43:33] for the coding agents if I decide I want to do that.
+[43:39] I don't know, like I've never felt more sort of like
+[43:41] in the future than seeing a computer, try your product,
+[43:45] totally sort of like roasting it, you know,
+[43:48] like it wasn't clear from the website how to install it.
+[43:52] It was like the installer didn't work on my computer.
+[43:59] It really helps me finding and fixing tons of stuff,
+[44:03] so the flow basically becomes like this,
+[44:05] instead of me having an idea there's like another machine
+[44:08] here that is testing the product for me.
+[44:13] I am not as far, like you could argue, well,
+[44:17] does it really make sense for me to still be here?
+[44:22] In my current workflow, yes.
+[44:24] Like the findings are not sort of like that high of a volume
+[44:27] that I care about automating it.
+[44:29] And not all of it that it reports is super amazing,
+[44:32] but I still really like it.
+[44:37] The narrated video I mentioned is a form factor
+[44:41] that I have a skill for on my skill thing here.
+[44:46] I love it.
+[44:48] I don't like it, like I love it for,
+[44:50] Like, let me show you one actually here.
+[44:52] I'm not sure if the audio works.
+[44:55] Let's add a latte to the order.
+[44:57] One latte, 350.
+[44:58] So far, so good.
+[45:00] I'd like two, so I press plus.
+[45:02] The quantity jumps to 11, and the total to 38.50.
+[45:08] Press plus again, and it's 111 lattes for 388.50.
+[45:16] Honestly, I'm not sure about the actual audio track.
+[45:19] I will have to see how often I use that.
+[45:22] But making like the form factor of a video
+[45:26] where the tester actually shows in video format
+[45:30] what is the problem, including like the subtitles
+[45:35] at the top and karaoke style, I find makes it much easier
+[45:41] for me to understand what is going on.
+[45:44] The audio track is maybe taking it a bit too far.
+[45:49] but seeing the words karaoke in as the mouse does stuff,
+[45:53] I find incredibly useful.
+[45:57] I do this for this flow where the agent
+[46:01] is doing end user testing for me,
+[46:03] but I also do it when I fix,
+[46:08] like when I file PRs to upstream dependencies,
+[46:11] of course those upstream guys, they are also really tired.
+[46:16] They have endless pull requests, endless issues,
+[46:19] and I'm trying to find a shape where
+[46:22] I don't make their life worse, but make it better.
+[46:25] And you can use these narrated videos
+[46:28] not only for a feature, but also like a bug.
+[46:30] This is a bug in Pierre Computer,
+[46:33] diff rendering where if you enter a few new lines,
+[46:36] the internal state gets wrong.
+[46:40] It's actually this video that made me realize
+[46:43] that you always have to put the subtitles at the top
+[46:46] because otherwise they get hidden underneath
+[46:49] all this player UX.
+[46:52] So narrated videos is a form factor
+[46:55] that I can only very much recommend.
+[47:01] I think, I think I have to stop.
+[47:07] Let's see if I can take a few questions
+[47:08] because I think we are at the, huh.
+[47:11] how that was true.
+[47:17] So there's another question here.
+[47:19] What is your current workflow for verifying an agent's work?
+[47:22] I guess we kind of went over that.
+[47:24] What's your advice for junior mid-level engineers
+[47:26] wanting to level up?
+[47:28] Shipping with AI doesn't seem to generate
+[47:30] the same amount of learning as it used to.
+[47:35] Yeah, if you're a junior engineer,
+[47:37] I guess life is great and challenging at the same time.
+[47:40] If you are someone that's ambitious and eager to learn,
+[47:43] you can learn more than you could ever learn before,
+[47:47] and you can ship more than you could ever do before,
+[47:51] and you need way less permission from others
+[47:55] than you ever needed before.
+[47:56] So that part is great.
+[48:00] You can also use these tools and not learn a thing.
+[48:04] If you have a job where you just sit at your desk
+[48:12] and wait for new JIRA tickets to come in
+[48:14] and then you try to fix them,
+[48:17] like that job is probably not going to be a thing anymore.
+[48:22] I'm always an optimist, so I like to see
+[48:26] the bright side of things, and that is that
+[48:29] if you are eager to learn, you can learn
+[48:32] at an unprecedented rate, you can make the agent,
+[48:38] like the other week, like I was visiting a company
+[48:42] that's doing some robotic stuff and ML stuff,
+[48:47] and I didn't know so much about that.
+[48:49] And there was a paper that I know that they wrote,
+[48:51] and I didn't know anything sort of like about that,
+[48:54] but I didn't wanna sort of look like
+[48:57] I didn't know anything about it.
+[48:58] So I asked the agent to help me learn.
+[49:03] And the opus basically wrote an entire book
+[49:07] with interactive examples that taught me
+[49:10] about all the techniques that I didn't know yet
+[49:13] that were referenced in the paper.
+[49:15] And I learned in a day and a half an amount of stuff
+[49:19] that would have taken me weeks before.
+[49:24] So yeah, for the ambitious, forward-leaning person
+[49:29] that wants to learn, the world is better than ever before.
+[49:38] How long it took to develop the narrated video skill?
+[49:42] Was it more or less than exactly?
+[49:43] It's not actually that much work to make a skill.
+[49:50] It's more sort of, I think there's more time
+[49:53] goes into the process of figuring out what it is that you want.
+[49:58] Right, like, it took me a while to, like, it took me a while to sort of,
+[50:04] I don't even know if it was my idea or if I saw it from someone else, but
+[50:08] when I saw it with like the subtitles, then it sort of clicked for me,
+[50:11] like, oh, this is really nice.
+[50:13] And then, you know, like when you ask it three times, then it makes sense.
+[50:18] And then when you're about to give a talk at an AI conference,
+[50:21] then it would be a good time to turn it into a skill
+[50:24] so you can put it on a slide.
+[50:29] It's weird with this QR thing,
+[50:30] feels like a very one-sided thing like this.
+[50:35] Where is the line between AI-pilled
+[50:37] and encouraging your organization
+[50:39] to be at the frontier of AI
+[50:41] versus focusing on your company-specific problem?
+[50:44] I don't know why you would, like focusing on your company specific problems,
+[50:54] that sounds like a really good idea.
+[50:58] I don't know, like, yeah, I would do that.
+[51:01] Like being AI pilled gets no points and sort of like being at the frontier of
+[51:09] AI development also sort of,
+[51:11] that like, I would say that is a poor goal.
+[51:14] Like that, like it could be that there is something
+[51:18] at the frontier of AI development that would help you a lot
+[51:21] in achieving your company's goals.
+[51:23] And then that's a means to an end and then it's great.
+[51:26] And of course it's, you know, amazing to be curious
+[51:30] and continuously learning about what's going on
+[51:32] in the world but as you might have noticed in this talk,
+[51:36] I am on team solve the problems you actually have.
+[51:44] All right, one minute, 50 seconds.
+[51:48] I think I'll wrap it up here.
+[51:51] Thanks for coming to this workshop.
+[51:53] I hope you have a great conference.
+[51:57] I don't think I'll do this QA thing again
+[51:59] because it feels very one-sided, but we'll,
+[52:03] maybe I should try again.
+[52:05] I'll be around if you wanna have a chat.
+[52:07] Come find me, I am in, you can recognize me by my sweater.
+[52:12] And have a nice day.

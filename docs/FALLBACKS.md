@@ -14,7 +14,7 @@ counts so you know which paths are actually keeping the pipeline alive.
 | Jina Reader | `JINA_API_KEY` | `JINA_API_KEY2` → unauthenticated → Firecrawl → local cache | ✓ | `shared/article_reader.py` |
 | Firecrawl | `FIRECRAWL_API_KEY` | local cache → `failed` (gradient image fallback in UI) | partial | `shared/article_reader.py` |
 | Anthropic API | `ANTHROPIC_API_KEY` | SDK retry (429/500/502/503/529 × 3, 5s/15s/30s backoff) — single key | n/a | `agents/active/merger-agent/.../pipeline.py::_agent` |
-| Anthropic via subscription | `claude -p` (OAuth) | no auto-fallback to API — fails the step if `claude` binary unreachable | n/a | `shared/anthropic_cc.py` |
+| Anthropic via subscription | `claude -p` (OAuth) | no auto-fallback to API; **Bedrock fallback** in `local-cycle.sh` if the subscription probe fails | n/a | `shared/anthropic_cc.py` |
 | Perplexity Sonar | `PERPLEXITY_API_KEY` | retry only (single key) | n/a | `agents/active/perplexity-news-agent/.../pipeline.py::_agent` |
 | Anthropic direct (Perplexity writer + translator since 2026-04-23) | `ANTHROPIC_API_KEY` | retry only | n/a | shared with merger |
 | xAI API | `XAI_API_KEY` | retry only — agent disabled in CI anyway | n/a | single key |
@@ -119,6 +119,11 @@ hand-rolled retry loop on transient failures:
   `claude -p`. **No automatic fallback to the API path** — if the `claude`
   binary is missing or hangs, the step fails. Recover by unsetting
   `MERGER_VIA_CLAUDE_CODE` and re-running with `ANTHROPIC_API_KEY` set.
+  **Bedrock fallback (2026-12-15)**: `local-cycle.sh` probes the subscription
+  with a 1-line `claude -p`; if it doesn't answer OK (lapsed / logged out),
+  the whole run switches to Bedrock (`CLAUDE_CODE_USE_BEDROCK=1`, profile
+  `aws-sandbox-personal-36`, eu-west-1, `eu.anthropic.claude-opus-5-5`, billed
+  per token). Needs a live AWS SSO session — the log says so if it expired.
   **Vision exception**: subscription doesn't accept image input, so
   `shared/image_fallback.py::is_logo_or_generic` (the og_image vision-judge)
   needs the API path. `local-cycle.sh` stashes `ANTHROPIC_API_KEY` into

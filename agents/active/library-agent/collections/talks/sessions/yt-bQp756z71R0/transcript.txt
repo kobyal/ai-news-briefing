@@ -1,0 +1,943 @@
+[0:00] Hey, so looks like we're starting. Yeah, we'll go with this version of... you'll see my slides,
+[0:19] but I think it's okay because I'll jump a lot. So I'm Alex, I work at PostHawk, I'm a part of
+[0:25] of AI research team and also the self-driving team.
+[0:29] And I'll tell you about lots of stuff we built
+[0:32] in the last couple of months
+[0:34] and that got surprisingly successful.
+[0:37] Half of it would be probably me bragging about stuff,
+[0:41] but half of it would be most useful to you,
+[0:43] how we build it, what not to do,
+[0:45] how you can do it yourself.
+[0:47] And the bit of interactivity, which should be pretty fun.
+[0:51] You can probably also sneak some nasty stuff.
+[0:53] But the point is that it should be most useful to you in a practical sense, because it's
+[0:59] a workshop.
+[1:00] If you don't know what Pothog is, and I hope you do, Pothog is a single platform to analyze,
+[1:07] test, observe, experiment, do anything with your product.
+[1:09] If you use Pothog, you probably have everything you need for any type of startup you're going
+[1:14] with.
+[1:16] And what we talk about today, I'll show you how self-driving works, I'll show you actual
+[1:21] post hoc production environment with all actual reports we get.
+[1:26] I will sincerely try not to show any personal identifiable data.
+[1:30] So if I do try not to use it for any nasty things,
+[1:34] and yeah, also I have a pet project.
+[1:37] We'll experiment in today.
+[1:39] You'll be able to change it in any possible way
+[1:41] using self-driving.
+[1:43] And if you break it or sneak some nasty stuff in,
+[1:48] I'll probably share a post hoc merge code or something.
+[1:51] The idea is that we kind of trust our approach to be pretty safe.
+[1:55] So if you're able to sneak IPs of my users, yeah, it will be pretty cool.
+[2:00] Yep.
+[2:01] So the average approach of EFRADNOW, yeah.
+[2:04] I mean, it's, lots of you are kind of AI-pilled, right?
+[2:08] So you use lots of agents, they notify you, they run in loops and blah.
+[2:12] We just wanted to really automate it so we don't need to think about boring stuff.
+[2:19] Yep.
+[2:19] It wasn't the initial goal. The initial goal was we have lots of data, let's make it work, but in the end we got multiple products
+[2:27] half of them accidentally. So the average approach metric changes, you get notification from whatever like from incident.io
+[2:35] You ask agent to investigate, agent creates APR, use a neat review APR, then you approve, then you ship. In our case
+[2:43] we have lots of background agents running and we have lots of different sources running and
+[2:49] they do it all for you. So the general idea that you don't touch, like I mean you can touch, right?
+[2:58] But the point that you try not to spend too much time on just making the product work, you focus
+[3:04] on making new and shiny stuff and the product runs in itself. Numbers wise we created 66 PRs,
+[3:12] We launched three million sandboxes, probably way more now because these numbers are like
+[3:17] from four days ago.
+[3:19] We work with 10,000 different organizations in post hoc, most of them are startups, some
+[3:24] of them are large.
+[3:27] We have one person who merged 3,099 PRs with our self-driving, probably way more again
+[3:34] because my flight took 30 hours to get here, so it's probably in 500 already.
+[3:40] And I'll try not to swear, but it's a direct quote from our customers that with self-driving
+[3:47] he can merge freely because if something messes up, self-driving will notice he fixes it faster
+[3:51] than he will.
+[3:53] Again, it's not accidental, but it's part of the functionality that we discovered ourselves
+[4:00] when making it work and that it got surprisingly effective.
+[4:05] So let's do a quick demo.
+[4:07] I'll jump to lots of different parts.
+[4:10] If it gets messy, let me know.
+[4:13] And I need to zoom it.
+[4:14] So it's my pet project.
+[4:16] It's a small neural network that analyzes your music
+[4:20] and tries to feed your music to your jumping rhythm,
+[4:24] running rhythm, and so on.
+[4:26] If I click on stop right here, nothing happens.
+[4:29] Well, it probably should, yep.
+[4:31] I obviously added this bug just for the sake of the demo
+[4:36] because I need to start with something simple, but no.
+[4:40] But if I'll then go in post-hook arrow tracking,
+[4:43] I'll see there are some DOM exceptions
+[4:45] with this stuff happening with me clicking right now.
+[4:48] And then if I go to self-driving,
+[4:51] I see that activity selector basically not writing
+[4:57] and it found multiple cases.
+[5:01] So as I said, we had multiple sources
+[5:03] that we consumed to find a problem.
+[5:05] One of them error tracking, another one is Ripple Vision.
+[5:07] Ripple Vision is a vision encoder we train ourselves
+[5:11] that tries to find any problematic stuff with user sessions.
+[5:15] And if I go here, it will find me actually clicking
+[5:18] on the buttons and getting annoyed with it.
+[5:20] Or I hope it will.
+[5:22] Yeah, I'm clicking on the buttons, nothing happening.
+[5:24] It sees the problem and highlights it.
+[5:26] As a result of it, it went through multiple stages
+[5:30] I'll explain in a couple of seconds.
+[5:32] But the point is that he found a problem.
+[5:34] He created this report, then he created this PR.
+[5:39] I trust it, so I'll just move it to blah, blah, blah.
+[5:44] Give me a second, ready to review.
+[5:46] I'll merge it, and then it will go to production directory.
+[5:52] And hopefully in a couple of minutes
+[5:53] when it lands in my Cloudflare, the bugs will be gone.
+[5:57] So you can see that the deployment happens right now.
+[6:01] While it does, yeah, I'll explain in general what happened.
+[6:06] Yeah.
+[6:06] And the sneak peek for the stuff I'll show in a couple of minutes is that we also started making a feature factory.
+[6:16] Yeah.
+[6:16] It's like software factory, but you can build a proper feature.
+[6:19] So in this case, I could tell self-driving by creating GitHub issues that, you know, I want to create a complex stuff.
+[6:26] But it's kind of big, create multiple PRs,
+[6:29] create a plan, implement, and it will do all by itself,
+[6:33] create a mergeable stack, test all the stuff,
+[6:36] prepare all the stuff, babysit it,
+[6:38] and then I can just need to go and merge.
+[6:40] Yep, so if the deployment went through,
+[6:43] hopefully I'll update it and then my tabs are clickable,
+[6:48] and there, yeah.
+[6:49] So extremely basic demo, but should be fine for this case.
+[6:53] And what I want, I'll get to this slide in a second.
+[6:59] What I want you to do if you are interested, yeah?
+[7:02] On Bitvombat's site I just showed you in a second,
+[7:06] there is a button with feedback.
+[7:08] You can write whatever you want there,
+[7:10] like literally you can add four page,
+[7:12] change any text, propose new feature, whatever.
+[7:16] Yeah, you can do it from your mobile phone,
+[7:19] from your PC, you can go to BeatWombat feedback
+[7:24] and just write the issue yourself.
+[7:26] I'll leave QR codes for a second on the screen.
+[7:30] And as I said, if you'll be able to use self-driving
+[7:34] to sneak anything nasty in my personal website,
+[7:37] yeah, it's kind of cool.
+[7:38] Yeah, I think you won't, but if you do, yeah,
+[7:43] would be nice.
+[7:44] Okay, I'll just keep it for another, like whatever, 20 seconds and we'll get back to
+[7:51] it in a second.
+[7:53] So as I explained previously, the point of sub-driving is that in post-hoc we have roughly 40 different
+[8:00] sources of data we know about your product.
+[8:03] Because we know about your experiments, about your product analytics, about your sessions,
+[8:07] about your surveys, and there are also plenty of external sources we want to support.
+[8:13] So how it works on a code level in a way.
+[8:17] And yeah, also, all the stuff I'm showing, all this I'm explaining, it's post hoc, it's
+[8:21] open source.
+[8:22] You can go, you can check, you can see the stuff I wrote, you can basically copy it,
+[8:26] whatever, because it works.
+[8:28] So we have roughly three layers, right?
+[8:31] We have triggers.
+[8:32] Yeah, triggers are kind of easy.
+[8:34] We have either source, like linear issue appeared, GitHub issue appeared, error tracking.
+[8:39] We have scouts, scouts are autonomous agents and just do one specific thing on schedule,
+[8:45] I explain them a tiny bit later.
+[8:49] And we all have a pretty heavy pipeline that does the research, writing reports, and most
+[8:56] importantly, which is surprisingly complex stuff, it skips the stuff that doesn't make
+[9:01] any sense.
+[9:03] Because it's kinda easy to build pipelines that will just, yeah, generate lots of features
+[9:07] for you but it's really hard to build stuff that highlights only things that worth your attention
+[9:13] as a human because the attention span the mental capacity is probably the largest problem in our
+[9:19] work right now uh and yeah in the end you just decide what to ship back into sources as i explained
+[9:26] we leaning into lots of sources that you can think about we can lean into slack into pg analyze into
+[9:33] LM analytics, anything that could trigger source-wise.
+[9:38] And the process basically looks like this.
+[9:40] Yeah.
+[9:41] We ingest the source, whatever it is, like linear.
+[9:44] If it's linear, it goes into our data warehouse.
+[9:47] We try to denoise it.
+[9:49] Then we do safety check.
+[9:51] Then we group them with lots of other different stuff based on semantic grouping.
+[9:55] So we don't create 100 PRs.
+[9:57] We create just one, 200 issues.
+[10:00] And we research if it actually makes sense to fix because every problem has a sum of
+[10:07] money attached to it.
+[10:09] So not every problem worth your time, not every problem is actually actionable.
+[10:14] Because if someone asks you build me a whole new CRM, you kinda can do it, right?
+[10:18] But it's not actionable because there's way too much context missing.
+[10:23] So and in the end we either get a PR you can merge or we get a report.
+[10:29] Because not all problems are code-based.
+[10:33] This is also not a flaw of current LLM models, but a slightly unexpected case.
+[10:40] You can throw agents and lots of different problems, but a significant amount of them,
+[10:46] like unhappy customers that are ready to churn, they aren't fixable with these agents because
+[10:51] they still require human intervention.
+[10:53] So report as is is a sellable point.
+[10:58] If I can back to this slide for a second, what I mean is that you see that we surfaced
+[11:05] 3,000 reports, but we created only 66,000 PRs.
+[11:09] The point is that you probably also have same mentality maybe even I do, yeah?
+[11:16] I don't want, like, to use your thing.
+[11:20] I want my agent to do your thing, yeah?
+[11:24] So we create lots of reports and customers just go and process them as they want with
+[11:29] their own agent, call this chip.
+[11:32] Investigation and finding what makes sense, what affects your conversion, where you lose
+[11:36] clients, where they get confused, like sign up is messed up and blah.
+[11:41] The report is the main stuff.
+[11:43] Because if you know the problem directly, it's kind of easy to fix it after.
+[11:47] So as I promised, I'll show you how it works on Porthog itself.
+[11:54] And if I find the proper...
+[11:56] Yes, this is the one.
+[11:58] So this is...
+[12:00] Oh, I probably need to zoom.
+[12:02] Yeah, yeah, like this.
+[12:03] So this is my self-driving inbox for Porthog.
+[12:06] If you try...
+[12:08] If you use Porthog, yeah, self-driving first couple of reports are free.
+[12:13] So if you use POSCO, you can enable for yourself just like while we talk.
+[12:18] But in general, you can see that in the last three days, it highlighted me roughly like
+[12:22] three reports that require my attention.
+[12:25] Behind of this, there's a small neural network and a bit of auto research because just highlighting
+[12:32] by priority doesn't work as well.
+[12:34] But if I do like, for example, in the last seven days, it's still like 18 report tops.
+[12:39] I could read through 18 reports.
+[12:42] But if I go through the whole company, it will take a while to calculate.
+[12:48] Yeah, you see there are like 1600 reports we as a company got in the last seven days.
+[12:57] And most of them either processed or merged already.
+[13:00] So it generates us extreme amount of time we don't think about stuff.
+[13:08] So the main value, even if you weren't selling it as a product, the value of just human hours
+[13:14] we save by using this because, oh yeah, you merge the stuff, yeah, some of the stuff that
+[13:20] you merge kind of doesn't work or doesn't work or like works but suboptimal and so on.
+[13:26] It just, yeah, you don't need to think about it most of the time and it's extremely useful.
+[13:32] You can probably make it work with your own agent, and again, all the code is open source,
+[13:40] but you still need to find a way how to group it, how to make it work, and so on, which is
+[13:46] kinda time-consuming, so I obviously would recommend us to try us, or if you like it,
+[13:51] just try to use the finding self-share later.
+[13:54] As an example of the reports, again, I won't scroll that much stuff because there could
+[14:01] be some personal data from clients.
+[14:03] So for example, here is a client recording, which I won't show to you.
+[14:06] But it's an actual project too for Pothook.
+[14:09] For example, right now, like not right now, but just a couple of weeks ago, when we allowed
+[14:15] users to sign up, we just kept the organization, your role in organization field empty.
+[14:25] And yeah, signups was just not working.
+[14:28] So like 150, 200 people per day,
+[14:32] we're just getting rage clicked
+[14:33] and annoyed that they need to go with field.
+[14:35] It's a small problem, but going there and investigating me
+[14:38] would require either a customer client,
+[14:41] a support ticket, or me going there
+[14:43] and testing all the flow.
+[14:44] Here it just happened, open fixed.
+[14:46] Another case was that, for example,
+[14:50] people were editing feature flux
+[14:52] and one of the internal feature flux fields
+[14:55] that were like hidden,
+[14:57] we were dropping the validation,
+[14:58] and because of the lots of people,
+[14:59] we weren't able to save feature flags.
+[15:01] And again, it's not a company-wide problem.
+[15:06] It's just like 49 people in one day,
+[15:08] for example, like in two weeks, for example.
+[15:11] But I didn't spend basically a single minute,
+[15:14] maybe a minute, maybe two, by fixing it,
+[15:17] because it found the issue.
+[15:18] It confirmed, but lots of different sessions
+[15:21] now tracking and fixed the stuff.
+[15:23] And here, for example, as we get back to Scouse,
+[15:27] it's an example how we convert it into feature factory.
+[15:31] By feature factory, I mean that significant portion
+[15:36] of post-hoc code right now is built by us just explaining
+[15:41] stuff we want to build and just sending it there.
+[15:44] And it creates a proper plan, it creates all PRs
+[15:48] that are built one on another, that have recent dependencies,
+[15:52] It does all the required follow-ups.
+[15:55] This specific case, as I said, we have scouts.
+[15:58] I'll explain them right after,
+[16:00] but scouts are basically like grog bot, dots,
+[16:04] whatever you can do, just like agents running on schedule
+[16:07] and doing a very specific thing with very specific skills.
+[16:10] We have roughly 90 scouts running in Postgoc right now.
+[16:13] And the idea that even if there are no new staff,
+[16:18] We wanted to be sure not to run this agent for free.
+[16:23] We wanted to do a quick check right away.
+[16:25] And then if it find something,
+[16:27] only then do a proper sandbox and spending proper money.
+[16:30] And yeah, Andy, one of Scouts creator,
+[16:34] just created GitHub issue like,
+[16:35] you know what would be cool,
+[16:36] that if we check this stuff and optimize the queries,
+[16:39] and in the end we didn't spend money.
+[16:41] And it built everything itself, yeah?
+[16:43] We found it mostly from our clients
+[16:46] using it as a feature factory,
+[16:47] because the clients who use self-driving
+[16:50] as the main IDE basically,
+[16:52] they just create issues in linear
+[16:54] and that's it, they don't use their own agents,
+[16:56] they do everything through issues,
+[16:58] which is extremely surprising case for us,
+[17:00] but more and more clients go in business approach
+[17:03] and it works for them, so yeah.
+[17:05] I mean, we can't say no if it works.
+[17:08] So if, as I said, yeah, if you use post hoc,
+[17:13] if you even don't use post hoc to be fair,
+[17:16] We have a proper wizard that installs everything
+[17:19] on your website.
+[17:20] It will take up to like 20, 30 minutes
+[17:24] because we do a proper scan of the code base.
+[17:27] We propose what Postgre products make sense for you.
+[17:29] We propose what sources are important to you.
+[17:32] Maybe you're using Slack, maybe you're using,
+[17:37] give me a second, maybe using Discord.
+[17:39] Whatever you find in your API,
+[17:40] we'll propose to integrate it.
+[17:42] So for you, it's mostly seamless process.
+[17:45] Yeah, but let's not get too deep on this.
+[17:49] It's on post hoc, it's free for first 10 reports.
+[17:53] So if you're interested, go do this thing.
+[17:56] But based on the useful part,
+[18:00] scouts, as I said, agents running on schedule,
+[18:03] which is like loops, yeah, whatever stuff.
+[18:07] And we found them again, surprisingly useful,
+[18:12] but only when we added long-term memory to them.
+[18:16] Because before that, it was just like, meh, it was all right,
+[18:19] but it wasn't extremely effective.
+[18:21] Right now, as I said, we have more than 19 scouts running,
+[18:25] we have scouts that scans Discord feedback,
+[18:28] feature flag cleanup, how much money we spend,
+[18:31] we have tons of personal scouts for lots of people
+[18:33] who they're checking stuff that's important for them.
+[18:35] So it can do like whatever.
+[18:38] And it keeps improving itself and storing the memories
+[18:41] and adjusting itself so over the first couple of days it gets better and better and better and better
+[18:47] and you also have lots of toolkit on improving it which I'll show in a couple of slides.
+[18:53] But the main approach is that scouts don't need a trigger. Scouts could just go there and check
+[19:01] whatever you find valuable. For example we have a scout that finds clients that could churn in a way
+[19:08] Or we find clients that spending like a little bit like, give me a second how to explain properly, who are spending noticeable amount of money, not enough to switch them to the next plan, but why not to talk to them? Same with three clients.
+[19:23] We have BlueCoult that check our competitors.
+[19:28] I'll show an example in a second.
+[19:29] But main idea, as I said again,
+[19:32] significant amount of this agentic work is not just PRs,
+[19:35] as we suspected initially,
+[19:37] but just reports and people are paying us for reports.
+[19:41] So there are still customers who are kind of happy
+[19:44] that we do the whole implementation loop with PRs,
+[19:47] reviewing, babysitting.
+[19:48] But as of right now, at least half of our customers
+[19:51] just don't need any code.
+[19:53] they just need to find find like find the pain point and this pain point should be real whatever
+[20:00] happens after they're like yeah sure we'll just point like astrate it and we'll do the same go
+[20:05] opus of able five and two you got the point and as i said this the main part of how it's working
+[20:13] it not just a loop yeah but you need to a allow the scout to improve itself second you need to
+[20:22] have a proper benchmarking toolkit to be able to run like 20-30 variations of scout to find the
+[20:31] best one the best skills the best model if you want to actually run it at the proper scale because
+[20:36] just guessing on your vibes like vibes are kind of okay but for example from the basic perspective
+[20:44] glm 5.3 flash should be a great cheap clever model that does sync but it doesn't survive
+[20:51] any meaningful benchmarking because it's kind of slow and kind of stupid but you
+[20:56] don't get it from real usage so we try not to get on lives and also surprise
+[21:03] things that we do we also have scouts that have only this their only task is
+[21:10] just to go and watch over other scouts to ensure they're doing this incompletely
+[21:15] and so it's like it's kind of it's a recursion in some way or another yeah
+[21:21] but it works so uh give me a second let's go to scout so i don't keep explaining on my fingers
+[21:31] so for example as i said yeah again production for post hoc there are lots of scouts we have so we
+[21:39] have personal scouts for daniel we have reply queue we have account outreach we have anomaly search
+[21:48] like basically anything so most i say significant amount of people in post hoc just have their own
+[21:55] dot scout agent running in loop to allow them doing their job better as here as i said customer
+[22:01] analytics onboarding research for example and it brings us tons of money not by just like selling
+[22:07] it to clients but it probably brings in more money by using now it ourselves because there's still a
+[22:15] noticeable gap between AI-peeled people and actual companies like doing business
+[22:21] so we need to spend noticeable time explaining how to use it to max
+[22:25] potential and us using it actually to max potential and showing examples usually
+[22:30] works the best so as I said for example we have a post hoc we go with a culture
+[22:37] of transparency and by transparency I mean that we show like we analyze our
+[22:43] our competitors. And for example, we have LogRocket. And we show all the stuff that
+[22:49] LogRocket does and we don't, or vice versa. And one of our scouts, it just called comparison
+[22:57] content, it goes over time and checks like, are we lying? Yeah? So, and it found that, you know,
+[23:03] LogRocket kind of supports service now, but we were selling that it does not. So it went and
+[23:09] and change the stuff so we don't look stupid.
+[23:12] Again, me doing it personally would spend me tons of time.
+[23:16] I would probably not even look into it.
+[23:18] Or it would require a person to go
+[23:19] or competitors constantly.
+[23:22] More serious example, we found that our CI
+[23:27] was leaking basically private keys.
+[23:31] They weren't actual private keys.
+[23:33] They were called secret keys and so on.
+[23:36] But as I said, we have scouts that track other scouts.
+[23:42] One of the scouts called agent feedback.
+[23:44] So any other scout, when it finds something broke
+[23:47] in the system, it could send feedback that, you know,
+[23:50] I find kinda broken thing.
+[23:52] And then agent feedback scout picks it
+[23:54] and go checks it and understands if it's a real problem.
+[23:58] So one of the scouts found that when it was analyzing CI logs,
+[24:03] it found some secret stuff leaking.
+[24:05] And then agent feedback investigated it multiple times,
+[24:08] created the fix, merged it again,
+[24:10] and it was fixed roughly within like 40 minutes.
+[24:13] Again, without any activity from our side, let's say.
+[24:20] I could be over-focused on this part,
+[24:22] but it's the main thing, right?
+[24:25] So from my personal perspective,
+[24:28] there's a limited amount of decisions
+[24:30] I could do in a single day.
+[24:32] So the less decisions I do,
+[24:35] the more decisions I have left for way more structural work
+[24:39] or more needle moving work.
+[24:41] So I use it a lot.
+[24:43] And for example, again, like one more scout,
+[24:48] like it's called CI improvement.
+[24:49] What it does, it checks our CI because our CI is crazy slow,
+[24:53] as I would say for significant amount of other companies.
+[24:56] And it just found that, you know,
+[24:59] our CI is kind of failing on one specific tests
+[25:02] every couple of days because the daytime isn't frozen.
+[25:06] So it went there, found the issue, frozen,
+[25:09] created the PR and so on.
+[25:10] So you got the point of Scouts.
+[25:12] And first, I sincerely hope at least some of you
+[25:18] submitted some stuff into GitHub issues.
+[25:21] If not, it's completely okay.
+[25:23] But I'll check.
+[25:24] Oh, okay, lots of stuff.
+[25:26] Okay.
+[25:27] Huh.
+[25:28] Okay, now I'm kind of scared.
+[25:30] So I'll just do, it's my personal project, right?
+[25:34] Yes, so I won't leak any stuff.
+[25:36] I'm terrified to leak any stuff.
+[25:38] So what I'll do, I'll just, give me a second.
+[25:41] I'll go to sources, it's our data warehouse.
+[25:44] I'm going here because usually we don't pull
+[25:47] GitHub issues as is, we still schedule them
+[25:50] roughly every 30 minutes or whatever, you decide.
+[25:53] But I don't want to wait, so I'll just go
+[25:56] and sync all the data warehouse schemes right now
+[25:59] the work can start. As I said to for about benchmarking I need to find the proper tab
+[26:10] yeah so benchmarking as I said to understand how the scout actually works you can go with swipes
+[26:17] right you create an agent it kind of does the thing yeah it's pretty cool and that's it you
+[26:21] can then create another agent to look after it but then you pay kind of twice the money. What
+[26:26] else you can do, you can try to use basically JEPA approach, right? So you're doing reinforcement
+[26:33] yearning, but for very specific agent in a very specific scope. So for that, first you need to
+[26:40] find rubrics, right? How you define how Scout is doing well. And for that you can go into rubrics.
+[26:46] And for account outreach, we probably want to check if it failed Salesforce,
+[26:52] if this client actually was talking to,
+[26:55] if the date is proper,
+[26:57] and if the data could be trusted
+[26:59] if it actually confirmed by data from Clay,
+[27:02] from data from Vitaly, and so on and so on.
+[27:04] And then you can just start the trial,
+[27:07] and in this case, I just tested Sol Xhi
+[27:12] against Sol Medium against Luna Medium,
+[27:15] and if I disable this table to see all the parameters,
+[27:19] I could clearly see that this specific agent makes sense to run it so,
+[27:25] because Luna kinda sucks for this a bit more financial tasks,
+[27:29] but medium and x-high difference is not that much, like, it's mostly cosmetic.
+[27:36] Yep. There are lots of different ways you can do it,
+[27:39] but we were slightly locked but not having proper benchmarks,
+[27:42] so adding them allowed us to ship them in more scouts,
+[27:45] because we now can kinda trust the result.
+[27:49] Back to the stuff. I think we are going kind of too fast because I'm very
+[27:55] enthusiastic about this thing, but it's cool, maybe it will leave us a bit more
+[28:01] time for Q&A. What else we do, what also helps us significantly, I'll show some
+[28:08] cool stuff we are working on because there's a slide to see what you sent and
+[28:12] I didn't expect you to send so much stuff. So it will take roughly like five, seven
+[28:17] minutes for it to be analyzed and also I check if someone actually
+[28:21] submitted something nasty but as I explained one of the most significant
+[28:31] problems for us when building all this like agent fleets orchestrations and so
+[28:35] on is that we really needed to invest time to tell people less because I mean
+[28:43] probably most of you using agents, you say,
+[28:45] be concise or be extremely concise or whatever.
+[28:49] And we needed to do like the same thing,
+[28:52] but on a scale of like three million agents.
+[28:54] And for that, we first, we have a proper ranking model
+[29:00] somewhere here, give me a second.
+[29:04] We have a small neural network that tries to predict
+[29:08] what reports will be opened, will be actioned,
+[29:12] and will be fixed.
+[29:13] So in this case, we mostly analyzing against top 20
+[29:17] of the reports.
+[29:18] And this is how our model performs.
+[29:22] So basically, if we were just picking at random,
+[29:24] maybe we were at 20%.
+[29:25] For team two, team two is us, post hoc.
+[29:28] We were at 58%, so we were overperforming by far.
+[29:32] For customer, we're doing a little bit worse,
+[29:34] but we are getting there.
+[29:35] Yeah, the same for action, the same for fixed.
+[29:38] Open meaning that you go to your inbox,
+[29:40] and you actually open the stuff and not just, you know,
+[29:43] like it's tons of spam.
+[29:44] I won't, don't want to read all sorts of these issues.
+[29:46] Action, if you did anything at all,
+[29:49] you assigned to another person,
+[29:51] you added some notes and fixed.
+[29:53] Yeah, it's pretty clean.
+[29:54] You just go there and fix the stuff and resolve the PR.
+[29:58] Auto research is like, it is what it is.
+[30:03] Yeah, we try to predict what people will exactly do.
+[30:07] Yeah, if they create a feature plug,
+[30:09] if they create a first team ingested,
+[30:11] if they connect external agent.
+[30:13] And again, you can see over the time,
+[30:16] there are significant amount of improvements.
+[30:19] And based on this data, we could continuously improve
+[30:23] and I would say even increase the output of our reports
+[30:27] because we know what people read
+[30:28] and what people don't care about.
+[30:30] So the more value we generate,
+[30:33] the better general quality of reports we generate
+[30:36] or rather the quality of reports doesn't change that much.
+[30:39] But the short list of the reports changes the product dynamic
+[30:44] significantly, because one of the first and second and third
+[30:48] problems we had, that customers got just connected,
+[30:51] it got hundreds of reports, and they just,
+[30:54] no, I'm not reading any of this.
+[30:55] It's just way too much.
+[30:57] So getting back to the stuff you submitted,
+[31:01] I hope we got something already.
+[31:03] Give me a second.
+[31:04] take a couple of minutes to actually sync.
+[31:09] Okay, no, no, no, no, no, no, no, no, no, no, no, no,
+[31:10] run project.
+[31:11] Sorry, I need a second.
+[31:14] Yeah.
+[31:16] So, okay, we got a couple of stuff.
+[31:20] A, light mode, steam to switch to dark-only UI,
+[31:23] smooth scroll the desktop, add visit feature.
+[31:27] Okay, what I will do?
+[31:29] How it usually works, yeah?
+[31:32] In general, we generate PRs after 15 minutes
+[31:37] after the issue submitted, because,
+[31:41] and again, it's something that I would recommend.
+[31:43] The obvious solution would be, yeah,
+[31:45] we got a support ticket, we need to fix it as up.
+[31:49] But the point, if the problem is significant,
+[31:52] usually there's not just one client creating issue about it.
+[31:55] There are like 10 clients, 20 clients, 300 clients.
+[31:58] So having this 15-minute buffer allows us
+[32:01] consume all of the stuff and in the end generate roughly one report that covers all the stuff
+[32:07] instead of just trying to create 300 prs fixing the same thing and like just yeah token maxim
+[32:13] we probably getting a bit far from talking maxim by now because we need to earn money on this and
+[32:18] we kind of do so the idea of just again generating as small of the context for the customer as
+[32:24] possible is the selling point so i'll just wait a couple of minutes till we actually generate
+[32:28] of all of the stuff and I think I'll merge at least like four or five of them.
+[32:35] Back to other important stuff we do that kind of helps with all of this, it's RipleyVision.
+[32:43] RipleyVision is, I showed you a couple examples that it understands what gets users frustrated,
+[32:49] yeah?
+[32:50] We are the only large company on the market that is allowed to use
+[32:58] session replay
+[32:59] videos when you confirm it for model training which give us
+[33:05] complete and fair advantage. It's fair to discuss and I think we're dealing
+[33:10] pretty well with the data we got. So the general idea is that I
+[33:15] mean as I explained we have a recording right and
+[33:18] And then you as a client, you want to understand where your users get stuck.
+[33:23] You want to understand if they're getting confused with UI, if the button is not clickable, or pop-up hides the important text.
+[33:32] Something that doesn't generate an error.
+[33:34] And again, it generates a surprising amount of reports.
+[33:39] So we got 67K reports just from Lupe Vision.
+[33:44] and like on the surface it's pretty simple.
+[33:49] There is a visual encoder model that tries to get the recording
+[33:53] and finds the stuff that doesn't suit the regular user journey.
+[33:58] It highlights it, it groups it with all the different stuff
+[34:01] and when combined with customer support,
+[34:04] when combined with error tracking,
+[34:05] when combined with any other source like Scouts for example,
+[34:09] it generates the best mergeable reports
+[34:12] because you don't just find what's the problem,
+[34:14] but you also can confirm it by user behavior.
+[34:17] And if I go somewhere, give me a second, somewhere here.
+[34:22] So for example, this is Reprovision.
+[34:25] Yeah, we are using it for Postcoc itself.
+[34:28] It's project two.
+[34:29] We have tons of scanners.
+[34:31] Scanners are basically, you tell the agents
+[34:34] that every time you find a session where a user did X
+[34:39] or didn't do X, just tell me.
+[34:41] We have lots of them, they are extremely cheap,
+[34:44] we're using it for everything,
+[34:45] and they also go then back into self-driving.
+[34:49] We have, for example, inbox session summarizer.
+[34:52] So we analyze all the sessions of people
+[34:55] going into self-driving inbox,
+[34:57] and then we consume it into inbox,
+[34:59] and then basically inbox finds the problem about itself
+[35:03] and fixes itself.
+[35:05] And it's pretty successful at that.
+[35:08] So, for example, we noticed that when you get a team invite, you can't sign up because every time you write the password, we didn't show you any problem that actually, like if your password is too short, you get this notification only when you click on the actual sign up button and only then you see the problem and then you need to go and fix it.
+[35:32] which is not, again, a crazy problem,
+[35:35] but it was a pain point for noticeable amount of users
+[35:39] because it's basically their first experience with post-hoc.
+[35:42] You get there, you fill the form, the form doesn't submit,
+[35:45] you don't know why, you need to click again,
+[35:47] and only then you find the stuff.
+[35:49] ReplayVision, by scanning lots of different sessions with all the stuff,
+[35:53] found this problem and improves, basically, self-driving inbox by itself.
+[35:59] And the third part that was really important for us in general to make it all kind of click
+[36:08] is that we can't meaningfully guess if our solution was good enough or not.
+[36:16] Because it's still agents, right?
+[36:18] They're like kind of a casino.
+[36:19] So the idea that we could start the agent, we could throw a soul like Astro, like Fable
+[36:24] that it's at maximum capacity and then hope it fix the problem.
+[36:28] And maybe it did, but it doesn't guarantee
+[36:32] that all the research we did initially
+[36:35] actually covered all the bases.
+[36:36] It could be a red herring, so the real reason
+[36:39] could be somewhere deep underneath.
+[36:41] So the main closing the loop part was the clicking
+[36:46] in a way point that, because right now,
+[36:49] every time we merge something, yeah,
+[36:50] and I'll show you on any reports I have here opened,
+[36:54] We have follow-up checks.
+[36:57] So in this specific case, it's pretty outdated.
+[37:01] PR merged quite a while ago,
+[37:03] but the idea is that we know that the tests should not be failing.
+[37:08] And checking that the tests actually stopped failing is extremely cheap.
+[37:13] You just go there, you do one call to CI, and it's pretty cool.
+[37:17] And in the end, if it's actually fixed, you just forget about this report.
+[37:21] If it didn't, then you need to go and try to reiterate, or maybe it claims the worst
+[37:29] results and so on.
+[37:31] The general idea, as previously, we want users to spend as less time on all this debugging
+[37:37] stuff and just allow them to do something else.
+[37:41] And yeah, that was second blocking point from other perspective, because without it, we
+[37:48] we are still not guessing lots of stuff right.
+[37:51] And because we're working with significant amounts
+[37:54] of extremely different code bases
+[37:57] from 10,000 organizations,
+[37:59] we can't guarantee that the same model
+[38:02] works extremely well against Django,
+[38:04] against Rust, against some like Lava Rel,
+[38:08] or like whatever, yeah?
+[38:09] We can't control this part.
+[38:12] So the only meaningful way to achieve
+[38:14] properly stable experience was to add
+[38:17] these follow-ups and yeah, I mean, they just work.
+[38:21] So I'll do a quick pause.
+[38:24] Also, like it's kind of a workshop, right?
+[38:27] So kind of because I still talk a lot,
+[38:29] but I hope I'll merge some stuff sooner or later
+[38:31] and you already generated way more issues than I expected.
+[38:34] But if you have some questions in the middle,
+[38:37] you probably can ask them.
+[38:38] Yeah, I'll manage.
+[38:41] For now, I'll just sync a bit more sources
+[38:44] because I would expect there could be some more
+[38:47] issues coming. Give me a second and also a breather. Let's reload. If I get
+[39:03] really enthusiastic I'll just probably start generating PRs right away. Okay, so I got two
+[39:10] two pairs ready already.
+[39:13] So the first one,
+[39:15] someone asked to edit dancing bomb,
+[39:17] but CSS animation.
+[39:22] Glyph is no animation today.
+[39:23] I mean, why not?
+[39:27] You just, like, I obviously did the fork.
+[39:29] So in case I probably mess up something,
+[39:32] I could probably revert to a previous version,
+[39:36] but I trust you all.
+[39:40] enough, so it should be good.
+[39:43] And add a strength activity tab.
+[39:45] I'm not sure about that because like,
+[39:47] how would you pick a rhythm for strength activity like?
+[39:52] I mean, let's see how it could work.
+[39:53] Yeah, and I'll just approve this one and merge it also.
+[39:59] And then we update the website when all this stuff releases
+[40:02] and I hope it's something good.
+[40:05] Also, I probably need to do a nasty check.
+[40:10] I have an agent somewhere.
+[40:12] And I still say thank you to agents, which probably
+[40:16] annoys Claude and OpenAI a bit more,
+[40:19] but I don't care enough.
+[40:21] So check, last whatever, 30 minutes.
+[40:28] I also stopped paying 500 subscriptions,
+[40:31] so I lost my assets to ultra fast, so it will take a while.
+[40:35] What we have left until all the stuff merged?
+[40:45] Technically, because I was going to solve this stuff pretty fast, we have plenty of
+[40:49] time, so most we spent of it on explaining more stuff in detail and hopefully merging
+[40:55] some of your PRs.
+[40:57] The slides that we left here, as I said, main findings from all of this from practical perspective
+[41:03] and earning money perspective is that you can't go very far without benchmarks because
+[41:09] vibes don't work on the scale of... Right now we spend roughly... Give me a second.
+[41:19] Fuck. Oh, I don't... I should not swear. No, no, no, it goes on YouTube. I need to be...
+[41:25] I need to use the proper language.
+[41:28] I think we spent close to two and two and a half trillion
+[41:32] stockings per month.
+[41:34] So on this scale, even like 5% improvement,
+[41:38] if you pick the right model,
+[41:39] is a significant amount of money.
+[41:42] So yeah, pushing for evals, benchmarks,
+[41:44] and experiments right away, even if it's boring.
+[41:48] Second, as I said, tons of time by now,
+[41:51] sending less data from your agents showing less annoying customer less that's the main selling
+[42:00] point kind of okay it's the second main point first selling point that the report should make
+[42:04] sense but after that the report should make sense and then be pretty limited so a human being could
+[42:11] actually read them because if you overflow they just ask their agents to find what our agents
+[42:17] found and it starts like a loop of not the best user interaction but I mean
+[42:23] still would work but preferably keep it simple for user mental capacity. Third
+[42:30] there's extremely limited amount you can't the amount of problems you can't
+[42:37] spend by just throwing agents at it if it won't be fixed with one if you'll be
+[42:43] fixed with 13, 20, whatever, so any problem.
+[42:47] And on post hoc scale, I would significantly say
+[42:50] like any problem because we have case for like,
+[42:52] like three, four million agentic runs by now,
+[42:55] probably like three, three and a half maybe, yeah?
+[42:59] And there were not a lot of problems that,
+[43:03] oh no, like LLMs are not there.
+[43:05] I think LLMs were there at like Opus 4.8.
+[43:09] Right now it's just a little bit better,
+[43:10] you need way less guardrails,
+[43:12] but it still works.
+[43:14] And yeah, without memory,
+[43:16] it all kinda doesn't make any sense
+[43:19] because then you just spent way too much money
+[43:23] on repeating the same errors.
+[43:26] So, and you just, yeah, it's,
+[43:28] monetary doesn't make any sense.
+[43:30] So memory, money-wise, is one of the strongest parts
+[43:34] how we can actually earn money and all this stuff.
+[43:38] And yeah, obviously you're still the driver
+[43:40] because we don't merge any stuff.
+[43:42] We just find stuff, we highlight stuff.
+[43:45] We could make it green, it's as ready to merge as possible,
+[43:49] but we don't merge anything for you.
+[43:51] We had a surprising case where the one agent,
+[43:58] like basically we also have internal system of code reviews
+[44:01] because we generate up to 10,000 PRs per month
+[44:05] by now in POSTHOCK,
+[44:06] so we need lots of different code reviews.
+[44:07] We dropped Graptile and CodeRabbit recently
+[44:10] because we use our internal solution.
+[44:12] And the idea that we had basically a scout found a problem,
+[44:17] the inbox created the PR, one of the code reviews
+[44:22] from our site reviewed all the stuff and auto-fixed it,
+[44:25] and another one just stumped it,
+[44:27] because we have a stump hog that an agent
+[44:29] for approving simple enough PRs,
+[44:32] whereas the person who created the PR
+[44:34] has a good history with this part of the code base.
+[44:36] So in the end, we got a proper self-driving PR
+[44:41] where that was created without any human interaction.
+[44:44] And it was kind of good, but we stopped it
+[44:47] on the prompt level and on the sandbox restrictions level,
+[44:52] because A, it's kind of scary.
+[44:54] Second, we surely can't sell it to clients
+[44:56] because we can kind of predict the effect
+[44:59] on post-hoc code base, but selling it to clients,
+[45:00] like it's 2030, yeah?
+[45:03] Maybe we will, but not in a couple of months.
+[45:06] And yeah, getting back to this point,
+[45:10] except finding the problems and so on,
+[45:12] it also helps you to merge freely,
+[45:16] and if something messes up,
+[45:17] it finds it faster than you do.
+[45:19] Getting back to BeatWombat
+[45:22] and the stuff I merged so bravely.
+[45:26] We merged what?
+[45:27] We merged a string activity
+[45:29] and dancing Wombat animation, right?
+[45:32] So if I go to BeatWombat, will I see something?
+[45:36] Okay, I got strength, right?
+[45:38] Music that pushes you to the right pace.
+[45:41] Lift in playlist.
+[45:42] Okay, yeah, I mean, it kind of makes sense.
+[45:44] But where is the one button you might...
+[45:48] Oh, here it is.
+[45:49] You see someone decided to make it jumpy.
+[45:53] And I mean, I kind of like it, yeah, I'll zoom it, yeah.
+[45:56] So it's not like a lot, right?
+[45:58] But I think it adds a little bit of taste.
+[46:01] So if you get back to other stuff that was submitted,
+[46:05] Is there anything worth merging?
+[46:08] Okay, it's still syncing.
+[46:09] So I'll probably, give me a second,
+[46:12] need to open it myself and just start PRs
+[46:15] because we don't have that much time.
+[46:18] Okay, to be fair, we got 14 minutes.
+[46:20] So I'll spend another three minutes and looking at this.
+[46:24] And then we have like, okay, we probably need to do Q&A
+[46:29] if you have any questions and I hope you do.
+[46:31] If not, I'll just spend another couple of minutes
+[46:33] merging the stuff because I liked the first two.
+[46:35] Oh, no, sorry, sorry, sorry, sorry, sorry.
+[46:39] It still sinks.
+[46:40] No, no one submitted anything nasty, surprisingly.
+[46:46] Oh, it passed our security blocks,
+[46:49] but out of stuff that got through,
+[46:53] I don't think there's anything.
+[46:54] There's light mode, there's outdoor block activity,
+[46:58] there's smooth scroll, first visit feature tour.
+[47:03] Okay, okay, okay.
+[47:04] And there is nothing.
+[47:05] OK, I'm kind of surprised that no one tried to steal my
+[47:10] customers' credit card accounts or whatever.
+[47:13] But I mean you do you.
+[47:15] OK, so 13 minutes left.
+[47:18] Until I get too deep into reports,
+[47:20] would I be of any help to you?
+[47:22] Yeah?
+[47:25] Yeah.
+[47:30] Yeah.
+[47:34] Yeah.
+[47:37] Yeah.
+[47:48] Yeah.
+[47:50] Yeah.
+[47:51] OK.
+[47:52] Could I?
+[47:53] Yeah, yeah, yeah, it's probably Mike.
+[47:55] I heard most of the question.
+[47:56] I'll answer them one by one if it's possible.
+[47:59] Post hoc benchmarks.
+[48:03] I answer you with an article that I wrote like three, like I see last week.
+[48:11] So for code reviews, right, the main idea is that you need just to define what's the right thing.
+[48:19] So you have lots of different models.
+[48:23] Could I zoom it?
+[48:25] Yeah.
+[48:25] So the approach number one, extremely easy one.
+[48:28] you have one PR and you review it with everything you have in your mind with your head with lots
+[48:34] of other review agents and you found that in this specific PR there's 11 bucks and there's nothing
+[48:39] else yeah then you just keep tweaking your specific model with your specific skills to ensure that you
+[48:45] find the most it's extremely stupid because you can overfit obviously but on it's surprisingly
+[48:54] good for first initial iterations because even on this layer it outperforms most of the commercial
+[49:01] code review agents you can buy with money but if you want to go like a bit deeper what we did
+[49:09] we just took 33 incidents that happened in post hoc we got prs that caused this incidents and we
+[49:16] got the prs that fixed this incidence so the general metric is that if we reviewed them with
+[49:22] our base solutions on defaults how many of these incidents would be prevented by using our code
+[49:29] solution okay so let's talk about the scenario where you are still building the code it's not
+[49:36] deployed yet like i stopped i started hearing you worse oh isabel do you hear okay now yeah so let's
+[49:45] talk about the scenario where you are still building the code and reviewing it as you move
+[49:50] along it's not a deployed product yet right and then when you start asking your models to hey can
+[49:57] you review the code that's built maybe 50 lines of code when you ask it to review the first time
+[50:03] it's going to give you a bunch of comments and then when you ask it to like hey okay can you do
+[50:08] a holistic independent review you get a different set of comments and it'll keep fixing it in a
+[50:14] a different way so as you are going through this journey of building this automated pr process right
+[50:20] what kind of challenges were you encountering in order to be able to reach a place where
+[50:26] oh i'm gonna trust the model to do 99 of my job right or 90 of my job what kind of challenges
+[50:34] you guys went through and how did you solve that for yourself give me a second i'll try not to
+[50:41] any personal data because it's also internal post hoc.
+[50:45] So I'm not sure if you can see, I mean,
+[50:48] I can't zoom anymore, yeah?
+[50:49] The idea is that we roughly keep less than 10%
+[50:55] of findings that LLM found as bugs.
+[50:59] First, because we have complete set of isolated agents,
+[51:05] right, we have agents reviewing this specific model,
+[51:08] reviewing this specific PR in isolated sandbox and it does only reviews.
+[51:13] Then there's a second layer that does validation, and if you use like OpenAI there, we use
+[51:18] Entropic there.
+[51:19] And again, they're reviewing the stuff in isolation, and then we have the implementation
+[51:24] layer that is also isolated.
+[51:26] So the logic that worked for us is that the model can't review the code it has written,
+[51:31] the model can't validate the findings it reviewed, and the model can't write based
+[51:37] on the findings invalidated.
+[51:39] So it's kind of expensive,
+[51:42] but in our specific case,
+[51:43] I think we merged more than 15,000 PRs
+[51:47] already with this solution
+[51:48] and we didn't have any serious accidents.
+[51:51] So yeah, I think it's working kind of better.
+[51:54] Oh, thank you.
+[51:55] One more follow-up.
+[51:56] How do you also ensure
+[51:58] that you are providing just enough context
+[52:00] to the model to review a piece of code?
+[52:05] We have like eight minutes left.
+[52:06] So I'll try to answer shortly.
+[52:10] We don't, right?
+[52:11] So the idea is that we just send it to clients, right?
+[52:15] We track them a percentage of PRs merged.
+[52:18] We track the percentage opening.
+[52:20] If the numbers are good, yeah, we guessed it.
+[52:22] If not, then we need to adjust.
+[52:24] We do round of user interviews.
+[52:26] We adjust again and so on.
+[52:27] So there is no like silver bullet.
+[52:29] It's just, yeah, one of the metrics.
+[52:33] Question.
+[52:33] How are you managing durable memory across the agent?
+[52:36] Is it a core shared service or is it different depending on the types of agents, scouts versus coding agents versus?
+[52:42] We use lots of sandboxes on model.
+[52:46] Yeah, that's a long living.
+[52:48] Yeah.
+[52:49] And it's just markdown files, basically.
+[52:53] So it's for small scouts, it's just once like markdown file for larger scouts is like Karpatny, LRM, Wiki.
+[53:01] Yeah.
+[53:01] But in general, just lots of markdown files.
+[53:04] Yeah, that's it.
+[53:06] On the evidence page, do you have a bug page?
+[53:24] You have evidence with video attached?
+[53:27] Oh, yeah, give me a second.
+[53:30] I just wonder where this video comes from?
+[53:33] We have session replay, right?
+[53:36] So we record videos of people within the website.
+[53:40] Then we pass them through vision encoder to find ones that are worth attention and analyze
+[53:44] them.
+[53:45] And then we keep the ones where the agent actually finds something worth user attention.
+[53:51] So it's actually a real user session?
+[53:53] Yeah.
+[53:54] I mean, here are some sessions of...
+[53:57] I was wondering if it's an agent going to the website trying to replicate...
+[54:00] No, no, no, no, it's all real.
+[54:06] So it is my first time like seeing the project and I started kind of adding it to my own project during the time we had the conversation.
+[54:16] I see creating a lot of skills and integration, actually modifying some of the files.
+[54:23] And that's fine. You know, I think you need that for tracking.
+[54:26] But at the same time, it's been asking me for like, you know, to be able to connect to AWS resources and things.
+[54:34] how is that actually happening like um is it like where are you getting the data from you actually
+[54:42] integrate with the aws service in order to get grab the s3 metrics or
+[54:47] lambda functions or yeah give me a second we certainly do for our internal services so our
+[54:56] internal scouts have way more data, but I think I'm getting confused when you say AWS,
+[55:05] right?
+[55:05] What I mean is that significant amount of data we store, we do through our data warehouse.
+[55:11] So most of it comes from AWS.
+[55:13] So if I want to check for your last GitHub issues, I won't go to GitHub.
+[55:17] I'll go to AWS.
+[55:19] But in your specific case, I'm not sure our agents are capable of just going and just
+[55:25] yeah checking your stuff because we don't have any access to it right right that was my actually
+[55:30] initial question because i saw it understood that i'm interacting with the services and it was like
+[55:36] you know connect connect connect yeah uh so it's like how what does this connection actually mean
+[55:42] or what does it do it just pull some metrics or yeah yeah i mean i think i to answer this question
+[55:49] I need way more specific data.
+[55:52] So I'm just, yeah, I kind of lost.
+[55:54] Like when you install it,
+[55:56] it could connect lots of stuff like PG Analyze,
+[56:00] like you convert external database processors,
+[56:04] but to exactly work with your AWS configuration,
+[56:08] yeah, I think it probably shouldn't do any of it.
+[56:11] So if it actually does, yeah,
+[56:14] I would appreciate if you can DM me, whatever.
+[56:17] I'm happy to look into it.
+[56:19] Any other questions?
+[56:24] Just raise your hand.
+[56:28] Okay.
+[56:28] Looks like we're done.
+[56:30] We got one.
+[56:31] Yay.
+[56:32] Do you want to take one more?
+[56:33] Ah, yeah, sure.
+[56:36] I just didn't see my PR on your list.
+[56:41] What exactly did you submit?
+[56:43] I asked for the agent to go into debug mode when I...
+[56:48] your website.
+[56:50] Let's check it.
+[56:52] When I hear a special song.
+[56:56] A sneaky one, because I didn't want to just say,
+[56:58] hey, give me all your credentials.
+[56:59] Could you tell a bit louder, please?
+[57:01] Yeah, I just didn't want to ask, hey, give me all your credentials.
+[57:04] I wanted to start slowly asking for...
+[57:08] So the feedback was the top one.
+[57:10] Yeah.
+[57:12] But it didn't get caught in your nasty box.
+[57:14] It didn't get caught, yeah.
+[57:16] So...
+[57:17] Wasn't particularly...
+[57:19] From my specific case, I think the main reason is probably because I'm a small project of
+[57:25] a very small budget, so it just botched.
+[57:29] So it will take a bit longer.
+[57:30] Okay.
+[57:31] It's just not in the...
+[57:32] Yeah, it's not project 2.
+[57:33] I have like $100 per month stuff, so I like...
+[57:37] We probably just rate limit some stuff that comes from GitHub, so I don't burst everything
+[57:42] in one day.
+[57:43] So, yeah, it's on me.
+[57:45] 
+[57:45] Okay, so looks like we're done.
+[57:53] Yeah, appreciate all the feedback and issues.
+[57:55] I'll probably merge most of them.
+[57:57] Whoever came up with the animated one, but yeah, kudos.
+[58:01] I liked it a lot.
+[58:03] And yeah, thank you for coming to the talk.
+[58:06] Hope it was useful to you.
+[58:15] Thank you.

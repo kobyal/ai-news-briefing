@@ -1,0 +1,17 @@
+direction: down
+turn: Agent turn
+rules: Escalation rules
+opus: Opus 4.8
+small: 30B MoE model
+tool: Tool call
+validate: Deterministic validation
+trace: Turn trace
+turn -> rules: state
+rules -> opus: plan / error / invalid
+rules -> small: everything else
+opus -> tool
+small -> tool
+tool -> validate: result
+validate -> turn: pass, next turn
+validate -> rules: invalid, escalate
+validate -> trace: log turn_type

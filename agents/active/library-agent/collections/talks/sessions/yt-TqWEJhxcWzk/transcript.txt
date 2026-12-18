@@ -1,0 +1,1164 @@
+[0:00] We're going to get started here. Thank you all so much for joining us. My name is Elise. I'm a
+[0:17] product manager at Databricks. I work on Omnigent, which we'll talk about here in a second.
+[0:22] And hi, I'm Bradford. I'm a solution architect, and we're excited to talk about agentic code
+[0:29] review with Omdigent.
+[0:31] Awesome.
+[0:32] So this will be a hands-on workshop.
+[0:34] We just showed there is a QR code here.
+[0:36] We'll give you some free credits, so $250 in tokens
+[0:40] with our product Neon.
+[0:41] We'll also have a section as we get started with the workshop
+[0:44] to make sure that you have your credits
+[0:46] and we're ready to get started.
+[0:48] So the whole goal here is that we'll
+[0:49] build an end-to-end experience where you can use both Claude
+[0:52] code and codex on PR, suggest repairs for it,
+[0:57] and show you how to start mixing and matching different harnesses
+[1:00] and models as you look to automate more and more
+[1:03] of your software experience.
+[1:08] I'm sure all of you are starting to experience some of this,
+[1:10] too.
+[1:11] We're seeing an explosion in the amount of code
+[1:14] that's being generated, the number of PRs we're seeing,
+[1:17] the number of issues that are being filed.
+[1:19] OmniGent's an open source product.
+[1:21] And so we've actually seen, at this point,
+[1:24] I think, like 4,400 PRs over the last just month, which
+[1:28] is a lot for a team to manage.
+[1:30] This is very different than a few years ago,
+[1:32] where people were writing code by hand.
+[1:34] We weren't getting nearly as many PRs.
+[1:36] And so having a human go and review those was really tenable.
+[1:39] It's really not tenable to have a human go and review 4,400 PRs
+[1:43] over the course of a month.
+[1:44] There's a lot that's happening inside each of those.
+[1:46] There's a lot of nuance involved in them, testing
+[1:49] that you need to make sure it actually follows your standards
+[1:51] and does the thing it says it's going to do.
+[1:56] All of these do need a decision.
+[1:58] They need to go through, is this something you want to do?
+[2:02] Is the bug correct?
+[2:04] Is this the direction you want to move your product in?
+[2:06] Is this the right architectural design?
+[2:08] And so each of these causes a lot of work for a team.
+[2:12] And we've experienced that directly
+[2:14] with trying to manage this open source project,
+[2:16] make sure we respond to maintainers on time,
+[2:19] but still make sure that it's moving in the direction
+[2:21] want Omnigent to go.
+[2:25] But this is where agents can help.
+[2:27] And I think all of you are at the AI Engineer Conference because you believe agents can help
+[2:31] with a lot of these steps.
+[2:33] This is what we've found has helped us work on Omnigent and really start to scale out
+[2:38] how we can respond to all these PRs, how we can respond to bugs and feature requests,
+[2:43] and really make the product move much faster.
+[2:46] So you can think about getting a first pass from agents
+[2:49] and incorporating decisions by people
+[2:51] where those decisions really matter.
+[2:54] At this point, I think a lot of the bottleneck we have
+[2:56] is in human attention.
+[2:57] And so how can we focus our human attention
+[2:59] on the right things?
+[3:01] Don't necessarily want an engineer
+[3:02] to spend a bunch of time trying to reproduce a bug
+[3:04] if we can have an agent reproduce that bug.
+[3:06] But is the fix correct?
+[3:07] Is that the direction we want to move in?
+[3:10] This is where we have seen a lot of boon
+[3:12] from having Omnigent and having different reviews
+[3:15] at different stages from different models
+[3:17] and from different harnesses, because it's given us
+[3:19] better and different results.
+[3:23] So let's take an example here.
+[3:25] This is actually a real PR we had in the omnigent repo.
+[3:28] So we had an example here where required terminal exit
+[3:32] can permanently lose replies while awaiting delivery.
+[3:35] But there was an important key bug in here
+[3:37] that would have been really hard for an engineer
+[3:39] to find on their own if they weren't
+[3:42] sort of digging through the PR with a lot of depth.
+[3:44] And so this was something that we were able to catch
+[3:46] with an agent before the engineer even looked at the PR.
+[3:49] So we were able to ask the submitter to fix that issue
+[3:53] before we came back and looked at it and got it checked in.
+[3:56] And so this has really helped us move the project forward,
+[3:58] make a lot of changes really quickly, but still
+[4:01] responsibly.
+[4:04] And so before we jump into the workshop,
+[4:06] explain a little bit about what Omnigent is.
+[4:08] Talked about it here a bit.
+[4:10] So Omnigent is a meta-harness.
+[4:12] What it does is it lets you work with a number
+[4:14] of different harnesses and models together,
+[4:17] gives you a common API over Cloud Code, Codex, Pi,
+[4:21] all of the various harnesses out there.
+[4:23] So you can mix all of these together and models
+[4:26] from any of those providers.
+[4:29] It also gives you control.
+[4:30] And so this is something we'll talk about in the workshop,
+[4:32] where you can set policies, and you can have sandbox policies
+[4:35] as well at the OS level.
+[4:38] They can check every action.
+[4:39] And this applies to all the different harnesses.
+[4:41] So you don't have to re-implement these every time
+[4:44] you want to check what Claude might say versus what Codex
+[4:47] might have on your review, for example, which
+[4:49] we'll actually show you directly.
+[4:51] The last piece is collaboration.
+[4:53] So we really want to make building with agents
+[4:56] a more collaborative process.
+[4:57] This won't be part of the workshop,
+[4:59] but I'll sort of seed this for later.
+[5:01] This has been a big boon for us because we've
+[5:02] been able to actually check in on what the agents have been
+[5:05] doing, look at the session that they created,
+[5:07] see what decisions they made.
+[5:09] And it's been much easier to actually tune
+[5:11] and chime in and ask questions about it
+[5:13] before we check something in, for example.
+[5:16] So what we'll do in this workshop is we'll use Omnigent.
+[5:19] We'll use that to do a multi-AI code review
+[5:22] and show you how to hook up all of those pieces
+[5:24] in actually a really simple way.
+[5:29] So why Omnigent 4 Review?
+[5:31] I covered this a little bit.
+[5:32] We want to be able to match the capability to the job.
+[5:35] So you can pick a harness, you can pick a model,
+[5:37] and you can pick a cost tier for every step.
+[5:40] So maybe for PR review, you want to experiment with some open source models.
+[5:44] Maybe you have a high volume of PRs you're looking to check.
+[5:47] That can be a good way to save on money, for example.
+[5:51] You can also mix and match harnesses on a single diff.
+[5:54] So this is actually what we'll do today.
+[5:55] We'll have both QuadCode and Codex do a review of your PR.
+[5:59] We'll see what each of them say.
+[6:01] And then we can unify those answers together and start to get better results.
+[6:05] It's kind of like when you have a human review your document or review your PR.
+[6:09] different than the person who created it, you get a different perspective. And we find
+[6:13] that's true with harnesses and models as well. You can also bring your own agents. This has
+[6:18] been something that's gotten really big inside of Databricks to date, where you have custom
+[6:23] agents defined really simply with a declarative YAML file, but they can look for really specific
+[6:28] things on top of a PR. So, for example, we have a team that builds connectors. And so,
+[6:33] the things that they really care about are testing APIs, testing API rate limits. And
+[6:38] And so you can build all of that into custom agents
+[6:40] and do it in a way where you don't
+[6:41] have to manage all of that code yourself,
+[6:44] or translating between flawed code and codex, for example.
+[6:50] We're going to start here by giving you some free credits
+[6:52] so that we can run this workshop here.
+[6:54] So what you want to do is you want to sign up at neon.tech.
+[6:58] There is an organization ID under Settings.
+[7:01] You'll want to copy that and then submit it to this form.
+[7:04] Once you've done that, we have some agents that are running.
+[7:07] They'll grant your account some credits.
+[7:10] I think it's $250.
+[7:12] And then from there, we'll get started with the workshop.
+[7:14] So we're going to give you probably a minute or two
+[7:16] to complete that.
+[7:17] If you have any issues with it, please raise your hand.
+[7:19] We can definitely help you sort those out.
+[7:32] Yeah, and in case this wasn't clear,
+[7:35] you get free credits that you can use for inference
+[7:38] or experimenting with the platform.
+[7:40] So enjoy them.
+[7:41] Yeah.
+[7:43] Our gift to you for joining us for this workshop.
+[7:46] So thank you so much.
+[7:48] Awesome.
+[7:49] Has everyone gotten their form submitted, or roughly?
+[7:53] All right, I'm seeing some nods, some thumbs up.
+[7:56] Perfect.
+[7:57] All right, we're going to jump in and get started.
+[7:59] This is going to be a little bit dynamic.
+[8:01] If you have issues, we can walk around and help you with them.
+[8:04] But we'll start going through the workshop now.
+[8:06] So I'm going to transition here to Bradford
+[8:08] and let you take over.
+[8:09] Thanks, Elise.
+[8:12] Great.
+[8:14] And don't worry if you need a little bit longer.
+[8:16] Just follow along as best you can,
+[8:19] and then you can always catch up.
+[8:20] It's not super complicated.
+[8:22] So what are we going to build?
+[8:25] And by the way, before we get into what we're building,
+[8:27] the idea here is it's not about the specific setup
+[8:33] that we're going to walk through.
+[8:34] It's about just going through the motions
+[8:36] so that you can adapt this to your actual workflow.
+[8:39] But for today, we're going to start
+[8:41] with implementing and using a bot review that
+[8:46] looks at a pull request and identifies potential issues.
+[8:52] It determines whether it's ready to merge.
+[8:55] And then hook it up to a GitHub CI CD runner.
+[9:01] And then next, we're going to show you
+[9:03] how you can modify that review bot
+[9:07] by just making a one-line edit in a YAML file
+[9:10] to change the harness that's used.
+[9:14] Next, we're gonna walk through
+[9:16] how the policy definition works.
+[9:19] So we're gonna show you how to implement a policy
+[9:22] which could potentially block a tool call
+[9:23] that you don't want.
+[9:25] And then lastly, we're gonna walk through the process
+[9:29] of having a contributor or repo owner actually comment on a PR
+[9:36] to invoke a AI-driven agentic process to repair it and write
+[9:41] a fix, also all of this using Omnigent.
+[9:49] So in order to follow along, go ahead and please
+[9:53] scan this QR code.
+[9:55] And what it's going to do is it's going to open this agentic SDLC
+[9:58] workshop repo on GitHub.
+[10:02] And don't worry, we'll walk through the steps live
+[10:04] so you can see exactly what you need to do.
+[10:07] When you get there, there's just a few folders in that repo.
+[10:11] So there's going to be a very simple notes application
+[10:16] written in Python with some tests.
+[10:18] There's going to be the configuration for the repair
+[10:21] agent.
+[10:22] There's going to be the setup for the model routing.
+[10:25] And that's where it's going to take advantage
+[10:27] of those neon credits that we're giving you.
+[10:31] And then finally, the configuration
+[10:32] for the review and repair.
+[10:33] But don't worry.
+[10:34] You don't need to go through it all.
+[10:35] Just go ahead and we're going to fork it.
+[10:38] We're going to set up your secrets.
+[10:39] And then we're going to go through opening the pull request.
+[10:42] So I'm just going to switch over to my browser,
+[10:45] and I'll show you what it looks like.
+[10:47] So when you get to the repo on GitHub, it's going to look like this.
+[11:00] Next all you need to do is click that fork button up here, and then once you hit fork,
+[11:06] it's going to bring you to this screen.
+[11:10] And by the way, you are going to need to be authenticated to GitHub, so if you're not,
+[11:14] Make sure to log in or create an account.
+[11:19] Keep everything the same except make sure to uncheck this copy the main branch only.
+[11:25] The workflow we're going to go through involves a pull request from changes that are on a
+[11:31] branch.
+[11:32] So uncheck that.
+[11:33] Make sure you uncheck copy the main branch only.
+[11:34] I'm going to say it again.
+[11:36] Uncheck copy the main branch only.
+[11:38] And then hit create fork.
+[11:41] And then once you're done, you'll have your own fork of the repo.
+[11:48] And here, let me go ahead and see if folks are doing that.
+[11:51] Let's look at the main one.
+[11:53] Wow, look at that.
+[11:55] Oh, wait, hold on.
+[11:58] We can see, yeah, there's nine.
+[12:00] Yeah, people are actually getting it done.
+[12:02] Good job.
+[12:02] Oh, okay.
+[12:09] Internet is very slow.
+[12:13] We'll take a second.
+[12:14] We'll give you a second.
+[12:15] Yeah, we won't rush you through it.
+[12:17] Turns out maybe human decisions aren't the bottleneck here, it's the internet.
+[12:22] So we'll give a second for all of the bytes to flow.
+[12:27] Yeah.
+[12:30] Actually, let me get back to my fork,
+[12:32] and then I'll walk you through the next steps after that.
+[12:41] Can somebody give me maybe a thumbs up
+[12:43] when you're able to fork the repo?
+[12:46] All right.
+[12:46] Got a few thumbs up.
+[12:47] All right.
+[12:48] Got a few.
+[12:48] We'll continue.
+[12:49] And don't worry.
+[12:49] These steps are not super complicated,
+[12:51] and we can run through them again if needed.
+[12:53] Also, all of them are in the readme below.
+[12:55] We'll walk through them here with you.
+[12:57] But if you do get lost or a little behind,
+[12:59] all of the info is there as well.
+[13:02] Yeah.
+[13:03] OK, so the next thing is we want to make sure
+[13:07] you have your Neon account set up.
+[13:10] So if you followed along with that and you got your credits,
+[13:15] the next thing you're going to do is go to, well, here.
+[13:18] I'll just walk through.
+[13:22] If you go to log in on neon.com,
+[13:27] authenticate if you're not already,
+[13:30] and then create a project by hitting New Project.
+[13:35] Name it whatever you want.
+[13:38] And then once you're in the project,
+[13:42] navigate to AI Gateway.
+[13:49] And you're going to want to keep this handy,
+[13:51] because this is where you're going to get the credentials
+[13:54] that you're going to set up in your GitHub secrets.
+[13:57] So you're going to choose one of these models.
+[14:02] It actually doesn't matter which one you choose,
+[14:04] because we're just getting the credentials.
+[14:06] The models are actually set up in the agent side.
+[14:12] So select one of them.
+[14:15] And then you'll see here it has a Neon AI Gateway base URL
+[14:21] and a gateway token.
+[14:24] Okay, you're going to need those.
+[14:27] And go to your fork and go to the settings.
+[14:33] And then scroll down to where it says secrets and variables.
+[14:38] And then just choose actions.
+[14:42] And then here is where you're going to set up both of those secrets.
+[14:46] So the Neon AI Gateway base URL and the Neon AI Gateway token.
+[14:51] You can just hit New Repository Secret, paste in the name and the secret for each of those,
+[14:58] and then you'll be ready to go to the next step.
+[15:02] You have a question?
+[15:12] We'll sort that out for you.
+[15:13] Yeah.
+[15:14] And for the secrets, you just want to paste the value in there.
+[15:18] So where you see the URL, you just want the URL value.
+[15:20] same with the token value in there.
+[15:25] We would show you, but don't want to expose the token.
+[15:27] So we've preset these up in here.
+[15:33] Cool.
+[15:34] Okay.
+[15:35] If somebody succeeds on this step,
+[15:38] can you give me a thumbs up?
+[15:40] Okay, we'll give you a couple minutes.
+[15:42] It sounds like the credits need to get rolled out first.
+[15:49] Okay.
+[15:50] Oh, you don't submit the org ID we had in there?
+[16:01] You pull it from your Neon console.
+[16:03] Oh, yeah.
+[16:04] Let me show you where to get that.
+[16:08] So yeah, good call.
+[16:12] I think it's under, is it settings or manage?
+[16:14] I can't remember.
+[16:15] Let's go settings.
+[16:17] Oh, I think it's under manage.
+[16:19] It was 50-50.
+[16:25] Oh, yeah, there we go.
+[16:27] So go to your organization, and then go to Settings.
+[16:32] And then it'll be right here where it says Organization ID.
+[16:36] It'll be this auto-generated slug here.
+[16:39] Go ahead and copy and paste that, and then put that in the form.
+[16:42] Yeah.
+[16:49] Yeah.
+[16:50] So it's in the repo as well.
+[16:53] Here, let me go ahead and show you.
+[16:58] So if you scroll down on here.
+[17:03] Follow Get Me On Credits.
+[17:05] Get Me On Credits.
+[17:08] Oh, and these are actually all the steps, too.
+[17:10] Mm-hmm.
+[17:12] I think we had a QR code.
+[17:15] I can flash that too.
+[17:17] Yeah.
+[17:18] That's, yeah.
+[17:19] Yeah.
+[17:20] We had the same idea.
+[17:22] There it is.
+[17:24] Make that bigger for you.
+[17:30] There's a slide where we have the steps on it.
+[17:34] Oh, yeah.
+[17:35] Let's pull that up.
+[17:36] There.
+[17:37] Slide eight.
+[17:38] There we go.
+[17:41] There we go.
+[17:42] Thank you.
+[17:46] And I promise this is the hardest part
+[17:48] of this entire workshop, okay?
+[17:50] Just getting the credits.
+[17:52] You got your email?
+[17:54] Perfect.
+[17:55] Yeah.
+[17:56] Beautiful.
+[17:59] And by the way, you can use it
+[18:00] for whatever you want on Neon.
+[18:02] So you can run Postgres, you can do...
+[18:05] You can run inference.
+[18:06] GPT, you can do Claude, any of the models.
+[18:11] All right, we'll give folks a couple minutes to get the credits sorted, and then we'll
+[18:21] keep rolling.
+[18:22] Everyone wants free tokens, so let's let you get through that.
+[18:41] We're trying to gauge where you guys are at, so if anyone succeeds, if you could give us
+[18:57] a thumbs up, that'll help us a ton.
+[18:59] We got one thumbs up.
+[19:00] We got one.
+[19:01] A couple thumbs up.
+[19:02] I still see phones scanning QR codes, though, so still working through.
+[19:06] We won't rush you.
+[19:09] Thank you.
+[19:39] You'll get an email that says that the credits have been added to your account.
+[19:48] Right Andre?
+[19:49] Go get an email.
+[19:50] Yeah.
+[19:51] And if you go to the Neon console, I think it'll show up there as well.
+[19:59] It will.
+[20:00] You have to go under a project.
+[20:02] Oh.
+[20:03] Yeah.
+[20:04] Oh, that's all my info.
+[20:08] All right, now just go to,
+[20:13] just select one of the projects,
+[20:15] and then if you go to AI Gateway,
+[20:19] which one, sorry, my sidebars.
+[20:23] There we go.
+[20:25] You'll see at the top here.
+[20:26] Yep.
+[20:28] If you have credits set up.
+[20:35] Cool, how are folks doing?
+[20:36] Mostly got your credits.
+[20:41] Okay, when did you submit?
+[20:45] Okay.
+[20:50] Okay, we have a few folks who haven't
+[20:52] quite gotten their credits yet, Andre.
+[20:55] There we go.
+[20:58] Perfect, cool.
+[21:06] This is why human review is still important.
+[21:09] We have an agent monitoring the spreadsheet,
+[21:11] but may not be working exactly as expected.
+[21:29] Sorry, you're asking about this page?
+[21:31] Oh, if you go under one neon project,
+[21:35] Go to AI Gateway on the left.
+[21:38] Pick any model, doesn't matter which one.
+[21:41] Yeah.
+[21:41] Yeah, so just on this screen, just select any of these models.
+[21:44] Yep.
+[21:45] It doesn't matter which one.
+[21:47] You end up defining which model in the configuration,
+[21:49] which we'll show you.
+[21:53] And then the credentials are here.
+[21:55] Mm-hmm.
+[22:03] And you put those in the settings for your fork.
+[22:13] Under secrets and variables, if you select actions,
+[22:17] there's a place where you can set up your repo secrets here.
+[22:25] And just so you know what you're doing, this is just going to enable the GitHub runner
+[22:34] to leverage these credentials to perform inference on the GPT and Claude models so that
+[22:40] it can do the automated review.
+[22:43] Don't worry, because we're using the three credits on Neon, it's not going to bill you
+[22:50] anything.
+[22:51] How are you all doing up here?
+[22:54] Have you gotten your emails?
+[22:55] OK, Andre, there's a couple of folks up here.
+[23:00] Thank you.
+[23:02] We knew this was going to be the hardest part.
+[23:03] Yeah.
+[23:25] Yeah.
+[23:32] Yeah, sure, sure.
+[23:36] This one?
+[23:39] Mm-hm.
+[23:44] Yeah, we want to give you credits on your account.
+[23:50] That way you have them.
+[23:55] Yeah, no problem.
+[24:07] So where do you get the credentials from?
+[24:12] Okay.
+[24:13] Yeah, so if you go to your fork, here, I'm there now.
+[24:18] So you'll have your username and agentic SDLC workshop repo open.
+[24:25] If you go to settings over here and then scroll down to where it says secrets and variables
+[24:31] and just choose actions, there's a green button here to add a new repo secret.
+[24:38] Just do that for each of those so the two of them and the secret name should match exactly
+[24:44] what's in the Neon console here.
+[24:47] neon underscore AI gateway underscore base URL and AI gateway token.
+[24:54] Yeah, no sweat.
+[25:00] I think I see a couple confused faces.
+[25:03] Where are you at?
+[25:10] Hmm?
+[25:17] Oh.
+[25:19] Oh.
+[25:21] No.
+[25:23] I think you can actually just go back to the console.
+[25:25] That may be just like an email thing.
+[25:28] But Andre will help you.
+[25:29] Good question.
+[25:33] Oh, yeah.
+[25:33] We haven't gotten there yet, though.
+[25:34] No, that's the whole workshop.
+[25:35] No, I'm just kidding.
+[25:37] Yeah, no.
+[25:37] You got a secret.
+[25:38] You have free credits.
+[25:38] Bye.
+[25:39] Just kidding.
+[25:39] Please don't leave yet.
+[25:44] All right.
+[25:45] Should we?
+[25:46] I think most folks are ready to go.
+[25:49] Have most folks added their secrets to the repo?
+[25:54] OK, seeing some thumbs up.
+[25:55] Awesome.
+[25:56] All right, so we're going to move to the next step.
+[26:00] Great.
+[26:00] So next, if you actually just look at the readme,
+[26:07] it's going to walk through.
+[26:08] So we've already gotten our Neon credits.
+[26:10] We've forked the repo enabled.
+[26:12] Oh, the next step, and this is a critical one,
+[26:16] is on your repo, click the Actions tab on top.
+[26:24] And then you need to acknowledge that you're
+[26:28] OK to enable the workflows in this repository.
+[26:34] And this is just a security thing,
+[26:35] so that if you fork some random repo, you're not.
+[26:39] It's going to start running random things
+[26:41] on your GitHub account.
+[26:42] So after you click that.
+[26:46] You can see your workflows show up here.
+[26:48] You don't need to do anything with them now,
+[26:50] but that just means that the workflows are enabled.
+[26:55] Okay, so again, under actions,
+[26:58] click the green button to enable workflows in the repo.
+[27:08] And then go back to the code tab to read the readme,
+[27:12] and then continue.
+[27:16] Perfect.
+[27:18] All right.
+[27:20] Main branch.
+[27:23] So stay in main for now.
+[27:25] And I promise this contrived example is going to make sense in just a second.
+[27:31] We are.
+[27:33] Yeah.
+[27:34] So we've gotten our URL and token.
+[27:38] We've added the secrets to your fork as repo secrets.
+[27:44] So the next step is you're going to walk through the process of opening a PR.
+[27:49] So just go to the pull request tab.
+[27:57] Click new pull requests.
+[28:04] And then this is a critical step here.
+[28:07] By default, it's going to create the pull request against the base repo, which you forked.
+[28:14] You're going to want to go ahead and choose your fork here.
+[28:18] So in this case, it's mine, Bradford's.
+[28:22] Okay, and you'll know that you have the right one
+[28:25] because it says base main
+[28:26] instead of showing the full Omnigent AI repo.
+[28:33] Okay, so again, you're going to click fork repo
+[28:35] and then change the base repository to be your fork
+[28:40] rather than the workshop repo that we shared with you.
+[28:47] Okay.
+[28:49] Next, you're going to go ahead and select this exercise,
+[28:54] CSV export branch.
+[28:59] And so what that's going to do is we've got this example application.
+[29:05] Someone's put together some code changes to add this feature
+[29:09] to enable a CSV export.
+[29:11] And so we're just going to go ahead and create a pull request
+[29:16] for these changes, right?
+[29:17] So I could go ahead and review these.
+[29:21] But what's the fun in that?
+[29:22] We're going to have the agent review them for me.
+[29:24] So go ahead and click Create Pull Request.
+[29:28] And then click Create Pull Request again.
+[29:34] And what that's going to do is it's going to open the PR.
+[29:38] And then the workflow is going to run.
+[29:41] And so what that workflow is going to do
+[29:42] is it's going to launch the Omnigent agent,
+[29:46] and it's going to run an automated review.
+[29:52] And we'll show you an example of how that looks
+[29:54] once it's complete.
+[29:59] In this case, the agent is set up to use poly, which
+[30:04] is an example pre-configured agent that we ship with Omnigent
+[30:10] that leverages multiple harnesses and models to perform tasks.
+[30:15] In this case, it's set up to run a Cloud Code harness with Sonnet.
+[30:22] And then it's going to also run the same review against codecs
+[30:28] using GPT Sol.
+[30:31] And then it's going to review the outputs of them
+[30:34] and create a consolidated report of the pull request.
+[30:41] It's going to take a couple minutes
+[30:43] for the compute to provision.
+[30:47] And then once this is done, you'll see the output.
+[30:52] Anybody stuck on any of those steps?
+[30:54] Or you guys have any questions while we're
+[30:56] waiting for this to run?
+[30:58] Everyone waiting for their poly review to run?
+[31:01] Running?
+[31:03] Nice.
+[31:04] Okay.
+[31:05] Awesome.
+[31:06] Sweet.
+[31:07] Perfect.
+[31:08] Should only take about two or three minutes.
+[31:13] So we'll see something here very shortly.
+[31:16] Yeah, and the idea is in practice, you're not going to be sitting here and waiting for
+[31:22] this to happen, right?
+[31:24] The idea is somebody issues a pull request.
+[31:27] This process is going to run automatically in the background, and then you'll just have to review it when you have a chance to look at it.
+[31:51] Yeah, that's a great question.
+[31:53] So actually, we're going to get into exactly how it works in just a moment.
+[31:57] But essentially, everything is configuration driven, right?
+[32:02] So there's a series of YAML files that define which agents, which models, which harnesses
+[32:07] are used, as well as the prompts that are used for the review.
+[32:12] And that's also where you add specific policies which prevent unintended actions.
+[32:20] And I'll show you how that works here in just a second.
+[32:25] Oh, so you can see the PR review has been completed.
+[32:31] In this case, you'll notice that there's a couple
+[32:34] blocking findings, the most important of which
+[32:39] is that this new export functionality ignores the owner.
+[32:45] So, and I'm gonna put this really big,
+[32:47] it leaks every user's notes, right?
+[32:50] So the intended function is that a user can export their notes
+[32:59] into a CSV file.
+[33:01] But in this case, the query that's
+[33:04] used to fetch the notes as part of the export
+[33:09] is not filtering based on the user that's been selected.
+[33:15] And so the agent has decided on its own,
+[33:18] based on this review that this is not what we meant to happen.
+[33:23] And it recommends a fix, which is to use a filter
+[33:30] and use a parameter rather than string formatting
+[33:32] to prevent prompt injection as well.
+[33:35] I think the second finding is also interesting.
+[33:38] So we see that the new test cannot catch this,
+[33:41] but this only happened in one of the reviews.
+[33:44] And so this is something that Claude Code caught
+[33:46] as part of its going through the process,
+[33:48] was not something that Codex ended up flagging.
+[33:50] So this is why we've started to weave together
+[33:53] different harnesses and different models,
+[33:55] is because we are finding higher quality results
+[33:57] and we're able to catch findings like this,
+[34:00] where one harness or model may not have caught it initially,
+[34:03] but when you start to combine them and pull them together,
+[34:06] you get better and better results.
+[34:13] Great.
+[34:13] All right.
+[34:14] Are people seeing a comment on their PRs now
+[34:17] from Polly. Awesome. Okay, great. All right. All right. So let's move on to the next step.
+[34:27] So we've opened our first, just to summarize, we've opened a pull request. And just by the act
+[34:33] of opening that, because of the workflow that's been set up, the automated review happened behind
+[34:39] the scenes. You didn't have to comment or request the review. And then the report is added as a
+[34:44] comment to the PR.
+[34:49] Now what we're gonna talk about is like,
+[34:51] what if you wanted to behave a little bit different?
+[34:53] Like maybe, you know, as Elise said,
+[34:56] you know, different models may add different value
+[35:01] to different types of reviews,
+[35:03] and so maybe you wanna switch it out.
+[35:04] Maybe you'd rather use Opus instead of Sonnet, for example.
+[35:10] So I'm just gonna show you real quick how we change that.
+[35:14] We'll also start with the review focus.
+[35:18] Oh, yes, that's right.
+[35:19] Oh, I'm sorry.
+[35:19] Yeah, so one of the other things that we're doing
+[35:22] is when we ask for the review, there is, here,
+[35:26] let me just open this for you.
+[35:29] If you open this, you click this link where it says change
+[35:33] the review focus on the readme, that's
+[35:36] going to open this review YAML.
+[35:39] And don't worry, you don't need to read through the entire YAML
+[35:42] configuration, but this is where this review process is defined.
+[35:47] So there's a number of steps that are involved, but in this case,
+[35:52] there is this focus line.
+[35:56] And so this is telling the agent, what are you focusing on in your review?
+[36:01] And so the one we ran automatically is set to check correctness and
+[36:05] privacy with file line evidence.
+[36:08] So what we're going to go ahead and do is just edit this.
+[36:10] So click the pencil on the top.
+[36:14] I know you'd never do this with your real projects,
+[36:17] but just for the sake of this.
+[36:18] I don't have agents do this,
+[36:19] but this is just for learning.
+[36:21] Oh, and we've got to get rid of that guy.
+[36:24] Perfect.
+[36:25] Okay, so all we're gonna do is comment this out.
+[36:32] I'm just gonna hit command slash or type the hashtag,
+[36:37] and then I'm gonna uncomment this line.
+[36:39] And so all I've done is change the focus from this simple one
+[36:43] to this slightly more complex one, right?
+[36:46] So in this case, we're asking the agent to review this change
+[36:49] for production readiness, backward compatibility,
+[36:52] failure handling and missing tests,
+[36:54] prioritize issues that could break existing users,
+[36:57] and for each finding, cite file line evidence,
+[37:00] but also explain the impact and suggest a test that would catch it.
+[37:05] Skip style only feedback.
+[37:08] If you notice, the previous review did have a number of non-blocking feedback elements,
+[37:14] which were style-related.
+[37:15] So now we're telling it, we don't actually care about those, so go ahead and skip those.
+[37:21] Okay, so after I uncomment this line,
+[37:24] again, you'd probably not be doing this on the main branch in your real project,
+[37:29] but for the purpose of this workshop, just go ahead and hit commit changes,
+[37:33] commit directly to the main branch, just hit the green button again.
+[37:38] So this is where beyond the workshop, you can really start to tune the review to what
+[37:43] matters to you, what matters to your team, what matters to your organization.
+[37:46] So do you care about backwards compatibility?
+[37:49] Do you care about privacy?
+[37:50] You can have different agents that have different focuses as well.
+[37:53] So you can really start to personalize it to what you're looking for and what you need
+[37:57] double-checked as you have code coming into your repo.
+[38:01] Yeah.
+[38:03] So now, if we go back to our instructions,
+[38:08] oh, we're going to change one other thing.
+[38:10] We're also going to swap out the model that's
+[38:13] used for the Cloud Code Reviewer.
+[38:15] So click this other link to go to providers, models, dot yaml.
+[38:22] And then you'll see where it says Reviewer Agents.
+[38:25] There's two of them.
+[38:27] In this case, there's Cloud Code Harness with the Sonnet 5.5
+[38:30] model and the codecs with GPT-6.1.
+[38:33] Go ahead and edit this.
+[38:37] Change the word Sonnet to Opus.
+[38:43] And then commit changes to the main branch.
+[38:54] Yeah, that's why when you were selecting in the Neon
+[38:57] console, you could choose any model.
+[38:58] it's just a token to get to the gateway,
+[39:01] then you pass in which model you want to use.
+[39:05] And that YAML you saw is also powered by Omnigent,
+[39:08] lets you declaratively decide what harness you want to use
+[39:11] as well as what model.
+[39:12] So it made it super easy to just swap in a new one
+[39:14] and test this out.
+[39:16] Great.
+[39:17] We're actually going to do now testing.
+[39:19] That's what we're going to do.
+[39:20] All right, so just go back then to your PR.
+[39:25] So if you're lost, go to your fork repo, go to pull requests,
+[39:30] and open this PR that's open.
+[39:33] Go ahead to the bottom and just close it.
+[39:36] And all we're going to do is just close it and reopen it
+[39:39] so we trigger the review again, just
+[39:41] to show how it would have happened
+[39:42] if we had set it up this way in the beginning.
+[39:45] So I'm just going to go ahead and click Reopen Pull Request.
+[39:51] And as you can guess, the review is going to run again.
+[39:55] However, because the configuration of the agent
+[39:57] has been updated, it's going to do things
+[40:01] a little bit differently.
+[40:04] So we're going to give that a couple of minutes.
+[40:06] While that runs, is anybody stuck on anything?
+[40:09] Do you guys have any questions?
+[40:25] For this workshop, we centered it primarily on GitHub just to make it really easy here.
+[40:32] We do actually, I was like, this might be a good point or time to show Omnigent the
+[40:36] product.
+[40:38] So Omnigent also has a frontend surface here.
+[40:42] So this is specifically the app that Bradford here is using.
+[40:47] In this, we do as well have a view of the code that we can look at.
+[40:51] We could also look at the PR feedback directly inside of here, ask our agent to help iterate
+[40:55] over it.
+[40:56] Wanted to make the workshop really simple, so we primarily focused it just inside of
+[40:59] GitHub to make it really easy to follow along.
+[41:02] But we do have a view inside of Omnigent here where you can see your PR.
+[41:05] You can see what comments it had as well.
+[41:07] You could write and post comments or ask your agent to help you address any feedback in
+[41:11] there as well.
+[41:12] Yeah.
+[41:13] Yeah.
+[41:14] Yeah, so the question was, what is specified inside of Codex, GPT, Claude in terms of their
+[41:36] internal review process versus what does Omnigent layer on top of it?
+[41:41] And what are we specifying?
+[41:42] So what's nice is Omnigens a meta harness.
+[41:44] And so it does just wrap on code codex.
+[41:47] So you do get all of the same built-in functionality
+[41:49] that you have there, side chats, the review skill,
+[41:52] things like that.
+[41:54] What we're adding on top is the ability
+[41:56] to sort of mix and match them directly together.
+[41:58] And so that way, you're not doing the work
+[42:00] of having to weave those responses together,
+[42:02] figuring out how to talk to both of those.
+[42:04] But you are still just able to use the internal functionality
+[42:07] that happens inside cloud code.
+[42:09] So they have a pretty good review.
+[42:10] They have things like sub-agents.
+[42:11] So you can use those directly.
+[42:13] But you can then leverage codecs as well
+[42:15] and sort of get the power of both of those.
+[42:18] Does that help answer your question?
+[42:20] We're kind of layering the ability to weave them
+[42:22] and have them talk to each other on top.
+[42:25] Yeah.
+[42:34] Yeah, great question.
+[42:35] Do you want to go back and show the new session screen?
+[42:39] Just control it.
+[42:40] Yeah, yeah, yeah.
+[42:41] So under here, we have something.
+[42:44] So in this UI, Bradford here has Claude Code, Cursor,
+[42:48] and Codex all set up.
+[42:50] All of this just uses the same configuration
+[42:53] he has on his laptop.
+[42:54] So those are all harnesses he's already
+[42:56] been using and set up.
+[42:58] We do have a couple of built-in agents with Omnigent.
+[43:01] So one of them is Poly.
+[43:02] And this is what we're using here in the review.
+[43:05] So what Poly can do is so cross-review is essentially
+[43:10] is similar to what we're doing now.
+[43:12] But in cross-review, what you do is you have something
+[43:14] like Claude Code Implement, and then you have Codex Review.
+[43:17] It says here, independent different vendors,
+[43:20] because it works with whatever combination of harnesses
+[43:23] you have installed.
+[43:25] We also have something like Fanout.
+[43:26] So if you have a list of issues that you want to run through
+[43:29] and you want to have different harnesses and models,
+[43:31] each go and implement those.
+[43:32] You can have the same thing.
+[43:34] Or you could have potentially a read-only investigation,
+[43:37] where you have different harnesses and models go out,
+[43:41] do an investigation, and report back to you.
+[43:43] You can also just obviously enter any prompt you want
+[43:46] and tell it that you want it to orchestrate.
+[43:48] And Poly itself doesn't do any work.
+[43:50] It orchestrates the sub-agents and knows how
+[43:52] to use codecs and cloud code.
+[43:54] So you can just direct it that way as well.
+[43:56] So you can sort of use the built-in skills.
+[43:59] We just want to make that easy.
+[44:00] Or you can just ask Poly to do whatever you want it to do.
+[44:04] And it will orchestrate to all of the different harnesses
+[44:07] you have available.
+[44:08] .
+[44:09] Yeah.
+[44:10] Yep.
+[44:11] Totally can.
+[44:12] So like I mentioned, when you install Omnigen, it just pulls up whatever configuration you
+[44:33] have on the machine you're installing it on.
+[44:36] So here we're on Bradford's machine.
+[44:39] He has Cloud Code, cursor, and codex already set up.
+[44:42] Any of those skills that you have set up in there,
+[44:44] any of the extensions also work directly inside of Omnigent
+[44:48] here too.
+[44:49] So you don't have to set anything up.
+[44:51] It just makes it a lot easier to start
+[44:52] sort of weaving them together.
+[44:54] So if I did just start a session in here,
+[44:57] are you OK if I'm in the real time v2?
+[44:58] Great.
+[45:00] If I say hello, I'm just going to do a really basic session
+[45:04] here.
+[45:05] Then I'm going to say up a codex self-agent to review changes
+[45:12] you've made.
+[45:12] We've obviously not made any changes.
+[45:14] We'll let it get started here.
+[45:16] Think it's untangling.
+[45:16] We're connecting to a server.
+[45:18] So the server in the middle, what that is really helpful for
+[45:22] is being able to use your agents across a number
+[45:24] of different surfaces.
+[45:25] So in this case, we're just using them on Bradford's laptop.
+[45:28] But he also has the mobile app installed.
+[45:30] If he connected, he'd be able to also see this session in here.
+[45:33] Let's see if that works.
+[45:35] And so I'm going to ask it to spin up a codex subagent
+[45:38] to review the changes you've made.
+[45:39] It may reject it because it hasn't made any changes.
+[45:42] We'll see here in a second.
+[45:43] But we have an underlying MCP for Omnigen
+[45:47] that comes built in directly.
+[45:50] Oh, your scroll is the opposite of mine.
+[45:54] I'll have to find this.
+[45:55] We have a lot of MCPs at Databricks, as you can tell.
+[45:58] But what this does is it lets it sort of just
+[46:01] start to weave these together, just saying hi
+[46:03] while Elise is working, directing that from his phone.
+[46:06] And so this lets you just start to use the tools.
+[46:10] We have some built-in tools to orchestrate
+[46:11] across codecs and cloud code.
+[46:13] Yeah, it's like I haven't made any changes this session,
+[46:15] so it's not listening to me.
+[46:17] But that would let me just start to naturally weave these
+[46:20] together without having to use poly directly.
+[46:33] Yeah, so Omnigent just uses whatever you have set up on your machine.
+[46:41] So if you have an existing OpenAI subscription, you can use that.
+[46:45] If you have a gateway that you're using, you can also leverage that.
+[46:48] So it just uses whatever you have set up on your machine.
+[46:51] So you don't have to do any additional setup.
+[46:53] And if you have a font code subscription and a codec subscription, it can use both of those.
+[47:01] Yeah?
+[47:02] You can.
+[47:21] So what's nice is I could just fork this conversation from here.
+[47:25] I could switch which agent I want to use.
+[47:27] And so I could switch it directly to Codex
+[47:30] and then just start my session directly from there.
+[47:33] So you totally can.
+[47:34] That's something we hear pretty commonly.
+[47:36] You'll have more tokens on one than the other.
+[47:38] You may run out.
+[47:39] Maybe there was a new model released.
+[47:41] It ate a bunch of them.
+[47:42] So this gives you a really easy way
+[47:44] to just continue with a different model.
+[47:47] Yeah, exactly.
+[47:49] Kind of one wallet instead of many smaller wallets
+[47:51] and writing scripts to try to hand off between them.
+[47:55] Awesome.
+[47:57] All right.
+[47:57] We're probably going to jump back and look at our review now.
+[48:00] Let's do it.
+[48:02] That was a nice sidetrack, though.
+[48:07] Oh, looks like we got our review complete.
+[48:11] So let's just scroll up.
+[48:12] Let's see what's different about it now.
+[48:16] So now the first thing you'll notice
+[48:18] is rather than using Sonnet, it used Opus.
+[48:23] And the other thing you'll notice is, let's see,
+[48:27] what was the main change here?
+[48:31] First of all, you'll see that those style feedback elements
+[48:35] are gone because we updated the focus prompt
+[48:37] to ignore those in the review.
+[48:41] And then let's see, what else were we looking at?
+[48:44] I can't remember.
+[48:45] OK.
+[48:52] Yeah, I guess that's the main thing.
+[48:53] So next, the last thing we're going to show you how to do
+[48:57] is how to invoke the agent to do an explicit repair action.
+[49:04] Now, one thing I want to highlight
+[49:06] is that the way these workflows are set up in GitHub,
+[49:10] it's going to, you know, you want
+[49:14] make sure that these workflows are not including any code
+[49:17] that you don't trust, right?
+[49:19] Because any contributor or project owner
+[49:22] is going to be able to run these repair tasks
+[49:25] and potentially make changes or modify the PR's code.
+[49:31] So just keep that in mind.
+[49:34] And here, let's just go ahead and copy this.
+[49:36] So see under 7, where it says post this as a PR comment.
+[49:41] I'm just going to flip back over.
+[49:46] Sorry, I think I should just go back to the PR.
+[49:53] Go down to the bottom.
+[49:57] Repair export notes returns every user's notes.
+[50:01] So as the finding said, we have an issue with a bad filter.
+[50:05] And so let's just go ahead and fix it.
+[50:08] So if I comment that, what that's going to do
+[50:11] is it's going to launch this repair agent,
+[50:13] which is going to follow the prompt instructions
+[50:17] and go ahead and alter it.
+[50:20] And you know that it's taking a look
+[50:23] because it reacts with an eyes emoji.
+[50:26] That's just how the workflow is set up.
+[50:28] And then what that's going to do is it's going to kick off
+[50:30] a process which will implement the change that I've requested.
+[50:37] OK.
+[50:38] Any questions on that?
+[50:39] Hopefully, that's pretty straightforward.
+[50:43] And like Bradford mentioned, the reason
+[50:45] that we have this as a manual step right now
+[50:48] is it just does run on top of the GitHub runner,
+[50:51] not a ton of protections there.
+[50:53] Codex isn't running in a sandbox there.
+[50:55] What we do and what we generally recommend
+[50:57] is using sandboxing, so both sandboxing at the OS level.
+[51:00] So you can decide which files you want it to modify or not
+[51:03] modify, which we'll talk about with the policy.
+[51:05] But you may also want to run it in an actual sandbox,
+[51:08] like a separate machine that you spin up and spin down.
+[51:11] That's actually what we do inside the Omnigent repo,
+[51:13] is spin up a machine, run the changes inside of there,
+[51:15] and then report back to the GitHub runner, for example.
+[51:19] So you'll want to decide sort of your safety mechanisms in here.
+[51:23] But that's how Omnigent is designed to run.
+[51:25] It can run on any machine, Windows, Linux, Mac.
+[51:29] It can run on a cloud server, for example.
+[51:32] We're not doing that here.
+[51:33] But if it does, that way you can connect and actually see
+[51:35] what happened inside that session.
+[51:37] So this gives you the flexibility to really run these agents
+[51:39] wherever without having to do a ton of environment setup,
+[51:42] a ton of work to get it running on different machines.
+[51:47] OK.
+[51:48] So actually, while we're waiting on that,
+[51:50] I think there was a question earlier
+[51:51] about how to implement policies and prevent actions
+[51:54] that we don't want the agent to take.
+[51:57] So actually, the way this is set up already
+[52:01] is there is a policy in this repair agent.
+[52:05] If you want to look at all the details
+[52:06] about how that repair agent is configured,
+[52:09] you can go ahead and click this link
+[52:10] to open the config.yaml for the repair agent.
+[52:13] But the key thing here is, in that agent definition,
+[52:18] there's a policy that says no search.
+[52:20] And you'll notice it's just saying
+[52:25] that it's not going to allow repo-wide search.
+[52:30] This is an example.
+[52:31] If this is something that you wanted to prevent,
+[52:34] This shows you how Omnigent works as a declarative model,
+[52:38] where all you need to do is add this configuration.
+[52:41] And then when this agent is called,
+[52:43] it will make sure that it tries to avoid doing that.
+[52:47] Now, to be clear, this is not a sandbox.
+[52:50] This is a policy.
+[52:51] So if there are actions that you absolutely want to block,
+[52:54] that's when we encourage you to use sandboxes.
+[52:58] OK?
+[52:59] Best strategy is always defense in depth.
+[53:01] So you'll want multiple strategies
+[53:03] to prevent agents from doing unexpected behavior.
+[53:06] Policies here are super helpful.
+[53:07] You can make sure that they actually
+[53:09] apply across different harnesses.
+[53:11] That was something as we were rolling out coding agents
+[53:13] across Databricks, that was something
+[53:14] that our team actually spent a lot of time on was,
+[53:17] let's say you have a Databricks API key
+[53:19] and you paste that into Cloud Code.
+[53:21] We obviously don't want to send that to Cloud Code.
+[53:23] We want to roll out codecs.
+[53:24] How do we implement the exact same check in there?
+[53:27] It's different.
+[53:28] So that really led us to wanting something
+[53:30] that sits on top of all of these and helps us
+[53:32] enforce weave them together, but weave them together really safely.
+[53:37] So while we were talking about that, the repair agent completed its work.
+[53:41] And you can see that it reiterates the bug and it implemented a change.
+[53:49] And we can see the diff as well as a regression test that it built, right?
+[53:53] So you can see that rather than just, sorry, my.
+[53:58] Yeah, I was like, you can just see it right there.
+[54:00] Oh, yeah, there we go.
+[54:01] Rather than just doing a select, there's
+[54:04] a select with a where owner with a parameter,
+[54:07] like we suggested.
+[54:09] And then you can see that there's a regression test that's also
+[54:13] been implemented as we requested.
+[54:15] OK.
+[54:19] Hopefully, that helps illustrate how
+[54:22] you can implement sort of manual human triggered repair
+[54:27] and other activities with an agent.
+[54:32] How are we doing on time?
+[54:33] Should we?
+[54:33] We have four minutes left.
+[54:34] All right, I think we can show the next one.
+[54:38] Perfect.
+[54:39] All right.
+[54:40] So the last thing we'll show you here
+[54:42] is just adding an additional policy
+[54:44] and what some of those policies can do.
+[54:46] These are obviously a little bit of contrived examples.
+[54:48] Wanted to make them really simple and easy and fast to run.
+[54:52] So for example, like the searching across your repo,
+[54:56] What we'll show here is that the policy,
+[54:59] even despite you submitting a repair and asking it to do that,
+[55:02] it's not going to allow that to happen.
+[55:05] And so this will help you prevent different activities
+[55:09] that you don't want to happen.
+[55:10] So we talked about prompt injection, for example.
+[55:12] So obviously, agents writing and running code.
+[55:15] That can be fairly dangerous.
+[55:16] And so what do you want to enforce on top?
+[55:18] That's where these policies can really help you.
+[55:20] And so you can tailor them to your organization
+[55:22] and what you're worried about and how
+[55:24] you want your code to be run.
+[55:26] So we can see we got the eyes.
+[55:28] And so the eyes mean it's running.
+[55:30] So we'll see here very shortly that this would be something
+[55:34] that's not allowed.
+[55:37] And I'll show you where you can see how these policies are
+[55:40] enforced.
+[55:42] But yeah, the key point is I directed it to repair.
+[55:46] And in my repair prompt, I said, search the repo for other
+[55:49] callers of export nodes.
+[55:51] But as we were talking about a second ago,
+[55:54] there's a policy that prohibits repo-wide search.
+[56:00] And so once that's done, we're going to be able to see.
+[56:03] I think we may have to go into the actions.
+[56:05] Yep, exactly.
+[56:09] So if I go to suggest a repair, this
+[56:12] is where you can dig into exactly what the runner is doing.
+[56:16] So this is the repair that I issued.
+[56:20] And you can see where it is in the workflow.
+[56:22] We're in the repair step.
+[56:24] You can see it's gone through these steps above.
+[56:28] And at the moment, it is proposing a repair
+[56:31] without running the project code.
+[56:36] And then here is where we're going to see the policy
+[56:39] enforced once it runs.
+[56:41] Oh.
+[56:42] Oh, right on cue.
+[56:43] Wow.
+[56:44] So you can see the repo-wide search was blocked by a hook.
+[56:47] So I'll do something else.
+[56:49] So we basically told the agent it can only look at the diff
+[56:52] It can't search the entire repo.
+[56:54] And so you can see that the policy was actually enforced.
+[56:59] And notably, it didn't error out.
+[57:02] It didn't cause the agent to not do the work that we asked it to do.
+[57:07] It just made sure it didn't do the things that were prohibited by the policy.
+[57:13] Okay.
+[57:14] Awesome.
+[57:15] So I think given the timing,
+[57:19] I think that's probably all we're gonna cover today.
+[57:22] But the last point we wanted to talk about here,
+[57:26] let's just pivot to the slideshow.
+[57:29] So again, what do we talk about?
+[57:32] We walked through the process of, number one,
+[57:34] getting you free tokens on Neon.
+[57:37] But once that was done, we showed you
+[57:38] how to implement a review bot that
+[57:40] leverages multiple harnesses, including
+[57:43] Cloud Code and Codex with multiple models,
+[57:46] including Opus, Sonnet, and GPT Sol,
+[57:50] to review a pull request automatically and issue comments.
+[57:54] We showed you how to make changes to that policy
+[57:57] just by editing a config file.
+[57:59] You don't need to change your credentials.
+[58:00] You can just use whatever models are available through the AI
+[58:04] gateway on Neon.
+[58:06] And then we showed you how a policy is set up with a rule
+[58:10] and how it blocks specific tool calls that
+[58:12] are prohibited by that policy.
+[58:14] And lastly, we showed you how to invoke a manual agent
+[58:18] workflow, in this case to perform a repair, and ultimately get to a point where you can commit
+[58:24] your change. Now, again, the purpose of this is not this specific project. Obviously, this is a
+[58:32] trivial, contrived example just to show you how to set up the workflow. The call to action here is I
+[58:38] want you all to think about what are you doing in your SDLC? Like, what projects are you working on
+[58:45] where maybe there's something that is slowing your team down.
+[58:48] Maybe there's something that could be handled offline
+[58:51] or out of the loop while you guys are taking meetings
+[58:55] or working on something else.
+[58:59] Here's an example.
+[59:01] Actually, Elise, you want to talk about this example from Omnigent.
+[59:06] Yeah.
+[59:06] Yeah.
+[59:07] And I was like, these are actually
+[59:08] real numbers and examples in here.
+[59:11] So what we've hooked up is that any time we get an issue reported
+[59:14] in our open source repo. We have an agent that spins up. What it does is it tries to reproduce
+[59:20] the issue. So can we get a consistent repo of that issue? And then can we also then pass that
+[59:26] reproduction along to this OmniResolve agent that works on actually fixing it and proposing a PR
+[59:32] and then works with the maintainers to get that approved. So this has really helped us cut down
+[59:36] on the time from getting an issue submitted to actually getting it fixed, reviewed, and then
+[59:42] into the repo.
+[59:44] And so you can take all of this was built on Omnigent
+[59:47] and the pieces that we showed you today.
+[59:49] So we've been able to automate a lot of this flow,
+[59:52] move the engineers out of the way of getting these issues fixed,
+[59:55] and help us make sure our maintainers and folks who
+[59:58] are contributing are able to get their changes
+[1:00:00] into the product as well really quickly.
+[1:00:04] So we have a number of ideas here.
+[1:00:06] I suspect some of you have already
+[1:00:07] implemented some of them or thought of them yourself.
+[1:00:09] And so we're hoping you can see how Omnigent just having
+[1:00:12] something declarative that wraps all these harnesses
+[1:00:14] can help you put these together.
+[1:00:16] So you can auto triage.
+[1:00:17] This is something that we do.
+[1:00:18] So is it a P1, a P2?
+[1:00:20] Is it a P0 sort of security blocking issue
+[1:00:23] to help us focus on where we want to spend the effort
+[1:00:26] to automate some of these pieces?
+[1:00:28] Fast first reply.
+[1:00:29] So can we get back to somebody who's submitted an issue or PR,
+[1:00:32] make sure that they feel like they've been heard?
+[1:00:35] Second model review.
+[1:00:36] We've talked about that one a lot.
+[1:00:37] So that's something that we experiment with,
+[1:00:39] especially as new models come out.
+[1:00:40] We want to see if we can push on a new open source model
+[1:00:43] or maybe get better results.
+[1:00:45] Sensitive path policies, repair failing tests,
+[1:00:49] reproduce issues.
+[1:00:50] That one's been really, really big for us.
+[1:00:52] So just having a consistent repro for issues
+[1:00:54] or having something attempt to do it has been really helpful.
+[1:00:57] Scheduled sweeps so you can clean up.
+[1:00:59] And then release notes.
+[1:01:01] This is also something that we've been working to automate.
+[1:01:03] So can you look at all the changes that have been made
+[1:01:05] and put together a change log?
+[1:01:08] Yeah.
+[1:01:09] Perfect.
+[1:01:10] So I think there might be one more slide.
+[1:01:12] So just to leave you, so we've mentioned this a few times.
+[1:01:15] Omnigent is open source.
+[1:01:16] You got linked to one of the repos in our GitHub org.
+[1:01:20] We do welcome contributions.
+[1:01:21] As you can see, we've done a lot of work
+[1:01:23] to try to help make this scale.
+[1:01:25] Omnigent's a meta harness, totally free and open source.
+[1:01:27] And so if you want to weave together
+[1:01:29] Cloud Code, Codex, any of your harnesses,
+[1:01:31] definitely encourage you to try it.
+[1:01:32] So thank you all so much for the time today.
+[1:01:34] We'll take questions outside.
+[1:01:36] So if you want to chat with us, we'll be available.
+[1:01:39] Thank you.
+[1:01:40] Thank you.
+[1:01:42] And enjoy your credits.
+[1:01:43] Yes.

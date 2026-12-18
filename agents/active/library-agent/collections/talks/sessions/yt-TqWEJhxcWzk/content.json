@@ -1,0 +1,410 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "no_slides": false,
+ "title": "סקירת קוד אגנטית עם Omnigent",
+ "subtitle": "סדנה מעשית: Claude Code ו-Codex סוקרים יחד כל PR ב-GitHub Actions, ‏policy חוסם tool call, ותגובה ב-PR מפעילה תיקון עם בדיקת רגרסיה",
+ "meta": [
+  "Elise Gonzales, Bradford Chang · AI Engineer · 13.12.2026",
+  "משך: כ-62 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "Elise Gonzales, Bradford Chang",
+ "topics": [
+  "Code Review",
+  "Coding Agents",
+  "GitHub Actions",
+  "Agent Policies"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "זו סדנה מעשית מ-AIE Code Summit (על השקופיות: Workshop Room 3, ‏10 בנובמבר 2026). מציגים אותה Elise Gonzales, מנהלת מוצר ב-Databricks שעובדת על Omnigent, ו-Bradford Chang, ‏solution architect. Omnigent הוא meta-harness בקוד פתוח: שכבה אחת מעל Claude Code, ‏Codex, ‏Pi ו-harnesses נוספים, עם API משותף, ‏policies ו-sandboxing שחלים על כולם. במהלך הסדנה המשתתפים עושים fork לריפו לדוגמה, מחברים credentials של Neon AI Gateway ופותחים PR. משם workflow ב-GitHub Actions מריץ סקירה כפולה של Claude Code ו-Codex ומפרסם דוח מאוחד כתגובה ב-PR.\n\nהטענה המרכזית: כשכמות ה-PRs מתפוצצת, צוואר הבקבוק הוא תשומת הלב האנושית. לכן כדאי לתת לסוכנים לעשות את המעבר הראשון, לשלב כמה harnesses ומודלים כדי לקבל זוויות שונות, ולהשאיר לבני אדם את ההחלטות שבאמת חשובות. הדוברים מראים ארבעה צעדים: סקירה אוטומטית, החלפת מודל או focus בשורת YAML אחת, ‏policy שחוסם tool call, ותיקון שמופעל מתגובה ב-PR."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות, הראיות שהוצגו ומה לא נאמר."
+    ],
+    [
+     "2. צוואר הבקבוק ו-Omnigent: ",
+     "למה סקירה אנושית לא מחזיקה, ומה meta-harness מוסיף מעל coding agents."
+    ],
+    [
+     "3. ההכנה: ",
+     "fork, ‏Neon AI Gateway, ‏secrets והפעלת workflows. החלק שגזל את רוב הזמן בסדנה."
+    ],
+    [
+     "4. הסקירה הראשונה ושינוי התצורה: ",
+     "מה Poly מצא, מה רק Claude Code תפס, ואיך משנים focus ומודל."
+    ],
+    [
+     "5. ממשק Omnigent: ",
+     "sessions, החלפת harness באמצע שיחה ומצבי ה-orchestration של Poly."
+    ],
+    [
+     "6. Repair, ‏policy ו-sandbox: ",
+     "תיקון מתגובה ב-PR, ומה ההבדל בין policy ל-sandbox."
+    ],
+    [
+     "7–8. פעולות, שאלות פתוחות ומילון מונחים.",
+     ""
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך הופק אוטומטית מהתמליל של ההקלטה ומהשקופיות שלה. ייתכן שזיהוי הדיבור שיבש שמות ומונחים: בתמליל מופיעים למשל Omdigent, ‏QuadCode, ‏Cloud Code ו-GPT Sol, וכאן הם הותאמו ל-Omnigent ול-Claude Code. במקומות שבהם אין ודאות זה מצוין במפורש. הציטוטים מועתקים מילה במילה ונבדקו מול חותמת הזמן שלהם. לא נוסף מידע ממקורות חיצוניים."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "זו סדנה ולא הרצאה טכנית לעומק. כ-25 דקות מתוך 62 הלכו על קבלת credits והגדרת secrets. התוכן עצמו מצומצם אבל קונקרטי: workflow אחד ב-GitHub Actions, שני קובצי YAML שאפשר לשנות, ‏policy אחד שמודגם בפועל, ודוגמה מהריפו של Omnigent עצמו לאוטומציה של issues."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "הבעיה היא קשב אנושי, לא כתיבת קוד: ",
+     "לדברי Gonzales, לריפו של Omnigent הגיעו כ-4,400 PRs בחודש האחרון, והיא אומרת שאין סיכוי שבני אדם יסקרו כמות כזו [1:30]."
+    ],
+    [
+     "שני harnesses מוצאים יותר מאחד: ",
+     "בדוגמת ה-CSV, רק Claude Code תפס שהבדיקה החדשה לא מכסה את הבאג, ו-Codex לא סימן את זה [32:45]."
+    ],
+    [
+     "הסקירה מצאה באג אמיתי: ",
+     "ה-export מחזיר את הפתקים של כל המשתמשים, כי השאילתה לא מסננת לפי owner. ההמלצה הייתה filter עם פרמטר במקום string formatting [32:45]."
+    ],
+    [
+     "החלפת מודל או focus היא שורה אחת ב-YAML: ",
+     "המעבר מ-Sonnet ל-Opus נעשה ב-providers/models.yaml, ושינוי ה-focus העלים מהסקירה את הערות הסגנון [37:24, 48:12]."
+    ],
+    [
+     "Poly לא עושה עבודה בעצמו: ",
+     "הוא מתזמר sub-agents, עם מצבי cross-review, ‏fan-out וחקירה read-only [42:02–43:32]."
+    ],
+    [
+     "תיקון מופעל ידנית בתגובה ב-PR: ",
+     "הסוכן כתב where owner עם פרמטר וגם בדיקת רגרסיה [52:50]. ההפעלה ידנית בכוונה, כי על ה-runner ‏Codex לא רץ ב-sandbox [49:46]."
+    ],
+    [
+     "Policy הוא לא sandbox: ",
+     "ה-policy של no search חסם חיפוש בכל הריפו דרך hook, והסוכן המשיך לעבוד בלי לקרוס. הדוברים עצמם ממליצים על defense in depth [52:50, 55:54]."
+    ],
+    [
+     "בפועל ב-Omnigent: ",
+     "כל issue חדש מפעיל סוכן שמנסה לשחזר את הבעיה, ואחריו OmniResolve מציע PR ועובד מול ה-maintainers [59:01]."
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "אין מספרי איכות: ",
+     "לא הוצגו שיעור false positives, אחוז ממצאים שתוקנו בפועל, או השוואה מדודה בין סקירה כפולה לסקירה בודדת. היה רק מקרה אחד."
+    ],
+    [
+     "אין עלויות: ",
+     "לא נאמר כמה עולה סקירה של Poly עם שני מודלים, ולא כמה עולה תיקון. ידוע רק שהסקירה לוקחת כשתיים-שלוש דקות."
+    ],
+    [
+     "\"מספרים אמיתיים\" בלי מספרים: ",
+     "על תהליך ה-issue→repro→OmniResolve נאמר שהמספרים אמיתיים, אבל זמני הטיפול לא הוקראו. ייתכן שהם הופיעו בשקופית שלא נקלטה."
+    ],
+    [
+     "הסתירה סביב policy לא נפתרה: ",
+     "בשלב אחד נאמר שהסוכן \"tries to avoid\" את הפעולה האסורה, ובהדגמה החסימה בוצעה בפועל ב-hook. לא הוסבר מתי policy נאכף קשיח ומתי הוא רק הנחיה."
+    ],
+    [
+     "ה-sandbox לא הודגם: ",
+     "הם רק סיפרו שבריפו של Omnigent התיקונים רצים על מכונה נפרדת. ההגדרה עצמה לא הוצגה."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. צוואר הבקבוק: קשב אנושי, ו-Omnigent כ-meta-harness"
+  },
+  {
+   "kind": "image",
+   "file": "k_010.jpg",
+   "caption": "שקופית הפתיחה: Agentic code review with Omnigent. זרימת Issue → Review (Claude, Codex) → Repair → Merge, ולצידה QR לקבלת credits חינמיים",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Gonzales פותחת בניסיון של הצוות שלה. בעבר קוד נכתב ביד, היו מעט PRs, וסקירה אנושית הייתה אפשרית. היום כל PR דורש החלטות: האם הבאג אמיתי, האם זה הכיוון של המוצר, האם הארכיטקטורה נכונה. ההצעה שלה היא לתת לסוכן לשחזר באג במקום מהנדס, ולהשאיר לאדם את השאלה אם התיקון נכון. כדוגמה היא מביאה PR אמיתי בריפו של Omnigent: \"required terminal exit\" יכול היה לאבד תשובות לצמיתות בזמן המתנה למסירה. לדבריה זה באג שמהנדס היה מתקשה למצוא לבד, הסוכן תפס אותו עוד לפני שאדם הסתכל, והתורם התבקש לתקן [3:01].\n\nאת Omnigent היא מגדירה כ-meta-harness עם שלושה רכיבים. הראשון הוא API משותף מעל Claude Code, ‏Codex, ‏Pi ושאר ה-harnesses. השני הוא שליטה: policies ו-sandbox ברמת מערכת ההפעלה שבודקים כל פעולה וחלים על כל ה-harnesses, כך שלא צריך לממש אותם מחדש לכל אחד. השלישי הוא שיתוף פעולה: אפשר לראות את ה-session של הסוכן ואת ההחלטות שקיבל. למה זה מתאים דווקא לסקירה: אפשר לבחור harness, מודל ורמת עלות לכל שלב (למשל מודלים בקוד פתוח כשיש הרבה PRs), להריץ כמה harnesses על אותו diff, ולהגדיר סוכנים משלך ב-YAML דקלרטיבי. כדוגמה היא מזכירה צוות connectors ב-Databricks שבודק API rate limits [4:32–6:05]."
+  },
+  {
+   "kind": "quote",
+   "text": "At this point, I think a lot of the bottleneck we have is in human attention. And so how can we focus our human attention on the right things?",
+   "by": "— Elise Gonzales [1:30]"
+  },
+  {
+   "kind": "h1",
+   "text": "3. מבנה הסדנה וההכנה: fork, ‏Neon ו-secrets"
+  },
+  {
+   "kind": "image",
+   "file": "k_018.jpg",
+   "caption": "What we're building today: ארבעה צעדים. Review (בוט סוקר את ה-PR ומפרסם ממצאים), ‏Swap (החלפת Claude Code ב-Codex בשורת config אחת), ‏Policy (כלל שחוסם tool call), ‏Repair (תיקון עם בדיקה, ואתם עושים commit)",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Chang מדגיש שהמטרה היא לעבור על התהליך ולא על ההגדרות הספציפיות, כדי שכל אחד יוכל להתאים אותו ל-workflow שלו. בריפו agentic-sdlc-workshop יש אפליקציית פתקים פשוטה ב-Python עם בדיקות, ‏config של סוכן ה-repair, הגדרות model routing דרך Neon, והגדרות הסקירה והתיקון [9:10]. כמעט חצי מהזמן הלך על ההכנה, ו-Gonzales התבדחה ש-\"Turns out maybe human decisions aren't the bottleneck here, it's the internet.\" [12:13]. גם ה-credits חולקו על ידי סוכן שעוקב אחרי גיליון, והוא לא עבד חלק: \"This is why human review is still important.\" [20:13]."
+  },
+  {
+   "kind": "image",
+   "file": "k_002.jpg",
+   "caption": "שקופית Follow along: מבנה התיקיות של הריפו ו-QR לכתובת github.com/omnigent-ai/agentic-sdlc-workshop",
+   "width": 5.6
+  },
+  {
+   "kind": "image",
+   "file": "k_011.jpg",
+   "caption": "Get your Neon credits: הרשמה ב-neon.tech, העתקת ה-Organization ID מתוך Organization settings, ושליחת טופס ה-credits",
+   "width": 5.6
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "Fork: ",
+     "לבטל את הסימון copy the main branch only, כי ה-PR מגיע מענף נפרד. Chang חזר על זה שלוש פעמים [10:42]."
+    ],
+    [
+     "Neon AI Gateway: ",
+     "יוצרים project, נכנסים ל-AI Gateway ובוחרים מודל כלשהו. הבחירה לא משנה, כי לוקחים רק base URL ו-token. המודל עצמו מוגדר בצד הסוכן [13:49]."
+    ],
+    [
+     "Secrets: ",
+     "ב-Settings ← Secrets and variables ← Actions מוסיפים שני repository secrets בשמות שמופיעים בקונסול של Neon: ה-base URL וה-gateway token [13:49, 23:32]."
+    ],
+    [
+     "הפעלת workflows: ",
+     "בלשונית Actions צריך לאשר הפעלה של workflows ב-fork. זה מנגנון אבטחה של GitHub כדי ש-fork של ריפו זר לא יריץ קוד בחשבון שלכם [26:00]."
+    ],
+    [
+     "PR מול ה-fork: ",
+     "משנים את base repository ל-fork שלכם (מופיע base main) ובוחרים את הענף exercise CSV export. השם של הענף לא ודאי בתמליל [28:07]."
+    ]
+   ]
+  },
+  {
+   "kind": "image",
+   "file": "k_015.jpg",
+   "caption": "ה-fork של agentic-sdlc-workshop ב-GitHub. בתיאור: Hands-on workshop: AI PR review and repair in GitHub Actions with Omnigent",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "4. הסקירה הראשונה, שינוי ה-focus והחלפת המודל"
+  },
+  {
+   "kind": "image",
+   "file": "k_017.jpg",
+   "caption": "ה-PR לדוגמה, Add CSV export for notes #1, פתוח ב-fork. פתיחה שלו מפעילה את ה-workflow של הסקירה",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "מספיק לפתוח את ה-PR כדי להפעיל את ה-workflow. הוא מרים את Poly, סוכן מוגדר מראש שמגיע עם Omnigent. Poly מריץ את אותה סקירה פעמיים: ב-Claude Code עם Sonnet וב-Codex עם מודל של OpenAI. בתמליל הוא מופיע פעם כ-GPT Sol ופעם כ-GPT-6.1, ולכן השם לא ודאי. בסוף Poly מאחד את שתי הסקירות לדוח אחד שמתפרסם כתגובה ב-PR, אחרי שתיים-שלוש דקות [29:38]. הממצא החוסם המרכזי: פונקציית ה-export מתעלמת מה-owner ו-\"it leaks every user's notes\". ההמלצה היא לסנן לפי owner ולהשתמש בפרמטר במקום string formatting. הדובר כינה את הסיכון prompt injection, אבל בפועל הכוונה ל-injection בשאילתה [32:45].\n\nאחר כך שינו את התצורה. בקובץ ה-YAML של הסקירה יש שורת focus. ברירת המחדל היא correctness ו-privacy עם ראיות file:line. הם החליפו אותה ב-focus אחר: production readiness, ‏backward compatibility, ‏failure handling ובדיקות חסרות, עם הסבר impact והצעת בדיקה לכל ממצא, ובלי הערות סגנון (skip style-only feedback) [35:52]. בקובץ providers/models.yaml, תחת reviewer agents, החליפו Sonnet 5.5 ב-Opus. סגירה ופתיחה מחדש של ה-PR הריצו את הסקירה שוב. הפעם היא רצה על Opus, והערות הסגנון נעלמו [37:24–48:12]. Chang לא זכר אם היה שינוי מהותי נוסף בממצאים."
+  },
+  {
+   "kind": "quote",
+   "text": "And so this is something that Claude Code caught as part of its going through the process, was not something that Codex ended up flagging.",
+   "by": "— Elise Gonzales [32:45]"
+  },
+  {
+   "kind": "image",
+   "file": "k_013.jpg",
+   "caption": "קובץ ה-workflow ‏review.yml ב-.github/workflows של ה-fork: הטריגר pull_request, ה-permissions וההגדרות שמריצות את סוכן הסקירה",
+   "width": 6.3
+  },
+  {
+   "kind": "h1",
+   "text": "5. ממשק Omnigent: sessions, ‏Poly והחלפת harness"
+  },
+  {
+   "kind": "body",
+   "text": "בזמן שהסקירה השנייה רצה, Gonzales הראתה את האפליקציה. רואים בה את ה-PR ואת התגובות עליו, ואפשר לבקש מהסוכן לטפל בהערות. Omnigent משתמש בהגדרות שכבר קיימות על המחשב: Bradford מותקנים Claude Code, ‏Cursor ו-Codex, וה-skills וה-extensions שלהם זמינים בלי הגדרה נוספת. לשאלה מה Omnigent מוסיף מעל הסקירה המובנית של כל כלי, התשובה הייתה שהוא עוטף אותם. כל היכולות המקוריות נשארות (sub-agents, ‏review skill), ו-Omnigent מוסיף את היכולת לחבר ביניהם [40:32–42:02].\n\nל-Poly יש כמה מצבים. ב-cross-review ‏harness אחד מממש ו-harness של ספק אחר סוקר. ב-fan-out רשימת issues מתחלקת בין harnesses ומודלים. יש גם חקירה read-only. \"And Poly itself doesn't do any work. It orchestrates the sub-agents\" [43:32]. יש שרת מתווך שמאפשר לעקוב אחרי אותו session גם מאפליקציית המובייל, ו-MCP מובנה שמאפשר לבקש באמצע שיחה \"spin up a codex subagent\". בהדגמה הבקשה נדחתה כי לא היו שינויים לסקור. עוד הוצג fork של שיחה ל-harness אחר כשנגמרים ה-tokens אצל ספק אחד [45:04–46:41]."
+  },
+  {
+   "kind": "quote",
+   "text": "Kind of one wallet instead of many smaller wallets and writing scripts to try to hand off between them.",
+   "by": "— Bradford Chang [46:41]"
+  },
+  {
+   "kind": "h1",
+   "text": "6. Repair מתגובה ב-PR, ‏policies ו-sandboxing"
+  },
+  {
+   "kind": "body",
+   "text": "התיקון מופעל בתגובה ב-PR בנוסח repair export notes returns every user's notes. ה-workflow מגיב באימוג'י של עיניים כדי לסמן שהוא התחיל, ומריץ את סוכן ה-repair לפי ה-prompt שלו [49:46]. התוצאה: diff שמחליף select פשוט ב-select עם where owner ופרמטר, ובדיקת רגרסיה חדשה [52:50]. Chang מזהיר שכל contributor או בעל ריפו יכול להפעיל את זה ולשנות קוד ב-PR, ולכן צריך לוודא שה-workflows לא מריצים קוד לא מהימן. Gonzales מסבירה שההפעלה ידנית בכוונה: על ה-GitHub runner אין הרבה הגנות, \"Codex isn't running in a sandbox there.\" [49:46]. בריפו של Omnigent עצמו הם מרימים מכונה נפרדת, מריצים בה את השינויים ומחזירים דיווח ל-runner [49:46–51:19].\n\nה-policy מוגדר ב-config.yaml של סוכן ה-repair. כלל no search אוסר חיפוש בכל הריפו. Gonzales מוסיפה שב-Databricks השקיעו הרבה כדי שאותה בדיקה, למשל מניעה של API key שהודבק מלהישלח לספק, תעבוד גם ב-Claude Code וגם ב-Codex. זה בדיוק מה שהוביל לשכבה מעל ה-harnesses [52:50]."
+  },
+  {
+   "kind": "quote",
+   "text": "Now, to be clear, this is not a sandbox. This is a policy. So if there are actions that you absolutely want to block, that's when we encourage you to use sandboxes. OK? Best strategy is always defense in depth.",
+   "by": "— Bradford Chang [51:19–52:50]"
+  },
+  {
+   "kind": "body",
+   "text": "כדי להדגים אכיפה, Chang ביקש בתגובת ה-repair לחפש בריפו קוראים נוספים של export notes. בלוג של ה-Action, בשלב ה-repair, מופיע \"So you can see the repo-wide search was blocked by a hook.\" [55:54]. הסוכן הוגבל ל-diff בלבד והמשיך במשימה: \"And notably, it didn't error out.\" [55:54]. ההדגמה מראה שה-policy כן נאכף בפועל, דרך hook, אף שקודם תואר כ-\"tries to avoid\"."
+  },
+  {
+   "kind": "h1",
+   "text": "7. מסקנות ופעולות"
+  },
+  {
+   "kind": "body",
+   "text": "בסיום, Gonzales תיארה את ה-flow שרץ בריפו של Omnigent. כל issue חדש מפעיל סוכן שמנסה להגיע לשחזור עקבי. השחזור עובר ל-OmniResolve, שמציע PR ועובד מול ה-maintainers עד אישור. לדבריה, זה קיצר את הזמן מפתיחת issue ועד תיקון שנכנס לריפו [59:01]. היא הציגה גם רשימת רעיונות: auto triage לפי P0/P1/P2, תגובה ראשונה מהירה, סקירה של מודל שני, ‏policies לנתיבים רגישים, תיקון בדיקות שנכשלות, שחזור issues (לדבריה הכי משמעותי אצלם), סריקות מתוזמנות וכתיבת release notes [59:01–1:00:32]."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "להתחיל מ-reproduce: ",
+     "הרווח הגדול ביותר שהם דיווחו עליו הוא שחזור אוטומטי של issues, לפני כל תיקון."
+    ],
+    [
+     "להריץ שני harnesses על PRs רגישים: ",
+     "יש מקרה מתועד אחד שבו רק אחד מהם תפס פער בבדיקות. כדאי למדוד את זה על הריפו שלכם לפני שמכלילים."
+    ],
+    [
+     "לנסח focus לכל צוות: ",
+     "privacy, ‏backward compatibility או rate limits, ולהוריד הערות סגנון."
+    ],
+    [
+     "להשאיר את ה-repair ידני עד שיש sandbox: ",
+     "להפעיל רק מתגובה של מי שמותר לו, ולא להריץ קוד לא מהימן על ה-runner."
+    ],
+    [
+     "לבנות שכבות הגנה: ",
+     "policy להכוונה ו-sandbox (מכונה נפרדת או OS-level) לחסימה קשיחה."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "למה זה חשוב"
+   ],
+   "rows": [
+    [
+     "מה העלות לכל PR של סקירה כפולה עם Opus ו-GPT?",
+     "בנפח של כ-4,400 PRs בחודש העלות קובעת אם בכלל אפשר להפעיל את זה"
+    ],
+    [
+     "מה שיעור ה-false positives ומה אחוז הממצאים שמתקנים בפועל?",
+     "בלי זה אי אפשר לדעת אם הסקירה חוסכת קשב או רק מוסיפה רעש"
+    ],
+    [
+     "איך מאחדים ממצאים סותרים בין שני harnesses?",
+     "הוצג רק מקרה שבו אחד מצא ממצא שהשני פספס"
+    ],
+    [
+     "מתי policy נאכף ב-hook ומתי הוא רק הנחיה למודל?",
+     "\"tries to avoid\" ו-\"blocked by a hook\" הם הבטחות אבטחה שונות"
+    ],
+    [
+     "איך נראית תצורת ה-sandbox על מכונה נפרדת?",
+     "זה הצעד שמאפשר להוציא את ה-repair מהפעלה ידנית"
+    ]
+   ],
+   "widths": [
+    3.0,
+    3.2
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "8. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "משמעות"
+   ],
+   "rows": [
+    [
+     "harness",
+     "סביבת הריצה של coding agent, למשל Claude Code, ‏Codex, ‏Cursor או Pi"
+    ],
+    [
+     "meta-harness",
+     "שכבה מעל כמה harnesses עם API, ‏policies ו-sandbox משותפים. כך Omnigent מגדיר את עצמו"
+    ],
+    [
+     "Poly",
+     "סוכן מובנה ב-Omnigent שמתזמר sub-agents (cross-review, ‏fan-out, חקירה) ולא עושה עבודה בעצמו"
+    ],
+    [
+     "OmniResolve",
+     "הסוכן בריפו של Omnigent שמקבל issue משוחזר ומציע PR לתיקון"
+    ],
+    [
+     "Neon AI Gateway",
+     "שער inference של Neon. נותן base URL ו-token, והמודל נבחר בצד הסוכן"
+    ],
+    [
+     "focus",
+     "שורה ב-YAML של הסקירה שקובעת על מה הסוכן מתמקד ומה לדלג"
+    ],
+    [
+     "policy",
+     "כלל דקלרטיבי בהגדרות הסוכן שמגביל tool calls. הוא לא תחליף ל-sandbox"
+    ],
+    [
+     "sandbox",
+     "בידוד ברמת מערכת ההפעלה או מכונה נפרדת. ההגנה הקשיחה"
+    ],
+    [
+     "hook",
+     "נקודת יירוט שבה ה-policy חוסם tool call לפני שהוא מתבצע"
+    ],
+    [
+     "defense in depth",
+     "כמה שכבות הגנה במקביל במקום להסתמך על מנגנון אחד"
+    ],
+    [
+     "regression test",
+     "בדיקה שנכתבת יחד עם התיקון ותופסת את הבאג אם הוא יחזור"
+    ],
+    [
+     "fan-out",
+     "פיזור משימות בין כמה harnesses ומודלים במקביל"
+    ]
+   ],
+   "widths": [
+    1.6,
+    4.6
+   ]
+  }
+ ]
+}

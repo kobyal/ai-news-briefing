@@ -1,124 +1,116 @@
 ---
-title: "Agent engineering in practice: most turns don't need the heavy model"
-description: "A field guide to agent engineering: evals before prompts, per-turn tracing, rule-based routing, and what LangChain found running 145 tasks."
+title: "Agent engineering: 7% of the turns, and the rest is engineering"
+description: "What agent engineering means in practice: the knobs around the model, per-turn routing that cut cost 74%, and what to check in your agent this week."
 lang: en
 key: agent-engineering
 term: "agent engineering"
-kind: fieldnotes
-pubDate: 2026-12-18
-tags: ["agent-engineering", "evals", "model-routing", "observability", "langchain"]
-hook: "claim"
-cover: photo
-tldr: ["Write an eval with must_not_call before you touch the prompt.", "Add turn_type to every trace line and count where the money goes.", "Escalate to Opus only for planning, after an error, or on an invalid result."]
+kind: explainer
+pubDate: 2026-12-19
+tags: ["agent-engineering", "agents", "model-routing", "evals", "llm-ops"]
+hook: "scene"
+cover: type
+tldr: ["Tag every turn in your traces: plan, tool_args, format. Measure how many turns are actually hard.", "Move formatting and argument-building turns to a mid-sized model, then measure cost against success rate in your eval.", "In every PR that fixes an agent, write down which knob you turned. If it's always the prompt, stop."]
 hero: /posts/agent-engineering/hero-en.jpg
-diagram: /posts/agent-engineering/diagram.svg
 sources:
   - { title: "Most Agent Turns Don't Need a Frontier Model: The Routing Math Is Now Public", url: "https://www.agent-engineering.ch/articles/intra-agent-model-routing-economics", date: "2026-09-11" }
   - { title: "When Does Data Help Automated Agent Engineering?", url: "http://www.andrewjesson.com/blog/when-does-data-help-automated-agent-engineering", date: "2026-06-24" }
+  - { title: "Agent Engineering Explained: How Modern AI Agents Are Built", url: "https://www.c-sharpcorner.com/article/agent-engineering-a-complete-guide-to-the-new-discipline-transforming-ai-system", date: "" }
   - { title: "Agent Engineering: Orchestrating and Architecting Intelligent AI Agents | Superagentic AI", url: "https://www.super-agentic.ai/resources/super-posts/agent-engineering-orchestrating-and-architecting-intelligent-ai-agents", date: "" }
   - { title: "AgentEngineering.org", url: "https://agentengineering.org", date: "" }
-  - { title: "Agent Engineering: A New Discipline", url: "https://www.langchain.com/blog/agent-engineering-a-new-discipline", date: "" }
-opinion: "We don't think agent engineering is a new profession, and that's exactly why we take the term seriously. LangChain themselves say it isn't a job title, and that's a good sign: the term came from people running agents in production, not from job ads. What it actually changes is where the work sits: not in the prompt, but in the system around the model — what it sees, when to escalate, how to test. Determinism wherever possible, model judgment only where it's required. And a loop that checks itself is worth more than a better first draft."
-madeWith: { model: "claude-opus-5-5", sourceCount: 5, reviewedBy: "Koby Almog" }
+  - { title: "Agent engineering: Building Decision-Making AI Agents that Scale - DEV Community", url: "https://dev.to/devinfo/agent-engineering-building-decision-making-ai-agents-that-scale-3pf", date: "" }
+opinion: "We think agent engineering is a good name for an old thing: systems engineering with a model inside the loop. The name is useful because it gives a team a shared vocabulary, but a name isn't a method, and the test is what you do differently on Monday. LangChain's benchmark passes that test: not a new model, but a decision about the system around it, with a number attached. We believe verification is worth more than generation, and that wherever a model call can be replaced with a deterministic rule, it should be. Every replacement like that we've made came out cheaper and more stable. And what convinces us the term is real: people are already arguing about its definition, and publishing numbers at the same time."
+madeWith: { model: "claude-opus-5-5", sourceCount: 6, reviewedBy: "Koby Almog" }
 ---
 
-Your agent pays for the strongest model on every turn. Most turns don't need it.
+In mid-August 2026 LangChain published a benchmark, and there's no new model in its headline. They took Switchyard, NVIDIA's routing library, and ran it on Deep Agents, their eval suite of 145 multi-step tasks. At every turn the router decided who answers: Claude Opus 4.8 or a 30B model.
 
-This isn't a hunch. In mid-August 2026, LangChain published a benchmark of Switchyard, NVIDIA's routing library, on the Deep Agents eval: 145 multi-step tasks. Only 7% of turns needed Claude Opus 4.8. A 30B model handled the other 93%. The result was 74% lower cost, at roughly 6 points of accuracy. agent-engineering.ch put it in one line: today, the teams that don't route are the ones overpaying.
+Only 7% of turns actually needed Opus. The small model handled the other 93%. Cost dropped 74%, and accuracy dropped about six points.
 
-To us, that's agent engineering in miniature. Not a smarter prompt, but a system that knows what each turn needs, measures it, and fixes it.
+Nobody swapped models or wrote a smarter prompt. Someone decided where in the loop it's worth paying, and measured what that costs. That, roughly, is agent engineering.
 
-First, where the term comes from. It has been around since at least June 2025, when Shashi Jagtap of Superagentic AI wrote a 20-minute post on it, with his own acronym (IMPACT). LangChain made it stick, with the post "Agent Engineering: A New Discipline" and Clay, Vanta, LinkedIn and Cloudflare as examples. Their definition:
+## Where the term came from, and what it isn't
 
-> Agent engineering is the iterative process of refining non-deterministic LLM systems into reliable production experiences. It is a cyclical process: build, test, ship, observe, refine, repeat.
+Nobody coined the term. It just stuck. In June 2025 Shashi Jagtap of Superagentic AI wrote that it was "popping up in various corners" and still had no settled definition. By the end of 2025 there were guides on DEV and C# Corner, and in 2026 there are whole sites named after it.
+
+The most useful definition we've found is Andrew Jesson's, from a May 2026 post:
+
+> An agent is more than a model. It is also the prompts, tools, context management, guardrails, orchestration, and compute infrastructure designed around the model. When the agent does something wrong, an agent engineer tunes one or more of these knobs so that the error never happens again.
 >
-> — LangChain, "Agent Engineering: A New Discipline"
+> — Andrew Jesson, "When Does Data Help Automated Agent Engineering?"
 
-In the same post they say outright that this isn't a new job title. It's a responsibility that existing engineering, product and data teams take on. So here's the loop, the way we'd run it tomorrow morning on an agent that's already in production.
+Look at the second half. The agent engineer is the one who gets a failure and decides which knob to turn so it doesn't come back.
 
-## 01 · Evals before you touch the prompt
+What it isn't: prompt engineering with a new name. Prompt engineering tunes a single interaction. Here you design a system that runs dozens of steps on its own, with tools, permissions and a budget. It also isn't a framework. LangGraph or Anthropic's SDK are tools; the engineering is the decisions you make with them.
 
-What to do: pull 30–50 real tasks from your logs, failures included. For each one, write down what the agent must do and what it must not do. LangChain files this under product thinking: understand the job to be done and define an eval that tests exactly that. For scale, Deep Agents has 145 tasks. You don't need to start there.
+## Seven knobs around the model
 
-```json title="evals/cases.jsonl"
-{"id": "refund-017", "input": "Order 4471 arrived broken, I want my money back", "must_call": ["lookup_order"], "must_not_call": ["issue_refund"], "pass_if": "asks for a photo OR hands off to a human"}
+Most of the knobs aren't new. What's new is a model sitting in the middle, making decisions.
+
+- **prompt**: the instructions. The cheapest knob to turn, which is why everyone starts there.
+- **tools**: not just the function name. AgentEngineering.org stresses arguments, execution control, permissions and checking the result.
+- **context**: what the model sees at each turn, what gets dropped, and when to start fresh.
+- **guardrails**: they split this into three. Structured output constrains shape, guardrails constrain policy, execution boundaries constrain power. You need all three.
+- **orchestration**: one agent or several, and who delegates to whom.
+- **routing**: which model answers at each turn. This is the knob of 2026.
+- **evals and tracing**: without them you can't tell whether you turned a knob the right way. They put it well: "An uninstrumented agent run looks like an HTTP 200."
+
+The loop itself is boring, and that's good: the agent fails, you find the turn in the trace, decide which knob, run the eval, and only then deploy.
+
+<figure><img src="/posts/agent-engineering/src1.jpg" alt="Model choice moves from the agent level to the turn level, and it's now a knob you tune like a prompt (credit: agent-engineering.ch)" loading="lazy" /><figcaption>Model choice moves from the agent level to the turn level, and it's now a knob you tune like a prompt (credit: agent-engineering.ch)</figcaption></figure>
+
+## The example with numbers: routing inside the loop
+
+So which turns do need the expensive model? According to the analysis on agent-engineering.ch: planning inflection points, interpreting an ambiguous tool result, and recovering after a failure. Everything else, like building tool arguments, checking a result, dispatching a subagent or formatting, works fine on a mid-sized model.
+
+NVIDIA built Nemotron 3.5 Lightning for exactly this: a 30B MoE with 3B active parameters, aimed at the "high-volume execution layer" of long-running agents. They don't claim it rivals Opus. They claim it's enough for the 93%.
+
+Picture a 100-turn run. 7 turns go to Opus, 93 to the small model. You pay roughly a quarter of what you paid before and lose about 6 points of success rate. The question isn't whether that pays off in general. It's what 6 points are worth in your agent.
+
+> **Caveat:** Six points isn't noise. On an agent that summarizes tickets we'd sign off right away; on an agent that runs a DB migration it's the difference between a tool and an incident. We'd start routing only on turns that are followed by a deterministic check, a schema or a test, so a small-model mistake gets caught before it costs money.
+
+<figure><img src="/posts/agent-engineering/v2-svg-en.jpg" alt="The router is code you write, not a model you buy: 7% to Opus, 93% to a 30B model, and 74% lower cost (LangChain, Switchyard benchmark)" loading="lazy" /><figcaption>The router is code you write, not a model you buy: 7% to Opus, 93% to a 30B model, and 74% lower cost (LangChain, Switchyard benchmark)</figcaption></figure>
+
+## When the agent engineer is itself an agent
+
+Jesson tested something people will be talking about a lot: having Claude Code improve another agent, with training data and without. Seven applications. In four of them (entity extraction, contract extraction, customer service and software engineering) the no-data version came out about the same. In three (Wordle, reproducing scientific papers and a business simulation) data added 5 to 20 percentage points.
+
+Why? Because even without data, Claude Code ran improvised evals: it generated its own inputs and checked whether the output matched the change it had made to the prompt. Data helps exactly where its prior knowledge runs out: when the corpus is unfamiliar, when the shape of the task is unfamiliar, or when the harness doesn't tell it what the agent will actually see.
+
+In practice: if your domain is standard, let Claude Code try on its own. If it's unusual, like an internal format or documents that don't exist on the web, give it real traces. Otherwise it will guess, and confidently.
+
+## When not to build an agent at all
+
+AgentEngineering.org has a rule worth pinning to the wall: use a workflow when the path can be defined up front, when predictability matters more than flexibility, and when the task doesn't need to find its way while it runs. The difference between a workflow and an agent is who decides the next step: your code or the model.
+
+Most of what's called an agent in production today is really a workflow with one or two model calls. That's perfectly fine. Every step that moves from the model into code is a step that needs no routing, no eval and no guardrail. In short, good agent engineering sometimes starts by deleting the agent.
+
+<figure><img src="/posts/agent-engineering/v3-screenshot-en.jpg" alt="If you can write the path down up front, it's a workflow, not an agent, and most production agents are exactly that (AgentEngineering.org)" loading="lazy" /><figcaption>If you can write the path down up front, it's a workflow, not an agent, and most production agents are exactly that (AgentEngineering.org)</figcaption></figure>
+
+## What to try this week
+
+**1. Tag every turn in your traces.** If you use LangSmith, Langfuse or OpenTelemetry, add an attribute called `turn.kind` with one of: `plan`, `interpret`, `recover`, `tool_args`, `validate`, `format`, `dispatch`. Export a week of traces to JSONL, one line per turn with a `kind` field, and run `python turn_stats.py traces.jsonl`:
+
+```python title="turn_stats.py"
+import json
+import sys
+from collections import Counter
+
+HARD = {"plan", "interpret", "recover"}
+
+with open(sys.argv[1]) as f:
+    kinds = Counter(json.loads(line)["kind"] for line in f if line.strip())
+
+total = sum(kinds.values())
+hard = sum(n for k, n in kinds.items() if k in HARD)
+print(f"turns: {total}  hard: {hard} ({hard / total:.0%})")
+for kind, n in kinds.most_common():
+    print(f"  {kind:12} {n:6}  {'HARD' if kind in HARD else ''}")
 ```
 
-Note the `must_not_call`. Most of an agent's dangerous failures are actions it shouldn't have taken, not badly worded answers.
+If hard turns are under 20%, routing is worth it for you. LangChain got 7%.
 
-What you'll see: on the first run, the agent fails tasks you were sure it passes. That's the most useful data point you'll get this week.
+**2. Run the eval set twice.** Once with everything on your current model, once with `tool_args` and `format` on a mid-sized model. Measure cost and success rate, and compare against LangChain's 74% and 6 points. If you're way off, check the router and the tagging first, not the model.
 
-## 02 · Trace every turn, not every run
+**3. Look for a fixed path.** This one is the simplest: if 9 out of 10 runs go through the same steps, write it as code.
 
-AgentEngineering.org put it best: an agent run without instrumentation looks like an HTTP 200. Everything passed, and nobody knows what happened inside.
-
-What to do: for each turn, write one JSON line with `model`, `tokens_in`, `tokens_out`, `latency_ms`, `tool`, `tool_status`, plus one field most teams forget: `turn_type`. The values: `plan`, `args`, `interpret`, `validate`, `dispatch`, `format`, `recover`. You can also tag after the fact, based on what the turn actually did.
-
-LangSmith, Langfuse or a jsonl file on disk, it doesn't matter. What matters is that you can count.
-
-<figure><img src="/posts/agent-engineering/diagram.svg" alt="How the mechanism works" loading="lazy" /><figcaption>How the mechanism works</figcaption></figure>
-
-<figure><img src="/posts/agent-engineering/src6.jpg" alt=""Less hype. More working systems": most of what they publish is evals, tracing and failure modes, not prompts (credit: AgentEngineering.org)" loading="lazy" /><figcaption>"Less hype. More working systems": most of what they publish is evals, tracing and failure modes, not prompts (credit: AgentEngineering.org)</figcaption></figure>
-
-## 03 · Count which turns are actually hard
-
-```bash title="tally.sh"
-jq -r '.turn_type' traces/*.jsonl | sort | uniq -c | sort -rn
-```
-
-What you'll see: most agents have lots of `args`, `validate` and `format`, and few `plan` and `recover`. Roughly, NVIDIA and LangChain split it like this: you need a frontier model only for planning, for interpreting an ambiguous tool result, and for recovering after a failure. Building arguments, checking results, dispatching to a subagent and formatting? A mid-size model handles those.
-
-Multiply the counts by the cost per turn and you'll see where the money actually goes. For most teams it's not the hard turns. It's the dozens of boring turns running on the same expensive model.
-
-<figure><img src="/posts/agent-engineering/v2-svg-en.jpg" alt="When every turn runs on Opus, you pay planning prices for formatting too. Per-turn routing cuts the bill to 26% of that (LangChain, Switchyard on Deep Agents)" loading="lazy" /><figcaption>When every turn runs on Opus, you pay planning prices for formatting too. Per-turn routing cuts the bill to 26% of that (LangChain, Switchyard on Deep Agents)</figcaption></figure>
-
-## 04 · A rules router, not another model
-
-NVIDIA built Nemotron 3.5 Lightning for exactly that 93%: a 30B MoE with 3B active parameters, which they pitch as "the high-volume execution layer of long-running agents". But before you pick a model, decide when to escalate. We'd start with simple rules that read the state, not with a classifier.
-
-```python title="router.py"
-STRONG = "claude-opus-4-8"          # replace with your model IDs
-CHEAP = "nemotron-3.5-lightning"    # 30B MoE, 3B active
-
-def pick_model(turn: dict) -> str:
-    if turn["index"] == 0 or turn.get("replan"):
-        return STRONG                       # planning
-    if turn.get("last_tool_error"):
-        return STRONG                       # recovery
-    if turn.get("last_result_invalid"):
-        return STRONG                       # ambiguous / failed schema
-    return CHEAP
-
-def log_choice(turn: dict, model: str, log) -> None:
-    log.write({"turn": turn["index"], "model": model,
-               "escalated": model == STRONG})
-```
-
-`last_result_invalid` comes from deterministic validation: a schema, an empty required field, an error code. Not from another model call.
-
-> **My take:** a router that is itself an LLM adds one more step that can be wrong and that you pay for. Rules cover most cases, and you'll see the rest in the traces. In our own pipeline, every place we swapped a model call for a rule came out both cheaper and more stable.
-
-## 05 · Same eval, two configurations
-
-What to do: run the eval from step 01 twice. Once with everything on the strong model, once with the router. Measure three numbers: pass rate, dollars per task, and escalation rate, meaning how many turns went to the strong model.
-
-What you'll see: if your escalation rate is close to 7%, you're in LangChain's range. If it's 40%, either the rules escalate too early or the agent really is replanning every other turn. And that's a question about its design, not about the router.
-
-Now the decision. LangChain gave up 6 points of accuracy for 74% savings. Whether that pays off depends on what a mistake costs you: for an agent that summarizes tickets it's a great deal, for an agent that refunds customers probably not. Write down the threshold before you see the numbers.
-
-<figure><img src="/posts/agent-engineering/v3-chart-en.jpg" alt="6 points of accuracy for 74% of the bill. A good deal only if your mistakes are cheap (LangChain)" loading="lazy" /><figcaption>6 points of accuracy for 74% of the bill. A good deal only if your mistakes are cheap (LangChain)</figcaption></figure>
-
-## 06 · Let Claude Code tune it, then check if it's guessing
-
-Refine, the last step of the loop, can already go to an agent. In May 2026, Andrew Jesson tested how Claude Code improves other agents, across 7 apps. In four of them (entity extraction, contract extraction, customer service, software engineering) it reached the same result with no training data at all. In three (Wordle, reproducing scientific papers, a business simulation) data raised the pass rate by 5 to 20 points.
-
-Why? Because even without data, Claude Code ran an improvised eval: it made up inputs, ran them, and checked whether the output matched the change it had made to the prompt. Data helps exactly when what it already knows isn't enough: the corpus is unfamiliar, the task shape is unfamiliar, or the harness doesn't say what the agent will actually see.
-
-What to do: give it `evals/cases.jsonl` and the traces, not just the prompt. Then compare the inputs it invents to real inputs. If they're far apart, it's guessing. Jesson himself adds a caveat: the drift shows that it's guessing, not how much the guess costs you. That's what the eval from step 01 is for.
-
-## What to take away
-
-- Eval first, prompt second. With `must_not_call`, not just an expected answer.
-- `turn_type` on every trace line. Without it you have nothing to route on.
-- Rules decide when to escalate. Add a model only if the rules fail the eval.
-- Write the accuracy-drop threshold before you run. Once you've seen the savings, any drop looks reasonable.
+**4. In every PR that fixes an agent, write in the description which knob you turned.** After a month, count. If the answer is almost always "prompt", that isn't agent engineering. It's prompt engineering with more steps.

@@ -1,17 +1,21 @@
-direction: down
-turn: Agent turn
-rules: Escalation rules
-opus: Opus 4.8
-small: 30B MoE model
-tool: Tool call
-validate: Deterministic validation
-trace: Turn trace
-turn -> rules: state
-rules -> opus: plan / error / invalid
-rules -> small: everything else
-opus -> tool
-small -> tool
-tool -> validate: result
-validate -> turn: pass, next turn
-validate -> rules: invalid, escalate
-validate -> trace: log turn_type
+direction: right
+task: "task"
+router: "router"
+mid: "30B MoE"
+top: "Opus 4.8"
+tools: "tools"
+check: "validator"
+trace: "trace"
+evals: "evals"
+engineer: "agent engineer"
+task -> router: each turn
+router -> mid: 93% routine turns
+router -> top: 7% plan, recover
+mid -> tools: tool call
+top -> tools: next step
+tools -> check: result
+check -> router: next turn
+check -> trace: log
+trace -> evals: replay
+evals -> engineer: failures
+engineer -> router: tune knobs

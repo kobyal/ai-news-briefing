@@ -1,124 +1,116 @@
 ---
-title: "Agent engineering בשטח: רוב הצעדים לא צריכים את המודל הכבד"
-description: "מדריך שטח ל-agent engineering: eval לפני prompt, tracing לכל turn, routing לפי כללים, ומה LangChain מצאו כשהריצו 145 משימות."
+title: "Agent engineering: 7% מהצעדים, וכל השאר זה הנדסה"
+description: "מה זה agent engineering בפועל: הכפתורים סביב המודל, routing לפי צעד שחתך 74% מהעלות, ומה לבדוק ב-agent שלכם השבוע."
 lang: he
 key: agent-engineering
 term: "agent engineering"
-kind: fieldnotes
-pubDate: 2026-12-18
-tags: ["agent-engineering", "evals", "model-routing", "observability", "langchain"]
-hook: "claim"
-cover: photo
-tldr: ["תכתבו eval עם must_not_call לפני שאתם נוגעים ב-prompt.", "תוסיפו turn_type לכל שורת trace ותספרו איפה הכסף נשרף.", "תסלימו לאופוס רק בתכנון, אחרי שגיאה או על תוצאה לא תקינה."]
+kind: explainer
+pubDate: 2026-12-19
+tags: ["agent-engineering", "agents", "model-routing", "evals", "llm-ops"]
+hook: "scene"
+cover: type
+tldr: ["תתייגו כל צעד ב-traces: plan, tool_args, format. תמדדו כמה צעדים באמת קשים.", "תעבירו צעדי פורמט וארגומנטים למודל בינוני, ותמדדו עלות מול הצלחה ב-eval.", "בכל PR שמתקן agent, תכתבו איזה כפתור סובבתם. אם תמיד prompt, עצרו."]
 hero: /posts/agent-engineering/hero.jpg
-diagram: /posts/agent-engineering/diagram.svg
 sources:
   - { title: "Most Agent Turns Don't Need a Frontier Model: The Routing Math Is Now Public", url: "https://www.agent-engineering.ch/articles/intra-agent-model-routing-economics", date: "2026-09-11" }
   - { title: "When Does Data Help Automated Agent Engineering?", url: "http://www.andrewjesson.com/blog/when-does-data-help-automated-agent-engineering", date: "2026-06-24" }
+  - { title: "Agent Engineering Explained: How Modern AI Agents Are Built", url: "https://www.c-sharpcorner.com/article/agent-engineering-a-complete-guide-to-the-new-discipline-transforming-ai-system", date: "" }
   - { title: "Agent Engineering: Orchestrating and Architecting Intelligent AI Agents | Superagentic AI", url: "https://www.super-agentic.ai/resources/super-posts/agent-engineering-orchestrating-and-architecting-intelligent-ai-agents", date: "" }
   - { title: "AgentEngineering.org", url: "https://agentengineering.org", date: "" }
-  - { title: "Agent Engineering: A New Discipline", url: "https://www.langchain.com/blog/agent-engineering-a-new-discipline", date: "" }
-opinion: "אנחנו לא חושבים ש-agent engineering הוא מקצוע חדש, ודווקא בגלל זה אנחנו לוקחים את המונח ברצינות. LangChain עצמם כותבים שזה לא job title, וזה סימן טוב: המונח הגיע מאנשים שמריצים agents בפרודקשן, לא ממודעות דרושים. מה שהוא משנה בפועל זה איפה העבודה נמצאת: לא ב-prompt, אלא במערכת סביב המודל, מה הוא רואה, מתי מסלימים ואיך בודקים. דטרמיניזם איפה שאפשר, שיקול דעת של מודל רק איפה שחייבים. ולולאה שבודקת את עצמה שווה יותר מטיוטה ראשונה טובה יותר."
-madeWith: { model: "claude-opus-5-5", sourceCount: 5, reviewedBy: "Koby Almog" }
+  - { title: "Agent engineering: Building Decision-Making AI Agents that Scale - DEV Community", url: "https://dev.to/devinfo/agent-engineering-building-decision-making-ai-agents-that-scale-3pf", date: "" }
+opinion: "אנחנו חושבים ש-agent engineering הוא שם טוב לדבר ישן: הנדסת מערכות, עם מודל בתוך ה-loop. השם שימושי כי הוא נותן לצוות שפה, אבל שם זה לא שיטה, והמבחן הוא מה אתם עושים אחרת ביום שני. ה-benchmark של LangChain עובר את המבחן הזה: לא מודל חדש, אלא החלטה על המערכת שמסביב, עם מספר. אנחנו מאמינים ש-verification שווה יותר מ-generation, ושבכל מקום שאפשר להחליף קריאה למודל בכלל דטרמיניסטי, צריך להחליף. אצלנו כל החלפה כזאת יצאה זולה ויציבה יותר. ומה שמשכנע אותנו שהמונח אמיתי: אנשים כבר מתווכחים על ההגדרה שלו, ובמקביל מפרסמים מספרים."
+madeWith: { model: "claude-opus-5-5", sourceCount: 6, reviewedBy: "Koby Almog" }
 ---
 
-ה-agent שלכם משלם על המודל הכי חזק בכל צעד. ורוב הצעדים לא צריכים אותו.
+באמצע אוגוסט 2026 LangChain פרסמו benchmark, ובכותרת שלו אין מודל חדש. הם לקחו את Switchyard, ספריית routing של NVIDIA, והריצו אותה על Deep Agents, ה-eval suite שלהם: 145 משימות רב-שלביות. בכל צעד ה-router החליט מי עונה, קלוד אופוס 4.8 או מודל של 30B.
 
-זאת לא תחושת בטן. באמצע אוגוסט 2026 LangChain פרסמו benchmark של Switchyard, ספריית ה-routing של NVIDIA, על ה-eval של Deep Agents: 145 משימות רב-שלביות. רק 7% מה-turns דרשו את Claude Opus 4.8. מודל של 30B סגר את 93% האחרים. התוצאה: 74% פחות עלות, ובערך 6 נקודות דיוק פחות. agent-engineering.ch סיכמו את זה במשפט אחד: היום, מי שלא עושה routing הוא זה שמשלם ביוקר.
+רק 7% מהצעדים באמת היו צריכים את אופוס. את ה-93% הנותרים המודל הקטן סגר. העלות ירדה ב-74%, והדיוק ירד בערך בשש נקודות.
 
-בעיני זה agent engineering בקטן. לא prompt יותר חכם, אלא מערכת שיודעת מה כל צעד צריך, מודדת ומתקנת.
+אף אחד שם לא החליף מודל ולא כתב prompt יותר חכם. מישהו החליט איפה בתוך ה-loop שווה לשלם, ומדד כמה זה עולה. בגדול, זה agent engineering.
 
-רגע, מאיפה המונח. הוא מסתובב לפחות מיוני 2025, כש-Shashi Jagtap מ-Superagentic AI כתב עליו פוסט של 20 דקות קריאה, עם ראשי תיבות משלו (IMPACT). מי שגרם לו להידבק זה LangChain, עם הפוסט "Agent Engineering: A New Discipline" ועם Clay, Vanta, LinkedIn ו-Cloudflare כדוגמאות. ההגדרה שלהם:
+## מאיפה זה בא, ומה זה לא
 
-> Agent engineering is the iterative process of refining non-deterministic LLM systems into reliable production experiences. It is a cyclical process: build, test, ship, observe, refine, repeat.
+אף אחד לא המציא את המונח, הוא פשוט נדבק. ביוני 2025 Shashi Jagtap מ-Superagentic AI כתב שהוא "צץ בכל מיני פינות" ושעוד אין לו הגדרה מסודרת. עד סוף 2025 כבר היו עליו מדריכים ב-DEV וב-C# Corner, וב-2026 יש אתרים שלמים על שמו.
+
+ההגדרה הכי שימושית שמצאתי היא של Andrew Jesson, מפוסט ממאי 2026:
+
+> An agent is more than a model. It is also the prompts, tools, context management, guardrails, orchestration, and compute infrastructure designed around the model. When the agent does something wrong, an agent engineer tunes one or more of these knobs so that the error never happens again.
 >
-> — LangChain, "Agent Engineering: A New Discipline"
+> — Andrew Jesson, "When Does Data Help Automated Agent Engineering?"
 
-באותו פוסט הם כותבים במפורש שזה לא job title חדש, אלא אחריות שצוותי פיתוח, מוצר ודאטה שכבר קיימים לוקחים על עצמם. אז הנה הלולאה, כמו שהייתי מריץ אותה מחר בבוקר על agent שכבר בפרודקשן.
+תסתכלו על החצי השני. ה-agent engineer הוא מי שמקבל כישלון ומחליט איזה כפתור לסובב כדי שהוא לא יחזור.
 
-## 01 · eval לפני שנוגעים ב-prompt
+מה זה לא: זה לא prompt engineering עם שם חדש. prompt engineering מכוון אינטראקציה אחת. כאן מתכננים מערכת שרצה עשרות צעדים לבד, עם כלים, הרשאות ותקציב. וזה גם לא framework. LangGraph או ה-SDK של אנטרופיק הם כלים; ההנדסה היא ההחלטות שאתם מקבלים איתם.
 
-מה עושים: שולפים 30–50 משימות אמיתיות מהלוגים, כולל הכישלונות. לכל משימה כותבים מה ה-agent חייב לעשות, ומה אסור לו לעשות. אצל LangChain זה נופל תחת product thinking: להבין את ה-job to be done ולהגדיר eval שבודק בדיוק אותו. בשביל סדר גודל, ל-Deep Agents יש 145 משימות. לא צריך להתחיל שם.
+## שבעה כפתורים סביב המודל
 
-```json title="evals/cases.jsonl"
-{"id": "refund-017", "input": "Order 4471 arrived broken, I want my money back", "must_call": ["lookup_order"], "must_not_call": ["issue_refund"], "pass_if": "asks for a photo OR hands off to a human"}
+רוב הכפתורים לא חדשים. מה שחדש זה שמודל יושב באמצע ומקבל החלטות.
+
+- **prompt**: ההוראות. הכפתור הכי זול לסובב, ולכן כולם מתחילים ממנו.
+- **tools**: לא רק שם הפונקציה. ב-AgentEngineering.org מדגישים ארגומנטים, שליטה על ההרצה, הרשאות ובדיקת התוצאה.
+- **context**: מה המודל רואה בכל צעד, מה נזרק, ומתי מתחילים מאפס.
+- **guardrails**: אצלם זה מחולק לשלוש. structured output מגביל צורה, guardrails מגבילים מדיניות, execution boundaries מגבילים כוח. צריך את שלושתם.
+- **orchestration**: agent אחד או כמה, ומי מאציל למי.
+- **routing**: איזה מודל עונה בכל צעד. זה הכפתור של 2026.
+- **evals ו-tracing**: בלעדיהם אין לכם דרך לדעת אם סובבתם לטובה. הם ניסחו את זה יפה: "An uninstrumented agent run looks like an HTTP 200."
+
+הלולאה עצמה משעממת, וזה טוב: agent נכשל, מוצאים ב-trace באיזה צעד, מחליטים איזה כפתור, מריצים את ה-eval, ורק אז deploy.
+
+<figure><img src="/posts/agent-engineering/src1.jpg" alt="בחירת המודל זזה מרמת ה-agent לרמת הצעד, והיא עכשיו כפתור שמכוונים כמו prompt (credit: agent-engineering.ch)" loading="lazy" /><figcaption>בחירת המודל זזה מרמת ה-agent לרמת הצעד, והיא עכשיו כפתור שמכוונים כמו prompt (credit: agent-engineering.ch)</figcaption></figure>
+
+## הדוגמה עם המספרים: routing בתוך ה-loop
+
+רגע, אז איזה צעדים כן צריכים את המודל היקר? לפי הניתוח ב-agent-engineering.ch, אלה נקודות המפנה בתכנון, פענוח של תוצאה עמומה מכלי, והתאוששות אחרי כישלון. כל השאר, לבנות ארגומנטים לכלי, לבדוק תוצאה, לשגר subagent, לפרמט, עובד מצוין על מודל בינוני.
+
+NVIDIA בנו בדיוק בשביל זה את Nemotron 3.5 Lightning: MoE של 30B עם 3B פרמטרים פעילים, שמכוון ל"שכבת הביצוע בנפח גבוה" של agents שרצים הרבה זמן. הם לא טוענים שהוא מתחרה באופוס. הם טוענים שהוא מספיק ל-93%.
+
+תחשבו על run של 100 צעדים. 7 הולכים לאופוס, 93 למודל הקטן. משלמים בערך רבע ממה ששילמתם, ומאבדים בערך 6 נקודות הצלחה. השאלה היא לא אם זה משתלם באופן כללי. השאלה היא כמה שוות 6 נקודות ב-agent שלכם.
+
+> **הסתייגות:** שש נקודות זה לא רעש. ב-agent שמסכם טיקטים אני חותם על זה מיד; ב-agent שמריץ migration על DB זה ההבדל בין כלי לתקלה. הייתי מתחיל routing רק בצעדים שיש אחריהם בדיקה דטרמיניסטית, schema או טסט, ככה שטעות של המודל הקטן נתפסת לפני שהיא עולה כסף.
+
+<figure><img src="/posts/agent-engineering/v2-svg-he.jpg" alt="ה-router הוא קוד שאתם כותבים, לא מודל שאתם קונים: 7% לאופוס, 93% ל-30B, ו-74% פחות עלות (LangChain, Switchyard benchmark)" loading="lazy" /><figcaption>ה-router הוא קוד שאתם כותבים, לא מודל שאתם קונים: 7% לאופוס, 93% ל-30B, ו-74% פחות עלות (LangChain, Switchyard benchmark)</figcaption></figure>
+
+## כשה-agent engineer הוא בעצמו agent
+
+Jesson בדק משהו שעוד ידברו עליו הרבה: לתת לקלוד קוד לשפר agent אחר, עם training data ובלי. שבע אפליקציות. בארבע מהן, entity extraction, חילוץ מחוזים, שירות לקוחות והנדסת תוכנה, הגרסה בלי data יצאה בערך אותו דבר. בשלוש, Wordle, שחזור מאמרים מדעיים וסימולציה עסקית, ה-data הוסיף בין 5 ל-20 נקודות אחוז.
+
+למה? כי גם בלי data, קלוד קוד הריץ evals מאולתרים: ייצר קלטים בעצמו ובדק אם הפלט מתאים לשינוי שעשה ב-prompt. ה-data עוזר בדיוק איפה שהידע המוקדם שלו נגמר: כשהקורפוס לא מוכר לו, כשצורת המשימה לא מוכרת, או כשה-harness לא אומר מה ה-agent באמת יראה.
+
+בפועל: אם הדומיין שלכם סטנדרטי, אפשר לתת לקלוד קוד לנסות לבד. אם הוא מוזר, פורמט פנימי או מסמכים שלא קיימים ברשת, תנו לו traces אמיתיים. אחרת הוא ינחש, ועוד בביטחון.
+
+## מתי לא לבנות agent בכלל
+
+ב-AgentEngineering.org יש כלל ששווה להדביק על הקיר: workflow כשאפשר להגדיר את המסלול מראש, כשצפיות חשובה יותר מגמישות, וכשהמשימה לא צריכה לחפש דרך תוך כדי ריצה. ההבדל בין workflow ל-agent הוא מי מחליט מה הצעד הבא: הקוד שלכם או המודל.
+
+רוב מה שנקרא היום agent בפרודקשן הוא בעצם workflow עם קריאה אחת או שתיים למודל. וזה בסדר גמור. כל צעד שעובר מהמודל לקוד הוא צעד שלא צריך בשבילו routing, eval או guardrail. בקיצור, agent engineering טוב מתחיל לפעמים במחיקה של ה-agent.
+
+<figure><img src="/posts/agent-engineering/v3-screenshot-he.jpg" alt="אם אפשר לכתוב את המסלול מראש, זה workflow ולא agent, ורוב ה-agents בפרודקשן הם בדיוק זה (AgentEngineering.org)" loading="lazy" /><figcaption>אם אפשר לכתוב את המסלול מראש, זה workflow ולא agent, ורוב ה-agents בפרודקשן הם בדיוק זה (AgentEngineering.org)</figcaption></figure>
+
+## מה לנסות השבוע
+
+**1. תתייגו כל צעד ב-traces.** אם יש לכם LangSmith, Langfuse או OpenTelemetry, תוסיפו attribute בשם `turn.kind` עם אחד מ: `plan`, `interpret`, `recover`, `tool_args`, `validate`, `format`, `dispatch`. תייצאו שבוע של traces ל-JSONL, שורה לכל צעד עם שדה `kind`, ותריצו `python turn_stats.py traces.jsonl`:
+
+```python title="turn_stats.py"
+import json
+import sys
+from collections import Counter
+
+HARD = {"plan", "interpret", "recover"}
+
+with open(sys.argv[1]) as f:
+    kinds = Counter(json.loads(line)["kind"] for line in f if line.strip())
+
+total = sum(kinds.values())
+hard = sum(n for k, n in kinds.items() if k in HARD)
+print(f"turns: {total}  hard: {hard} ({hard / total:.0%})")
+for kind, n in kinds.most_common():
+    print(f"  {kind:12} {n:6}  {'HARD' if kind in HARD else ''}")
 ```
 
-שימו לב ל-`must_not_call`. רוב הכישלונות המסוכנים של agent הם פעולה שהוא לא היה צריך לעשות, לא תשובה שנוסחה לא טוב.
+אם הצעדים הקשים הם פחות מ-20%, שווה לכם לעשות routing. אצל LangChain זה יצא 7%.
 
-מה רואים: בריצה הראשונה ה-agent נופל על משימות שהייתם בטוחים שהוא עובר. זה הנתון הכי שימושי שתקבלו השבוע.
+**2. תריצו את ה-eval set פעמיים.** פעם הכל על המודל הנוכחי, ופעם עם `tool_args` ו-`format` על מודל בינוני. תמדדו עלות ואחוז הצלחה, ותשוו ל-74% ול-6 הנקודות של LangChain. אם אתם רחוקים מאוד, תבדקו קודם את ה-router ואת התיוג, לא את המודל.
 
-## 02 · tracing ברמת ה-turn, לא ברמת הריצה
+**3. תחפשו מסלול קבוע.** טוב, זה הכי פשוט: אם 9 מתוך 10 ריצות עוברות באותם צעדים, תכתבו את זה כקוד.
 
-ב-AgentEngineering.org ניסחו את זה הכי טוב: ריצה של agent בלי instrumentation נראית כמו HTTP 200. הכול עבר, ואף אחד לא יודע מה קרה בפנים.
-
-מה עושים: לכל turn כותבים שורת JSON אחת עם `model`, `tokens_in`, `tokens_out`, `latency_ms`, `tool`, `tool_status`, ועוד שדה אחד שרוב הצוותים שוכחים: `turn_type`. הערכים: `plan`, `args`, `interpret`, `validate`, `dispatch`, `format`, `recover`. אפשר לתייג גם בדיעבד, לפי מה שה-turn עשה בפועל.
-
-LangSmith, Langfuse או קובץ jsonl בדיסק, לא משנה. מה שמשנה זה שאפשר לספור.
-
-<figure><img src="/posts/agent-engineering/diagram.svg" alt="איך המנגנון עובד" loading="lazy" /><figcaption>איך המנגנון עובד</figcaption></figure>
-
-<figure><img src="/posts/agent-engineering/src6.jpg" alt=""Less hype. More working systems": רוב מה שהם מפרסמים הוא evals, tracing ו-failure modes, לא prompts (credit: AgentEngineering.org)" loading="lazy" /><figcaption>"Less hype. More working systems": רוב מה שהם מפרסמים הוא evals, tracing ו-failure modes, לא prompts (credit: AgentEngineering.org)</figcaption></figure>
-
-## 03 · לספור איזה turns באמת קשים
-
-```bash title="tally.sh"
-jq -r '.turn_type' traces/*.jsonl | sort | uniq -c | sort -rn
-```
-
-מה רואים: ברוב ה-agents יש הרבה `args`, `validate` ו-`format`, ומעט `plan` ו-`recover`. בגדול, NVIDIA ו-LangChain מחלקים את זה ככה: מודל מוביל צריך רק ברגעי תכנון, בפענוח של תוצאת tool עמומה, ובהתאוששות אחרי כישלון. בניית ארגומנטים, בדיקת תוצאות, שליחה ל-subagent ופירמוט? מודל בינוני מחזיק את זה.
-
-תכפילו את הספירה במחיר לכל turn ותראו איפה הכסף באמת נשרף. אצל רוב הצוותים זה לא בצעדים הקשים, זה בעשרות הצעדים המשעממים שרצים על אותו מודל יקר.
-
-<figure><img src="/posts/agent-engineering/v2-svg-he.jpg" alt="כשכל צעד רץ על אופוס, משלמים מחיר של תכנון גם על פירמוט. ניתוב לפי צעד מוריד את החשבון ל-26% ממנו (LangChain, Switchyard על Deep Agents)" loading="lazy" /><figcaption>כשכל צעד רץ על אופוס, משלמים מחיר של תכנון גם על פירמוט. ניתוב לפי צעד מוריד את החשבון ל-26% ממנו (LangChain, Switchyard על Deep Agents)</figcaption></figure>
-
-## 04 · router של כללים, לא עוד מודל
-
-NVIDIA בנו את Nemotron 3.5 Lightning בדיוק בשביל ה-93%: MoE של 30B עם 3B פרמטרים פעילים, שהם מציגים כ-"the high-volume execution layer of long-running agents". אבל לפני שבוחרים מודל, מחליטים מתי מסלימים. אני הייתי מתחיל מכללים פשוטים שקוראים את ה-state, לא מ-classifier.
-
-```python title="router.py"
-STRONG = "claude-opus-4-8"          # replace with your model IDs
-CHEAP = "nemotron-3.5-lightning"    # 30B MoE, 3B active
-
-def pick_model(turn: dict) -> str:
-    if turn["index"] == 0 or turn.get("replan"):
-        return STRONG                       # planning
-    if turn.get("last_tool_error"):
-        return STRONG                       # recovery
-    if turn.get("last_result_invalid"):
-        return STRONG                       # ambiguous / failed schema
-    return CHEAP
-
-def log_choice(turn: dict, model: str, log) -> None:
-    log.write({"turn": turn["index"], "model": model,
-               "escalated": model == STRONG})
-```
-
-ה-`last_result_invalid` מגיע מ-validation דטרמיניסטי: schema, שדה חובה ריק, קוד שגיאה. לא מעוד קריאה למודל.
-
-> **הדעה שלי:** router שהוא בעצמו LLM מוסיף עוד צעד שאפשר לטעות בו ושצריך לשלם עליו. כללים מכסים את רוב המקרים, ואת השאר תראו ב-traces. אצלנו בפייפליין, כל מקום שבו החלפנו קריאה למודל בכלל, יצא גם זול יותר וגם יציב יותר.
-
-## 05 · אותו eval, שתי קונפיגורציות
-
-מה עושים: מריצים את ה-eval משלב 01 פעמיים. פעם אחת הכול על המודל החזק, פעם שנייה עם ה-router. מודדים שלושה מספרים: אחוז הצלחה, דולרים למשימה, ו-escalation rate, כלומר כמה turns עלו למודל החזק.
-
-מה רואים: אם ה-escalation rate שלכם קרוב ל-7%, אתם באזור של LangChain. אם הוא 40%, או שהכללים מסלימים מוקדם מדי, או שה-agent באמת מתכנן מחדש כל שני צעדים. וזו כבר שאלה על ה-design שלו, לא על ה-router.
-
-טוב, ועכשיו ההחלטה. LangChain קיבלו 6 נקודות דיוק פחות תמורת 74% חיסכון. אם זה משתלם תלוי במחיר של טעות אצלכם: ב-agent שמסכם tickets זו עסקה מצוינת, ב-agent שמחזיר כסף ללקוחות כנראה שלא. תכתבו את הסף לפני שאתם רואים את המספרים.
-
-<figure><img src="/posts/agent-engineering/v3-chart-he.jpg" alt="6 נקודות דיוק תמורת 74% מהחשבון. עסקה טובה רק אם טעות אצלכם זולה (LangChain)" loading="lazy" /><figcaption>6 נקודות דיוק תמורת 74% מהחשבון. עסקה טובה רק אם טעות אצלכם זולה (LangChain)</figcaption></figure>
-
-## 06 · לתת ל-Claude Code לכוונן, ולבדוק אם הוא מנחש
-
-את ה-refine, השלב האחרון בלולאה, אפשר כבר להעביר ל-agent. Andrew Jesson בדק במאי 2026 איך Claude Code משפר agents אחרים, על 7 אפליקציות. בארבע מהן (entity extraction, contract extraction, customer service, software engineering) הוא הגיע לאותה תוצאה גם בלי training data בכלל. בשלוש (Wordle, שחזור מאמרים מדעיים, סימולציה עסקית) data שיפר את אחוז ההצלחה ב-5 עד 20 נקודות.
-
-למה? כי גם בלי data, Claude Code הריץ eval מאולתר: המציא קלטים, הריץ אותם, ובדק אם הפלט מתאים לשינוי שהוא עשה ב-prompt. ה-data עוזר בדיוק כשמה שהוא כבר יודע לא מספיק: הקורפוס לא מוכר לו, צורת המשימה לא מוכרת, או שה-harness לא אומר מה ה-agent באמת יראה.
-
-מה עושים: נותנים לו את `evals/cases.jsonl` ואת ה-traces, לא רק את ה-prompt. ואז משווים את הקלטים שהוא ממציא לקלטים אמיתיים. אם הם רחוקים, הוא מנחש. Jesson עצמו מסייג: ה-drift מראה שהוא מנחש, לא כמה הניחוש עולה לכם. בשביל זה יש את ה-eval משלב 01.
-
-## מה לקחת
-
-- eval קודם, prompt אחר כך. עם `must_not_call`, לא רק עם תשובה צפויה.
-- `turn_type` בכל שורת trace. בלי זה אין לכם על מה לעשות routing.
-- כללים מחליטים מתי להסלים. מודל נוסף רק אם הכללים נכשלים ב-eval.
-- את הסף לירידת דיוק כותבים לפני שמריצים. אחרי שרואים כמה חסכתם, כל ירידה נראית סבירה.
+**4. בכל PR שמתקן agent, תכתבו בתיאור איזה כפתור סובבתם.** אחרי חודש תספרו. אם התשובה כמעט תמיד "prompt", זה לא agent engineering. זה prompt engineering עם יותר צעדים.

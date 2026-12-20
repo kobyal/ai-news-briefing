@@ -1,0 +1,125 @@
+---
+title: "AI coding בשטח: הפקק עבר ל-review, והנה איך מזיזים אותו"
+description: "AI coding מוסיף 30% קוד, אבל לא יותר עבודה גמורה. שישה צעדים להזיז את הפקק מה-review ומה-CI, עם script, קובץ AGENTS.md ומספרים."
+lang: he
+key: ai-coding
+term: "ai coding"
+kind: fieldnotes
+pubDate: 2026-12-20
+tags: ["ai-coding", "code-review", "ci", "spec-driven-development", "agents"]
+hook: "claim"
+cover: photo
+tldr: ["תמדדו חציון שעות מפתיחת PR עד merge, לפני ה-agents ואחריהם.", "תכתבו ב-AGENTS.md: טסטים מהדרישות, שנכשלים לפני ה-implementation.", "תריצו tsgo מול tsc ותבדקו runners. ה-CI הוא הצוואר הבא."]
+hero: /posts/ai-coding/hero.jpg
+diagram: /posts/ai-coding/diagram.svg
+sources:
+  - { title: "Harvard researchers find AI coding agents shifted the bottleneck to code review", url: "https://complexdiscovery.com/harvard-researchers-find-ai-coding-agents-shifted-the-bottleneck-to-code-review", date: "2026-11-17" }
+  - { title: "AI coding has made CI a bottleneck, so we reworked ours to keep up", url: "https://linear.app/now/ci-bottleneck-reworked", date: "2026-09-21" }
+  - { title: "AI coding at home without going broke", url: "https://stephen.bochinski.dev/blog/2026/06/13/ai-coding-at-home-without-going-broke", date: "2026-06-13" }
+  - { title: "An AI coding agent, used to write code, needs to reduce your maintenance costs", url: "https://www.jamesshore.com/v2/blog/2026/you-need-ai-that-reduces-your-maintenance-costs", date: "2026-05-10" }
+  - { title: "The short leash AI coding method for beating Fable", url: "https://blog.okturtles.org/2026/07/short-leash-ai-method", date: "2026-07-02" }
+  - { title: "If AI coding is lowering your code quality, you're not managing quality right", url: "https://www.i-kh.net/p/if-ai-coding-is-lowering-your-code", date: "2026-09-20" }
+  - { title: "What my dad taught me about AI coding in the 90s", url: "https://askmike.org/articles/ai-coding-lessons-in-the-90s-from-my-dad", date: "2026-08-24" }
+  - { title: "From Copilot to agents: The history of AI coding", url: "https://www.coderabbit.ai/blog/a-very-brief-history-of-ai-coding-from-copilot-to-next-gen-agents", date: "" }
+opinion: "אנחנו לא חושבים ש-AI coding הוא בעיה של כתיבה. זו בעיה של מערכת: מה ה-agent רואה, במה הוא נוגע, ואיך בודקים אותו. לולאה שבודקת את עצמה שווה יותר מטיוטה ראשונה טובה יותר, ולכן את הזמן והכסף אנחנו שמים ב-CI, בטסטים מהדרישות וב-review, לא במודל הבא. ובכל מקום שאפשר לשים בדיקה דטרמיניסטית במקום עוד קריאה למודל, כמו רף לגודל PR או typecheck, היא יוצאת זולה ואמינה יותר. מי שמודד שורות קוד מודד את הדבר הלא נכון."
+madeWith: { model: "claude-opus-5-5", sourceCount: 8, reviewedBy: "Koby Almog" }
+---
+
+AI coding לא מקצר לכם את הדרך לפרודקשן. הוא מקצר את הכתיבה, ומעביר את הפקק לשלב שאף אחד לא תקצב לו כסף: הקריאה.
+
+וזה לא סתם תחושת בטן. Fiona Chen ו-James Stratton, דוקטורנטים בהרווארד, עברו על נתונים של 725,938 עובדים ב-718 חברות שאימצו coding agents. המהנדסים הוסיפו בערך 30% יותר קוד. בכמות העבודה הגמורה לא ראו עלייה שאפשר למדוד. והזמן שלוקח לקוד לעבור review התארך ב-49%. זה working paper, עוד בלי peer review, אז לא בונים עליו תקציב. אבל ב-Linear ראו בדיוק את אותו דבר מהצד של ה-CI. מתחילת 2026 מספר הטסטים אצלם גדל כמעט פי 4, וה-CTO שלהם פתח issue שנקרא פשוט "CI costs are high".
+
+קצת הקשר. AI coding כמו שאנחנו מכירים אותו התחיל ב-29 ביוני 2021, כש-GitHub הכריזו על Copilot בתור "AI pair programmer". אז זה היה השלמה של שורה בעורך. היום ה-agent פותח קבצים, מריץ טסטים ופותח PR לבד. הכתיבה כמעט חינם. הבדיקה לא.
+
+אז הנה השלבים שאני ממליץ לעבור, לפי הסדר. כל שלב מבוסס על מישהו שעשה את זה בפומבי ופרסם מספרים.
+
+## 01 · למדוד איפה הקוד באמת עומד
+
+לפני שקונים עוד כלי, מודדים. שני מספרים מספיקים: חציון השעות מפתיחת PR עד merge, וממוצע השורות שנוספו ל-PR. צריך רק `gh` ו-`jq`.
+
+```bash title="pr_wait.sh"
+#!/usr/bin/env bash
+# usage: ./pr_wait.sh "merged:>2026-11-01"
+set -euo pipefail
+gh pr list --state merged --limit 200 --search "$1" \
+  --json createdAt,mergedAt,additions \
+| jq -r '.[] | [((.mergedAt|fromdate) - (.createdAt|fromdate)) / 3600, .additions] | @tsv' \
+| sort -n \
+| awk '{h[NR]=$1; s+=$2} END {print "PRs:", NR; print "median hours to merge:", h[int((NR+1)/2)]; print "avg lines added:", s/NR}'
+```
+
+מריצים פעמיים: פעם `./pr_wait.sh "merged:<2025-06-01"` על התקופה שלפני ה-agents, ופעם `./pr_wait.sh "merged:>2026-11-01"` על החודש האחרון.
+
+אם השורות עלו וגם הזמן עד merge עלה, אתם בדיוק בגרף של הרווארד. אם השורות עלו והזמן לא זז, יפה, אתם עושים משהו נכון. בכל מקרה, מעכשיו יש לכם baseline במקום "נראה לי שזה עוזר".
+
+<figure><img src="/posts/ai-coding/v1-svg-he.jpg" alt="30% יותר קוד נכנס, אותה כמות עבודה יוצאת. ה-review הוא מה שקובע את הקצב, לא ה-agent (Chen ו-Stratton, הרווארד)" loading="lazy" /><figcaption>30% יותר קוד נכנס, אותה כמות עבודה יוצאת. ה-review הוא מה שקובע את הקצב, לא ה-agent (Chen ו-Stratton, הרווארד)</figcaption></figure>
+
+## 02 · spec קודם, וה-agent תוקף אותו
+
+הכותב של i-kh.net מתאר צוותים שהוציאו עד שליש מהמאמץ על "ליטוש" אחרי הפיתוח: באגים של edge cases ושל אינטראקציות שאף אחד לא חשב עליהן. אחרי שעבר ל-spec-driven development הבאגים בקוד החדש ירדו חד. והוא מצביע על צעד אחד שעשה את רוב העבודה: לתת ל-AI לעבור על הדרישות או על ה-design ולחפש פערים, לפני שכותבים שורת קוד.
+
+בפועל זה נראה ככה. SPEC.md של עמוד או שניים, ואז prompt בסגנון: "תמצא פערים, edge cases ואינטראקציות עם הקוד הקיים. אל תכתוב קוד. תחזיר רשימה." ה-agent לא מתעייף, והוא ממשיך לחפש גם אחרי שבן אדם היה מוותר. מה שכן, הוא גם ממציא בעיות שלא קיימות. אז כל תיקון שהוא מציע ל-spec עובר דרככם, לא אוטומטית.
+
+<figure><img src="/posts/ai-coding/diagram.svg" alt="איך המנגנון עובד" loading="lazy" /><figcaption>איך המנגנון עובד</figcaption></figure>
+
+## 03 · טסטים לפני ה-implementation, בסדר הנכון
+
+TDD עם agent עולה כמעט כלום, אז אין תירוץ. אבל יש מלכודת: אם ה-agent כותב קוד ואחר כך טסטים, הוא יכתוב טסטים שעוברים על הבאגים שהוא עצמו הכניס. הסדר שעובד, לפי אותו פוסט: תרחישים מתוך הדרישות, טסטים, implementation, הרצה ותיקון, ורק בסוף השלמת כיסוי.
+
+תשימו את זה בקובץ ההוראות של ה-agent, שלא תצטרכו להזכיר כל פעם. בקלוד קוד זה CLAUDE.md, ב-Codex זה AGENTS.md.
+
+```md title="AGENTS.md"
+## How to implement a change
+1. Read SPEC.md. List test scenarios from the requirements, not from the code.
+2. Write the tests. Run them. They must fail.
+3. Write the implementation.
+4. Run the tests and fix until green. Never edit a test to make it pass
+   without explaining why in the PR description.
+5. Backfill coverage gaps only against the requirements.
+```
+
+שורה 4 היא החשובה. זה המקום שבו agent מרמה הכי בשקט.
+
+## 04 · לתת ל-CI להחזיק את הקצב
+
+Linear פרסמו בספטמבר פירוק מפורט של מה שעשו כשה-CI התחיל להיחנק. המשפט שפותח את הפוסט שלהם הוא כל הבעיה:
+
+> Agents have made it exponentially faster to ship code, but validating those changes hasn't quite kept up at the same rate. Every PR still has to pass through CI, so as development accelerates, CI becomes a bottleneck.
+> — Linear, "AI coding has made CI a bottleneck"
+
+בגדול, רוב החיסכון הגיע מהדברים הזולים:
+
+- **runners:** מעבר מ-GitHub Actions ל-runners של צד שלישי עם CPU ואחסון מהירים יותר. jobs רצו 34% מהר יותר בממוצע, `tsc` ירד ב-52%.
+- **`tsgo`**, הקומפיילר הנייטיבי של TypeScript: החציון השבועי של בדיקת `tsc` ירד ב-73%, ו-typechecking הפסיק להיות הצוואר.
+- **lint בלי type checker:** את החוקים ה-custom שתלו במידע על טיפוסים הם כתבו מחדש על ה-AST. lint של ה-API ירד ב-68%, של כל הריפו ב-55%.
+
+התוצאה: הטסטים גדלו כמעט פי 4, ובכל זאת ההמתנה ל-CI ב-PR ירדה מיותר מ-6 דקות לקצת מעל 5, וזמן runner לטסט ירד בערך בחצי.
+
+אם יש לכם TypeScript, זה ניסוי של רבע שעה: `npm i -D @typescript/native-preview`, ואז `time npx tsc --noEmit` מול `time npx tsgo --noEmit`. ותזכרו שכל דקה ב-CI מוכפלת במספר ה-agents שפותחים PR במקביל. זה כבר לא נוחות, זה תקציב.
+
+<figure><img src="/posts/ai-coding/v2-chart-he.jpg" alt="רוב החיסכון הגיע מכלים ומכונות, לא מאופטימיזציה מתוחכמת של ה-pipeline (Linear)" loading="lazy" /><figcaption>רוב החיסכון הגיע מכלים ומכונות, לא מאופטימיזציה מתוחכמת של ה-pipeline (Linear)</figcaption></figure>
+
+## 05 · רצועה קצרה: diff שבן אדם קורא
+
+ב-okturtles כתבו פוסט שלם, אחרי יותר משנה עם agents על תוכנה רגישה לאבטחה, נגד הגישה של "12 agents במקביל עם orchestrator ואני על החוף". הטענה שלהם פשוטה: ככה אי אפשר לבנות הבנה של ה-codebase. ה-agent יורד מהפסים כמה פעמים, ואתם מגלים את זה רק כשמישהו משתמש בתוכנה.
+
+רגע, זה לא אומר לקרוא כל שורה. Mike מ-askmike.org משווה את זה לשחמט עיוור: שחקן טוב לא זוכר כל כלי על הלוח, הוא מחזיק בראש עמדות ויחסים. אצל מתכנת זה ארכיטקטורה, רכיבים והממשקים ביניהם. את זה אתם חייבים להחזיק. את השורות פחות.
+
+ו-James Shore עושה את החשבון שאף אחד לא רוצה לעשות. כל שורה צריך לתחזק, לתמיד. כותבים פי 2 מהר? עלות התחזוקה צריכה לרדת בחצי. אחרת, במילים שלו, אתם מחליפים boost זמני ב-"permanent indenture".
+
+> **הדעה שלי:** אני שם רף: PR עם יותר מ-400 שורות שנוספו חוזר ל-agent לפיצול. המספר שרירותי. מה שחשוב זה שיש רף, ושה-CI אוכף אותו ולא מצב הרוח של ה-reviewer באותו יום.
+
+## 06 · לא לשרוף כסף על הדרך
+
+Stephen Bochinski עשה את החשבון לפרויקטים בבית, והוא רלוונטי גם לצוות. בערך $400 בחודש של מנויים ל-OpenAI ולאנטרופיק קונים בערך $2,800 של שימוש לפי מחירון ה-API. די משתלם, עד שנגמרת המכסה. ומנוי מתאים לעבודה שאתם מנהלים ביד, לא ל-agent שרץ כל היום.
+
+מה שהוא ממליץ, ואני מסכים עם החלוקה: המודלים המובילים כותבים את ה-spec ואת התוכנית, ומודלים פתוחים דרך API ממלאים את החלקים המכניים. ב-OpenRouter זה בגדול להחליף base URL ל-`https://openrouter.ai/api/v1`. וזה מתחבר ישר לשלב 02: ה-spec הוא מה שמאפשר להעביר את העבודה למודל זול. הוא טוען שככה אפשר להוציא בחודש מה שצוות של 20 מהנדסים מוציא, בערך באלף דולר. את המספר הזה אני לא קונה. את החלוקה כן.
+
+<figure><img src="/posts/ai-coding/src4.jpg" alt="מנויים של $400 בחודש שווים $2,800 לפי מחירון, אבל לא מחזיקים agent שרץ כל היום (credit: stephen.bochinski.dev)" loading="lazy" /><figcaption>מנויים של $400 בחודש שווים $2,800 לפי מחירון, אבל לא מחזיקים agent שרץ כל היום (credit: stephen.bochinski.dev)</figcaption></figure>
+
+## מה לקחת
+
+- מודדים time-to-merge לפני ואחרי. שורות קוד זה לא מדד.
+- ה-spec עובר ביקורת של agent לפני שורת קוד, ואתם מאשרים כל תיקון.
+- כותבים טסטים מהדרישות, והם נכשלים לפני שיש implementation.
+- כתבתם פי 2 מהר? המטרה היא חצי עלות תחזוקה. כל דבר אחר זה חוב בריבית.

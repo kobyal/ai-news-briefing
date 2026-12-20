@@ -1,0 +1,125 @@
+---
+title: "AI coding in practice: the bottleneck moved to review, and here's how to move it"
+description: "AI coding adds 30% more code but no more finished work. Six steps to move the bottleneck out of review and CI, with a script, an AGENTS.md, and numbers."
+lang: en
+key: ai-coding
+term: "ai coding"
+kind: fieldnotes
+pubDate: 2026-12-20
+tags: ["ai-coding", "code-review", "ci", "spec-driven-development", "agents"]
+hook: "claim"
+cover: photo
+tldr: ["Measure median hours from PR open to merge, before agents and after.", "Write in AGENTS.md: tests come from the requirements and must fail before the implementation exists.", "Run tsgo against tsc and check your runners. CI is the next bottleneck."]
+hero: /posts/ai-coding/hero-en.jpg
+diagram: /posts/ai-coding/diagram.svg
+sources:
+  - { title: "Harvard researchers find AI coding agents shifted the bottleneck to code review", url: "https://complexdiscovery.com/harvard-researchers-find-ai-coding-agents-shifted-the-bottleneck-to-code-review", date: "2026-11-17" }
+  - { title: "AI coding has made CI a bottleneck, so we reworked ours to keep up", url: "https://linear.app/now/ci-bottleneck-reworked", date: "2026-09-21" }
+  - { title: "AI coding at home without going broke", url: "https://stephen.bochinski.dev/blog/2026/06/13/ai-coding-at-home-without-going-broke", date: "2026-06-13" }
+  - { title: "An AI coding agent, used to write code, needs to reduce your maintenance costs", url: "https://www.jamesshore.com/v2/blog/2026/you-need-ai-that-reduces-your-maintenance-costs", date: "2026-05-10" }
+  - { title: "The short leash AI coding method for beating Fable", url: "https://blog.okturtles.org/2026/07/short-leash-ai-method", date: "2026-07-02" }
+  - { title: "If AI coding is lowering your code quality, you're not managing quality right", url: "https://www.i-kh.net/p/if-ai-coding-is-lowering-your-code", date: "2026-09-20" }
+  - { title: "What my dad taught me about AI coding in the 90s", url: "https://askmike.org/articles/ai-coding-lessons-in-the-90s-from-my-dad", date: "2026-08-24" }
+  - { title: "From Copilot to agents: The history of AI coding", url: "https://www.coderabbit.ai/blog/a-very-brief-history-of-ai-coding-from-copilot-to-next-gen-agents", date: "" }
+opinion: "We don't think AI coding is a writing problem. It's a systems problem: what the agent sees, what it touches, and how it gets checked. A loop that checks itself is worth more than a better first draft, so we put our time and money into CI, tests from the requirements and review, not into the next model. And wherever a deterministic check can replace another model call, like a PR size limit or a typecheck, it comes out cheaper and more reliable. Whoever measures lines of code is measuring the wrong thing."
+madeWith: { model: "claude-opus-5-5", sourceCount: 8, reviewedBy: "Koby Almog" }
+---
+
+AI coding doesn't shorten your path to production. It shortens the writing, and moves the bottleneck to a stage nobody budgeted for: reading.
+
+This isn't just a gut feeling. Fiona Chen and James Stratton, PhD students at Harvard, went through data on 725,938 workers at 718 companies that adopted coding agents. Engineers added about 30% more code. There was no measurable increase in finished work. And the time it takes code to get through review grew by 49%. It's a working paper with no peer review yet, so don't build a budget on it. But Linear saw exactly the same thing from the CI side. Since the start of 2026 their test count grew almost 4x, and their CTO opened an issue titled simply "CI costs are high".
+
+Some context. AI coding as we know it started on June 29, 2021, when GitHub announced Copilot as an "AI pair programmer". Back then it was line completion in the editor. Today the agent opens files, runs tests and opens a PR on its own. Writing is almost free. Checking isn't.
+
+So here are the steps I recommend, in order. Each one is based on someone who did it in public and published numbers.
+
+## 01 · Measure where code actually waits
+
+Before you buy another tool, measure. Two numbers are enough: median hours from PR open to merge, and average lines added per PR. All you need is `gh` and `jq`.
+
+```bash title="pr_wait.sh"
+#!/usr/bin/env bash
+# usage: ./pr_wait.sh "merged:>2026-11-01"
+set -euo pipefail
+gh pr list --state merged --limit 200 --search "$1" \
+  --json createdAt,mergedAt,additions \
+| jq -r '.[] | [((.mergedAt|fromdate) - (.createdAt|fromdate)) / 3600, .additions] | @tsv' \
+| sort -n \
+| awk '{h[NR]=$1; s+=$2} END {print "PRs:", NR; print "median hours to merge:", h[int((NR+1)/2)]; print "avg lines added:", s/NR}'
+```
+
+Run it twice: once as `./pr_wait.sh "merged:<2025-06-01"` for the period before agents, and once as `./pr_wait.sh "merged:>2026-11-01"` for the last month.
+
+If lines went up and time to merge went up too, you're right on the Harvard chart. If lines went up and time didn't move, good, you're doing something right. Either way, from now on you have a baseline instead of "I think it helps".
+
+<figure><img src="/posts/ai-coding/v1-svg-en.jpg" alt="30% more code goes in, the same amount of work comes out. Review sets the pace, not the agent (Chen and Stratton, Harvard)" loading="lazy" /><figcaption>30% more code goes in, the same amount of work comes out. Review sets the pace, not the agent (Chen and Stratton, Harvard)</figcaption></figure>
+
+## 02 · Spec first, and let the agent attack it
+
+The author of i-kh.net describes teams that spent up to a third of their effort on "polish" after development: bugs in edge cases and in interactions nobody thought about. After moving to spec-driven development, bugs in new code dropped sharply. And he points to one step that did most of the work: having the AI go over the requirements or the design looking for gaps, before anyone writes a line of code.
+
+In practice it looks like this. A SPEC.md of a page or two, then a prompt along the lines of: "Find gaps, edge cases and interactions with the existing code. Don't write code. Return a list." The agent doesn't get tired, and it keeps looking after a human would have given up. That said, it also invents problems that don't exist. So every fix it proposes to the spec goes through you, not automatically.
+
+<figure><img src="/posts/ai-coding/diagram.svg" alt="How the mechanism works" loading="lazy" /><figcaption>How the mechanism works</figcaption></figure>
+
+## 03 · Tests before implementation, in the right order
+
+TDD with an agent costs almost nothing, so there's no excuse. But there's a trap: if the agent writes code first and tests after, it will write tests that pass over the bugs it introduced itself. The order that works, per the same post: scenarios from the requirements, tests, implementation, run and fix, and only at the end fill in coverage.
+
+Put it in the agent's instructions file so you don't have to repeat it every time. In Claude Code that's CLAUDE.md, in Codex it's AGENTS.md.
+
+```md title="AGENTS.md"
+## How to implement a change
+1. Read SPEC.md. List test scenarios from the requirements, not from the code.
+2. Write the tests. Run them. They must fail.
+3. Write the implementation.
+4. Run the tests and fix until green. Never edit a test to make it pass
+   without explaining why in the PR description.
+5. Backfill coverage gaps only against the requirements.
+```
+
+Line 4 is the important one. That's where an agent cheats most quietly.
+
+## 04 · Make CI keep up
+
+In September Linear published a detailed breakdown of what they did when CI started choking. The sentence that opens their post is the whole problem:
+
+> Agents have made it exponentially faster to ship code, but validating those changes hasn't quite kept up at the same rate. Every PR still has to pass through CI, so as development accelerates, CI becomes a bottleneck.
+> — Linear, "AI coding has made CI a bottleneck"
+
+Most of the savings came from the cheap stuff:
+
+- **runners:** moving from GitHub Actions to third-party runners with faster CPU and storage. Jobs ran 34% faster on average, `tsc` dropped 52%.
+- **`tsgo`**, TypeScript's native compiler: the weekly median for the `tsc` check dropped 73%, and typechecking stopped being the bottleneck.
+- **lint without the type checker:** they rewrote the custom rules that depended on type information to work on the AST. API lint dropped 68%, whole-repo lint 55%.
+
+The result: tests grew almost 4x, and still the CI wait on a PR went from over 6 minutes to just over 5, and runner time per test roughly halved.
+
+If you have TypeScript, this is a 15-minute experiment: `npm i -D @typescript/native-preview`, then `time npx tsc --noEmit` against `time npx tsgo --noEmit`. And remember that every CI minute is multiplied by the number of agents opening PRs in parallel. That's not convenience anymore, that's budget.
+
+<figure><img src="/posts/ai-coding/v2-chart-en.jpg" alt="Most of the savings came from tools and machines, not clever pipeline optimization (Linear)" loading="lazy" /><figcaption>Most of the savings came from tools and machines, not clever pipeline optimization (Linear)</figcaption></figure>
+
+## 05 · Short leash: a diff a human reads
+
+After more than a year with agents on security-sensitive software, okturtles wrote a whole post against the "12 agents in parallel with an orchestrator while I'm on the beach" approach. Their argument is simple: you can't build an understanding of the codebase that way. The agent goes off the rails a few times, and you only find out when someone uses the software.
+
+That doesn't mean reading every line. Mike from askmike.org compares it to blindfold chess: a good player doesn't remember every piece on the board, he holds positions and relationships in his head. For a programmer that's architecture, components and the interfaces between them. That part you have to hold. The lines, less so.
+
+And James Shore does the math nobody wants to do. Every line has to be maintained, forever. Writing 2x faster? Maintenance cost has to drop by half. Otherwise, in his words, you're trading a temporary boost for "permanent indenture".
+
+> **My take:** I set a limit: a PR with more than 400 added lines goes back to the agent to be split. The number is arbitrary. What matters is that there's a limit, and that CI enforces it, not the reviewer's mood that day.
+
+## 06 · Don't burn money along the way
+
+Stephen Bochinski ran the numbers for home projects, and they apply to a team too. About $400 a month in OpenAI and Anthropic subscriptions buys roughly $2,800 of usage at API list prices. A pretty good deal, until you hit the quota. And a subscription fits work you drive by hand, not an agent running all day.
+
+What he recommends, and I agree with the split: frontier models write the spec and the plan, and open models over an API fill in the mechanical parts. On OpenRouter that's basically swapping the base URL to `https://openrouter.ai/api/v1`. This ties straight back to step 02: the spec is what lets you hand the work to a cheap model. He claims this way you can ship in a month what a 20-engineer team ships, for about a thousand dollars. I don't buy that number. I do buy the split.
+
+<figure><img src="/posts/ai-coding/src4.jpg" alt="$400 a month in subscriptions is worth $2,800 at list price, but it won't sustain an agent running all day (credit: stephen.bochinski.dev)" loading="lazy" /><figcaption>$400 a month in subscriptions is worth $2,800 at list price, but it won't sustain an agent running all day (credit: stephen.bochinski.dev)</figcaption></figure>
+
+## Takeaways
+
+- Measure time-to-merge before and after. Lines of code are not a metric.
+- The spec gets reviewed by an agent before any code, and you approve every fix.
+- Write tests from the requirements, and they fail before there's an implementation.
+- Wrote 2x faster? The goal is half the maintenance cost. Anything else is debt with interest.

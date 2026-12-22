@@ -1,0 +1,114 @@
+---
+title: "Reverse engineering with an agent: the simulation that almost worked"
+description: "phulin had an LLM turn SimTower into a spec and got a game that almost worked. What broke, why, and what to check before giving an agent a binary."
+lang: en
+key: reverse-engineering
+term: "reverse engineering"
+kind: warstory
+pubDate: 2026-12-22
+tags: ["reverse-engineering", "llm", "agents", "ghidra", "verification"]
+hook: "number"
+cover: illus
+tldr: ["Define done as a check against the original binary, not as the agent's explanation.", "Make the agent write every finding to an MD file that survives compaction.", "With no oracle, start with a small program that has a clear answer, not a whole game."]
+hero: /posts/reverse-engineering/hero-en.jpg
+diagram: /posts/reverse-engineering/diagram.svg
+sources:
+  - { title: "I gave Qwen 3.8 27B a reverse-engineering job and it finished in 30 minutes", url: "https://www.xda-developers.com/qwen-3-8-27b-reverse-engineering-job-frontier-model", date: "2026-08-23" }
+  - { title: "LLM assisted reverse engineering", url: "https://www.slowchronicle.com/posts/llm-assisted-reverse-engineering", date: "2026-11-18" }
+  - { title: "Reverse Engineering SimTower", url: "https://phulin.me/blog/simtower", date: "2026-04-28" }
+  - { title: "Reverse-engineering the 1998 Ultima Online demo server", url: "https://draxinar.github.io/articles/2026-05-01-uodemo-reverse-engineering.html", date: "2026-05-06" }
+opinion: "We see reverse engineering with LLMs as one more place where verification beats generation. A model reading assembly is a great tool for proposing hypotheses, not for declaring them correct. Wherever you can put a deterministic check, an instruction diff or a state diff, you don't need to trust the model's judgment. And if you have no oracle, don't start with the binary of a whole game. Start with something that has an answer."
+madeWith: { model: "claude-opus-5-5", sourceCount: 4, reviewedBy: "Koby Almog" }
+---
+
+10 to 15. That's how many states every sim in every room has in SimTower. On top of that, every office brings 6 sims who arrive at 9 and leave at 5 in the same minute, and all of them want an elevator at once. On April 28, 2026, phulin launched towers.world, a clone of the game with a co-op mode, built with an LLM that took the original binary apart. Before that success there was a first attempt that failed. That failure is the part worth reading before you let an agent do reverse engineering.
+
+## April 2026: letting the agent read the binary
+
+The plan was simple. The LLM reads the binary and writes a full spec of the engine. A clean-room clone gets written from the spec. phulin took the idea from Simon Willison's December 2025 posts on translating programs between languages. His argument: assembly is a programming language like any other, with defined semantics.
+
+The tool was reaper, a framework he wrote and open-sourced on GitHub. It's a harness around a coding agent for static analysis: a set of prompt templates and a skill that connects the agent to Ghidra. Across several sessions the agent builds understanding bottom-up. First the low-level functions and data structures that are easy to identify, then the high-level logic on top of them. On small programs this worked for him.
+
+The working assumption: if it works on something small, it will work on a whole game.
+
+## The simulation that almost worked
+
+It didn't. He says so directly, with no spin:
+
+> The results? I'd say they approached a functioning simulation. But the simulation never got to a point that was playable, and certainly never got to behavioral parity.
+> — phulin, Reverse Engineering SimTower, April 2026
+
+One line earlier he admits he badly underestimated how hard a full spec would be. Several reading sessions, an engine that ran, and a game nobody could play.
+
+<figure><img src="/posts/reverse-engineering/diagram.svg" alt="How the mechanism works" loading="lazy" /><figcaption>How the mechanism works</figcaption></figure>
+
+<figure><img src="/posts/reverse-engineering/v1-strip-en.jpg" alt="10–15 states per sim broke a spec built from reading; 5,000 functions held because each was checked against the original (phulin, draxinar)" loading="lazy" /><figcaption>10–15 states per sim broke a spec built from reading; 5,000 functions held because each was checked against the original (phulin, draxinar)</figcaption></figure>
+
+## From the outside it looks fine
+
+Why is "almost" so bad? Because SimTower is easy while the tower is small. The difficulty starts when it grows and the sims compete for elevators. A clone that gets one bit of a sim's state wrong will look perfectly fine for the first ten minutes, then fall apart right when the offices fill up at 9 a.m. You can't see that in a screenshot. It only shows up when you run both games side by side on the same input.
+
+The agent doesn't know it's wrong either. Every session returns a convincing description of a function. Every description sounds reasonable. Nobody ran it against the original.
+
+## The first instinct: more sessions, more spec
+
+The static approach promises that more reading means more understanding. Another prompting session, another documented function, a thicker spec. phulin sums it up as "That was my theory, at least". The problem is that understanding only accumulates if every layer is correct. If the data structure layer already has a small mistake in how a bitfield is read, everything built on top inherits it. And the bigger the spec gets, the more confident the mistake sounds.
+
+## The real cause: nothing to check against
+
+phulin gives the details. The game was written when every CPU cycle was expensive, so it caches every calculation it can, and often packs state into packed bitfields and unusual structures. So the meaning of a given bit isn't written down anywhere. It follows from who else reads it and when. That's exactly where static reading, by a human or a model, starts making things up.
+
+To us this isn't a model failure. It's a loop failure. There was no oracle, nothing to say "this description of the function is wrong".
+
+For comparison, look at draxinar, who on May 1, 2026 released a full reverse engineering of the 1998 Ultima Online demo server. About 5,000 functions from MSVC x86 to portable C99, each with the same control flow and the same struct layout. After every translation he compiles, disassembles the result again in radare2, and compares it instruction by instruction to the original. He writes: "A function is only marked done once the two match." The project dragged on for 10 years, and only the LLMs of the past year finished it. But the LLM wasn't the oracle. The original binary was.
+
+And note the title phulin gave the first attempt: "The Static Analysis Era". An era. Something came after it, and towers.world eventually shipped as a clone he describes as perfect.
+
+> **My take:** I see the same pattern every time a model is asked to describe an existing system. It writes well, confidently, with no way to know where it's wrong. The difference between a project that ships and one that "almost works" isn't the model. It's what sits at the end of the loop.
+
+<figure><img src="/posts/reverse-engineering/v2-svg-en.jpg" alt="Static reading holds in the lower layers and breaks exactly where the game gets interesting (phulin, SimTower)" loading="lazy" /><figcaption>Static reading holds in the lower layers and breaks exactly where the game gets interesting (phulin, SimTower)</figcaption></figure>
+
+## What to check before you hand an agent a binary
+
+First, define done as a check against the original, not as "the agent says it understood". At the function level, if you compile with a compiler close to the original's, this is the script I'd run on every commit. You need radare2 installed and `pip install r2pipe`:
+
+```python title="parity.py"
+import sys
+import r2pipe
+
+def mnemonics(path, func):
+    r2 = r2pipe.open(path, flags=["-2"])
+    r2.cmd("aaa")
+    ops = r2.cmdj(f"pdfj @ {func}")["ops"]
+    r2.quit()
+    return [op.get("disasm", "").split(" ")[0]
+            for op in ops if op.get("type") != "invalid"]
+
+orig = mnemonics(sys.argv[1], sys.argv[2])
+rebuilt = mnemonics(sys.argv[3], sys.argv[4])
+
+for i, (a, b) in enumerate(zip(orig, rebuilt)):
+    if a != b:
+        print(f"MISMATCH at op {i}: {a} != {b}")
+        sys.exit(1)
+if len(orig) != len(rebuilt):
+    print(f"LENGTH {len(orig)} != {len(rebuilt)}")
+    sys.exit(1)
+print(f"OK {sys.argv[2]}: {len(orig)} ops")
+```
+
+Run `python3 parity.py original.exe fcn.00401a30 rebuilt.exe sym.handle_move`. It exits with 1 on any difference, so it drops into CI with no extra work.
+
+When the clone is written in a different language, comparing instructions is pointless. Record input from the original running in an emulator, feed the same input to the clone, and compare state on every tick. The first divergence is your next bug, not another reading session.
+
+Beyond that:
+
+- Make the agent write every finding to an MD file. Slow Chronicle (November 2026) explains why: these are your notes, they carry the agent through compaction or handoff, and they stop it from going in circles.
+- Ghidra with an MCP bridge is the default. radare2 is weaker at decompiling, but much faster and easier for an agent to drive from the CLI.
+- Start small. reaper worked on small programs, and XDA reported in August that Qwen 3.8 27B finished a reverse engineering job for them in 30 minutes. A closed task with a clear answer is already cheap. A game with 10 to 15 states per sim is a different story.
+
+In short: an agent reading a binary with no oracle writes fiction. The same agent with a diff against the original writes code.
+
+<figure><img src="/posts/reverse-engineering/src6.jpg" alt="The tools are already here, an agent driving Ghidra over MCP; what's usually missing is the check at the end of the loop (credit: Slow Chronicle)" loading="lazy" /><figcaption>The tools are already here, an agent driving Ghidra over MCP; what's usually missing is the check at the end of the loop (credit: Slow Chronicle)</figcaption></figure>
+
+

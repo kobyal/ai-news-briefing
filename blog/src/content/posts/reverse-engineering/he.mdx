@@ -1,0 +1,114 @@
+---
+title: "Reverse engineering עם agent: הסימולציה שכמעט עבדה"
+description: "phulin נתן ל-LLM לפרק את SimTower ל-spec, וקיבל משחק שכמעט עובד. מה נשבר, למה, ומה לבדוק לפני שנותנים ל-agent בינארי."
+lang: he
+key: reverse-engineering
+term: "reverse engineering"
+kind: warstory
+pubDate: 2026-12-22
+tags: ["reverse-engineering", "llm", "agents", "ghidra", "verification"]
+hook: "number"
+cover: illus
+tldr: ["תגדירו done כבדיקה מול הבינארי המקורי, לא כהסבר של ה-agent.", "תכריחו את ה-agent לרשום כל ממצא לקובץ MD שמחזיק אחרי compaction.", "בלי oracle, תתחילו מתוכנה קטנה עם תשובה ברורה, לא ממשחק שלם."]
+hero: /posts/reverse-engineering/hero.jpg
+diagram: /posts/reverse-engineering/diagram.svg
+sources:
+  - { title: "I gave Qwen 3.8 27B a reverse-engineering job and it finished in 30 minutes", url: "https://www.xda-developers.com/qwen-3-8-27b-reverse-engineering-job-frontier-model", date: "2026-08-23" }
+  - { title: "LLM assisted reverse engineering", url: "https://www.slowchronicle.com/posts/llm-assisted-reverse-engineering", date: "2026-11-18" }
+  - { title: "Reverse Engineering SimTower", url: "https://phulin.me/blog/simtower", date: "2026-04-28" }
+  - { title: "Reverse-engineering the 1998 Ultima Online demo server", url: "https://draxinar.github.io/articles/2026-05-01-uodemo-reverse-engineering.html", date: "2026-05-06" }
+opinion: "בעינינו reverse engineering עם LLM הוא עוד מקום ש-verification מנצח בו את ה-generation. מודל שקורא assembly הוא כלי מצוין להציע השערות, לא להכריז שהן נכונות. איפה שאפשר לשים בדיקה דטרמיניסטית, diff של הוראות או diff של state, לא צריך לסמוך על שיקול הדעת של המודל. ואם אין לכם oracle, אל תתחילו מבינארי של משחק שלם. תתחילו ממשהו שיש לו תשובה."
+madeWith: { model: "claude-opus-5-5", sourceCount: 4, reviewedBy: "Koby Almog" }
+---
+
+10 עד 15. זה מספר המצבים שיש לכל סים בכל חדר ב-SimTower. תוסיפו לזה שכל משרד מביא 6 סימים שמגיעים ב-9 ויוצאים ב-5 באותה דקה, וכולם רוצים מעלית באותו רגע. ב-28 באפריל 2026 phulin העלה את towers.world, קלון של המשחק עם מצב משחק שיתופי, שנבנה בעזרת LLM שפירק את הבינארי המקורי. אבל לפני ההצלחה היה ניסיון ראשון שנכשל, ודווקא הוא הסיפור ששווה לקרוא לפני שאתם נותנים ל-agent לעשות reverse engineering.
+
+## אפריל 2026: לתת ל-agent לקרוא את הבינארי
+
+התוכנית הייתה פשוטה. ה-LLM קורא את הבינארי, כותב spec מלא של המנוע, ומה-spec כותבים קלון נקי, clean-room. phulin לקח השראה מהפוסטים של Simon Willison מדצמבר 2025 על תרגום תוכנות בין שפות. הטיעון שלו: assembly היא שפת תכנות כמו כל שפה אחרת, עם סמנטיקה מוגדרת.
+
+הכלי היה reaper, framework שהוא כתב ופתח ב-GitHub. בגדול זה harness סביב coding agent לניתוח סטטי: סט של prompt templates ו-skill שמחבר את ה-agent ל-Ghidra. לאורך כמה sessions ה-agent בונה הבנה מלמטה למעלה. קודם פונקציות low-level ומבני נתונים שקל לזהות, ומהם הלוגיקה של הרמה הגבוהה. על תוכנות קטנות זה עבד לו.
+
+הנחת העבודה: אם זה עובד על קטן, זה יעבוד גם על משחק שלם.
+
+## הסימולציה שכמעט עבדה
+
+לא עבד. הוא כותב את זה ישר, ובלי לייפות:
+
+> The results? I'd say they approached a functioning simulation. But the simulation never got to a point that was playable, and certainly never got to behavioral parity.
+> — phulin, Reverse Engineering SimTower, אפריל 2026
+
+שורה לפני זה הוא מודה שהוא ממש לא העריך נכון כמה מסובך spec מלא. כמה sessions של קריאה, מנוע שרץ, ומשחק שאי אפשר לשחק בו.
+
+<figure><img src="/posts/reverse-engineering/diagram.svg" alt="איך המנגנון עובד" loading="lazy" /><figcaption>איך המנגנון עובד</figcaption></figure>
+
+<figure><img src="/posts/reverse-engineering/v1-strip-he.jpg" alt="10–15 מצבים לסים הפילו spec שנבנה מקריאה; 5,000 פונקציות עברו כי כל אחת נבדקה מול המקור (phulin, draxinar)" loading="lazy" /><figcaption>10–15 מצבים לסים הפילו spec שנבנה מקריאה; 5,000 פונקציות עברו כי כל אחת נבדקה מול המקור (phulin, draxinar)</figcaption></figure>
+
+## מבחוץ זה נראה בסדר
+
+רגע, למה "כמעט" זה כזה גרוע? כי SimTower קל כשהמגדל קטן. הקושי מתחיל כשהוא גדל והסימים מתחרים על המעליות. קלון שטועה בביט אחד במצב של סים ייראה בסדר גמור בעשר הדקות הראשונות, ויתפרק בדיוק כשהמשרדים מתמלאים ב-9 בבוקר. את זה לא רואים בצילום מסך. זה מופיע רק כשמריצים את שני המשחקים אחד ליד השני על אותו קלט.
+
+וגם ה-agent עצמו לא יודע שהוא טועה. כל session מחזיר תיאור משכנע של פונקציה. כל תיאור נשמע הגיוני. אף אחד לא הריץ אותו מול המקור.
+
+## האינסטינקט הראשון: עוד sessions, עוד spec
+
+הגישה הסטטית מבטיחה שעוד קריאה שווה עוד הבנה. עוד prompting session, עוד פונקציה מתועדת, spec יותר עבה. phulin מסכם את זה ב-"That was my theory, at least". הבעיה היא שהבנה מצטברת רק אם כל שכבה נכונה. אם בשכבת מבני הנתונים כבר יש טעות קטנה בפירוש של bitfield, כל מה שנבנה מעליה יורש אותה. וככל שה-spec גדל, הטעות נשמעת יותר בטוחה בעצמה.
+
+## הסיבה האמיתית: אין מול מה לבדוק
+
+phulin נותן את הפרטים. המשחק נכתב בתקופה שבה כל מחזור CPU היה יקר, אז הוא שומר ב-cache כל חישוב שאפשר, והרבה פעמים אורז מצב לתוך packed bitfields ומבנים לא שגרתיים. כלומר המשמעות של ביט מסוים לא כתובה באף מקום. היא נובעת ממי עוד קורא אותו ומתי. בדיוק שם קריאה סטטית, של בן אדם או של מודל, מתחילה להמציא.
+
+בעיני זה לא כשל של המודל. זה כשל של הלולאה. לא היה oracle, שום דבר שיגיד "התיאור הזה של הפונקציה לא נכון".
+
+בשביל ההשוואה תסתכלו על draxinar, שב-1 במאי 2026 שחרר reverse engineering מלא של שרת הדמו של Ultima Online מ-1998. בערך 5,000 פונקציות מ-MSVC x86 ל-C99 נייד, כל אחת עם אותו control flow ואותו layout של struct. אחרי כל תרגום הוא מקמפל, מפרק את התוצאה שוב ב-radare2, ומשווה הוראה-הוראה למקור. הוא כותב: "A function is only marked done once the two match." הפרויקט נמרח 10 שנים, ורק ה-LLMs של השנה האחרונה סגרו אותו. אבל ה-LLM לא היה ה-oracle. הבינארי המקורי היה.
+
+ושימו לב לכותרת ש-phulin נתן לניסיון הראשון: "The Static Analysis Era". עידן. משהו בא אחריו, ו-towers.world עלה בסוף כקלון שהוא מתאר כמושלם.
+
+> **הדעה שלי:** אני רואה את אותה תבנית בכל פעם שנותנים למודל לתאר מערכת קיימת. הוא כותב יפה, בביטחון, ובלי שום דרך לדעת איפה הוא טועה. ההבדל בין פרויקט שנגמר לפרויקט ש"כמעט עובד" הוא לא המודל, אלא מה עומד בסוף הלולאה.
+
+<figure><img src="/posts/reverse-engineering/v2-svg-he.jpg" alt="הקריאה הסטטית מחזיקה בשכבות התחתונות ונשברת בדיוק איפה שהמשחק נהיה מעניין (phulin, SimTower)" loading="lazy" /><figcaption>הקריאה הסטטית מחזיקה בשכבות התחתונות ונשברת בדיוק איפה שהמשחק נהיה מעניין (phulin, SimTower)</figcaption></figure>
+
+## מה לבדוק אצלכם לפני שנותנים ל-agent בינארי
+
+קודם כל, תגדירו done כבדיקה מול המקור, לא כ"ה-agent אומר שהבין". ברמת הפונקציה, אם אתם מקמפלים עם קומפיילר קרוב לזה של המקור, זה הסקריפט שהייתי שם בכל commit. צריך radare2 מותקן ו-`pip install r2pipe`:
+
+```python title="parity.py"
+import sys
+import r2pipe
+
+def mnemonics(path, func):
+    r2 = r2pipe.open(path, flags=["-2"])
+    r2.cmd("aaa")
+    ops = r2.cmdj(f"pdfj @ {func}")["ops"]
+    r2.quit()
+    return [op.get("disasm", "").split(" ")[0]
+            for op in ops if op.get("type") != "invalid"]
+
+orig = mnemonics(sys.argv[1], sys.argv[2])
+rebuilt = mnemonics(sys.argv[3], sys.argv[4])
+
+for i, (a, b) in enumerate(zip(orig, rebuilt)):
+    if a != b:
+        print(f"MISMATCH at op {i}: {a} != {b}")
+        sys.exit(1)
+if len(orig) != len(rebuilt):
+    print(f"LENGTH {len(orig)} != {len(rebuilt)}")
+    sys.exit(1)
+print(f"OK {sys.argv[2]}: {len(orig)} ops")
+```
+
+מריצים `python3 parity.py original.exe fcn.00401a30 rebuilt.exe sym.handle_move`. יוצא עם 1 על כל הבדל, אז זה נכנס ל-CI בלי עבודה נוספת.
+
+כשהקלון כתוב בשפה אחרת, אין טעם להשוות הוראות. תקליטו קלט מהמקור שרץ באמולטור, תזינו את אותו קלט לקלון, ותשוו state בכל tick. הפער הראשון הוא ה-bug הבא שלכם, לא עוד session של קריאה.
+
+חוץ מזה:
+
+- תכריחו את ה-agent לרשום כל ממצא לקובץ MD. ב-Slow Chronicle (נובמבר 2026) מסבירים למה: אלה ההערות שלכם, הן מחזיקות את ה-agent אחרי compaction או handoff, והן מונעות ממנו להסתובב במעגלים.
+- Ghidra עם MCP bridge זה ה-default. radare2 פחות טוב בפירוק, אבל הרבה יותר מהיר ונוח ל-agent מה-CLI.
+- תתחילו קטן. reaper עבד על תוכנות קטנות, ו-XDA דיווחו באוגוסט ש-Qwen 3.8 27B סגר להם משימת reverse engineering ב-30 דקות. משימה סגורה עם תשובה ברורה זה כבר זול. משחק עם 10 עד 15 מצבים לכל סים זה סיפור אחר.
+
+בקיצור: agent שקורא בינארי בלי oracle כותב ספרות. אותו agent עם diff מול המקור כותב קוד.
+
+<figure><img src="/posts/reverse-engineering/src6.jpg" alt="הכלים כבר כאן, agent עם Ghidra דרך MCP; מה שחסר בדרך כלל זו הבדיקה בסוף הלולאה (credit: Slow Chronicle)" loading="lazy" /><figcaption>הכלים כבר כאן, agent עם Ghidra דרך MCP; מה שחסר בדרך כלל זו הבדיקה בסוף הלולאה (credit: Slow Chronicle)</figcaption></figure>
+
+

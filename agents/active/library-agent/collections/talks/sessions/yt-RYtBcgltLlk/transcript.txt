@@ -1,0 +1,766 @@
+[0:00] Good morning.
+[0:06] That was it.
+[0:07] Thank you.
+[0:08] Thank you.
+[0:09] Okay, I see sleepy people.
+[0:11] So let's do some hand waving.
+[0:14] Who's been to DjangoCon for the first time?
+[0:17] No hands, I suppose, because you came yesterday.
+[0:19] Yesterday was your first time.
+[0:21] I try to be a bit tricky for the morning.
+[0:25] So welcome back.
+[0:27] I hope you had a nice night last night.
+[0:30] You rest a bit and then you're ready for the second day of the conference.
+[0:35] Today we have, again, full schedule, but we also have a nice after party
+[0:39] with some refreshments and drinks after the last talk.
+[0:45] So make sure that you stay here.
+[0:48] Again, two floors down is the networking area plus, you know, coffee, lunch, etc.
+[0:55] Everything's downstairs.
+[0:56] The workshop room is also downstairs.
+[0:58] It's not running right now.
+[0:59] It's running, I think, at 11.05 today.
+[1:02] Starting.
+[1:04] And I think that's more or less it for now.
+[1:07] Thanks again for being here.
+[1:10] So let me introduce our first speaker for the day.
+[1:14] It's Marlene Mangami.
+[1:16] She's a senior developer advocate at Microsoft.
+[1:19] She was the vice chair for the PSF and currently a PSF fellow.
+[1:24] she also led one of the first PyCon Africa
+[1:28] and generally she's very active in the Python community
+[1:31] and she's going to share a practical guide
+[1:35] to authentic coding
+[1:37] I suppose that most if not all of us
+[1:39] have something to do about this
+[1:41] so please if you can have a round of applause for Marlene
+[1:45] and welcome her today here
+[1:47] Marlene thanks for being here
+[1:48] welcome
+[1:49] Hi, everyone.
+[1:55] Good morning.
+[1:58] So, my talk today is going to be a practical guide to agentic coding, specifically for Django
+[2:07] developers, but actually we'll try to keep it quite broad.
+[2:11] Just to note that the slides that I share from the talk today are going to be at the
+[2:16] link that you can see on this screen.
+[2:17] So a quick agenda of what we're going to be covering this morning.
+[2:23] The first thing is we're going to look at the evolution of AI and coding.
+[2:28] Then after that, we're going to cover coding agents and something called the agentic loop.
+[2:33] And then I'll do some practical demos of actually using coding agents and how we can get the
+[2:39] most out of them.
+[2:40] And finally, we're going to look at some best practices as well if we have some time.
+[2:44] So I think a good question for us to start with is what exactly is agentic coding?
+[2:52] When we first started to see AI appear in our code, this was with something called code completion.
+[3:01] So if you were writing a function in your IDE, maybe you would be typing and an LLM would look at the last two or three sentences that you were writing.
+[3:11] and then it would create some suggestions.
+[3:14] It would make some suggestions on which lines of code should come next
+[3:18] and then you could accept or reject those suggestions
+[3:21] just like you do with autocomplete on your phone.
+[3:25] After that, I would say about two years ago,
+[3:29] we started to see the bigger labs like OpenAI and Anthropic
+[3:33] actually start to create some LLMs
+[3:37] that were specifically designed for coding.
+[3:39] and during this period of time,
+[3:42] I remember going to ChatGPT,
+[3:45] maybe typing out some questions for it,
+[3:48] asking it to generate a script or just a function
+[3:51] or something like that,
+[3:52] and then I'd go back to my terminal, to my IDE,
+[3:55] and then paste the code in, run the code,
+[3:57] and then if there were errors,
+[3:59] go back and paste it into ChatGPT,
+[4:01] ask for help with the error,
+[4:03] and then it would be sort of a loop.
+[4:05] Who remembers that error?
+[4:07] or I don't know if you were experimenting during that time.
+[4:11] But this was an interesting era
+[4:13] because we really started to see
+[4:15] that coding agents could get good,
+[4:18] were really good at actually writing out code,
+[4:21] but it was a lot of manual work,
+[4:23] copying and pasting in different places.
+[4:26] And I would say about a year ago,
+[4:29] so not very long ago,
+[4:30] we really started to see agentic coding,
+[4:34] true agentic coding workflows showing up.
+[4:36] So, for example, at Microsoft, we released something called agent mode.
+[4:41] And so, if you are using Copilot in VS Code and a user turns on agent mode, it turns Copilot into the sort of autonomous AI programmer.
+[4:52] So you could ask Copilot to complete a task on your behalf, and then it would be able to, on its own, execute commands in the terminal, be able to debug its own code, and actually complete long-running tasks in the background as well.
+[5:07] So this is when we really started to see this sort of agentic coding taking off.
+[5:13] And I would say the main thing that changed was that we started to give AI agents access not just to a chat where it could give us feedback,
+[5:24] but it had access now to our entire workspace so that it could also take in some context and understand the context of our workspace and then use the tools that it had to take action.
+[5:37] Today we have multiple different coding agents and I'd actually say we're at a bit of an
+[5:43] inflection point which is really good for developers because there's a bit of a competition
+[5:49] in terms of which coding agent is going to win out.
+[5:52] So that means we have a lot of choice right now.
+[5:55] So whether you want to use your IDE, you could use something like Copilot and VS Code.
+[6:00] If you're in the CLI, some people like Claude Code.
+[6:04] I would recommend Copilot CLI instead, but it's up to you.
+[6:09] A lot of people in the web use things like Codex or Jules,
+[6:14] and then you can also create your own custom agents
+[6:16] with tools like Pydantic AI or Langchain, for example, as well.
+[6:22] So how many of you are actually trying out coding agents today
+[6:25] and have tried out one of these?
+[6:27] Great, that's fantastic.
+[6:29] So we do have a lot of options,
+[6:31] and probably it looks like most of us in the room
+[6:33] have tried them out. So I would say one of the best ways for us to understand how to
+[6:39] get the most out of our coding agents is to understand how they work. So even though we
+[6:44] have this wide variety available to us, most of these coding agents work about the same
+[6:50] under the hood. I think a good place for us to start in terms of understanding how coding
+[6:55] agents work is to answer the question, what is an AI agent? And this topic has been kind
+[7:01] of debated, but I think the industry has now come to terms with the definition on the screen
+[7:07] there that an AI agent is an LLM that calls tools in a loop to achieve a goal. And I would say
+[7:15] specifically for coding agents, they're associated with this agentic loop that you can see on the
+[7:23] screen. It's a little bit fuzzy at the moment, but you can access the slides later if you want
+[7:29] to take a closer look. And I actually got this image of, or this specific agentic loop from
+[7:36] a blog post that the Anthropic team put out called How Claude Code Works Under the Hood.
+[7:42] And for most of this talk, we're going to focus on the three parts, these three steps of this
+[7:49] agentic loop. So we're going to look at how to gather context, take action, verify results. So
+[7:56] So we're mainly going to focus using some live demos on how we can take advantage of
+[8:03] our coding agents by doing the best we can at each one of these steps.
+[8:08] So let's start with gathering context.
+[8:11] As a developer, the first thing that you are going to do if you're going to use a coding
+[8:15] agent is you're going to send through a prompt.
+[8:18] And when your coding agent receives that prompt, it's going to immediately start by gathering
+[8:23] context.
+[8:24] So I would say one of your top priorities should be to provide your coding agent with
+[8:30] as much context as you possibly can and as quality context as you possibly can.
+[8:37] There are a couple of different ways that you can provide context to your coding agent.
+[8:41] So right now I'm actually in VS Code.
+[8:43] I'm using simple browser for my slides.
+[8:46] But I also want to show you what we can do to add context.
+[8:50] One of the most popular ways of adding context is to just click on and add your context directly
+[8:55] to the chat.
+[8:57] So here in Copilot, I could go ahead and choose one of these options.
+[9:02] So I could attach a GitHub issue.
+[9:05] When I'm using Copilot on a GitHub repo that's local, it will show me which issues and PRs
+[9:11] are related to the specific project I'm working on.
+[9:17] So for example, here I've attached an issue and I can say, can you tell me about this
+[9:23] issue?
+[9:25] And then copilot should be able to get that information from that issue and tell me about
+[9:30] that issue or even start to work with me to actually fix it.
+[9:35] There's a couple of other things you can do.
+[9:37] You can also go ahead and directly attach files.
+[9:40] One thing that I often hear from developers that are using coding agents is that maybe
+[9:46] Maybe they don't like the style of code that a coding agent is producing.
+[9:52] And something I like to recommend is actually attaching a simple file with some guidelines
+[9:57] or some example code to your chat and having your agent use that as a starting point.
+[10:03] So you're just attaching that file and saying always make sure to follow the coding conventions
+[10:09] that you see in this file and then guide your agent using that.
+[10:15] Another thing that we can use to give our agent context are instruction files.
+[10:22] So for example, if you're using GitHub Copilot, they're called copilot instructions.md.
+[10:29] If you're using cursor, there will be cursor rules, code.md.
+[10:34] And something that's kind of gaining popularity in the industry right now is agents.md.
+[10:40] And to show us an example of this, I'm going to actually just run this folder, this file,
+[10:48] with a simple agent.
+[10:49] And this agent uses Copilot's SDK, which was recently released.
+[10:58] And you can see here, I mentioned earlier that you don't necessarily have to use a prebuilt
+[11:05] coding agent like this one, like Copilot here in VS Code.
+[11:08] You can also build your own.
+[11:10] For example, with the SDK, I'm going to start a copilot session with that line of code.
+[11:17] When I create the session, I can pick which model I want to use.
+[11:20] I can send in tools.
+[11:22] And I can actually configure what sort of permissions I want to give the agent.
+[11:27] So I'm just going to pass through a prompt that says hello, copilot.
+[11:31] And then when I actually run the script, I'm going to run it just like I would any normal
+[11:36] Python file.
+[11:38] Agent.py.
+[11:40] When I run that, again, the prompt that I passed through was just hello, co-pilot.
+[11:47] It should give me a response.
+[11:49] And it says, hi, I'm Marlene's AI assistant for her DjangoCon Europe talk.
+[11:53] How can I help?
+[11:55] And this is interesting because when we look at the file, you'll see that there's no reference
+[12:01] to DjangoCon.
+[12:02] There's no reference to much in this file.
+[12:06] And the reason why it's responding to me like this
+[12:08] is because in my .github folder,
+[12:11] I have copilot instructions
+[12:12] that specifically tell the agent
+[12:14] to behave in a certain way.
+[12:16] So when a user greets the agent,
+[12:18] it's going to behave in this way.
+[12:20] So when you're using things like copilot instructions
+[12:23] or cursor rules,
+[12:25] it's going to control at a repository level
+[12:27] what your agent is going to do.
+[12:30] So that's one way
+[12:31] that we can add context to our folder.
+[12:35] I also mentioned that you can create agents.mds to create specific behaviors as well, or complete specific tasks too.
+[12:45] Something else I want to mention is context engineering, which is very popular these days.
+[12:51] And when you're using coding agents, there was a study done by the team at Chroma,
+[12:56] And they found that the more context that your coding agent keeps in its memory, the worse its performance is going to be.
+[13:06] So you want to make sure that you're not putting too much context into your agent's memory.
+[13:11] And when there is a large amount of context that you're adding, you're compacting that in some way.
+[13:17] So if you're using a pre-built agent, for example, here in VS Code, it monitors how many tokens or what the context window, how much of that is full in your context window.
+[13:27] So, for example, there's only 7% there.
+[13:29] But you can also use things like, you know, if you're creating your own agent, for example, here I used Pydantic AI to create a compact history function.
+[13:41] And so what this function will do is it'll monitor how many tokens there are in the reply so far.
+[13:50] And if the history, in the message history, and if the history reaches a certain amount of tokens,
+[13:55] then the agent is going to compact the history by maybe just keeping the last two messages.
+[14:03] And so if you pass through this history processors in the function there in Pydantic AI,
+[14:08] it's going to use that to keep track of the context
+[14:11] and make sure it's narrowed there,
+[14:13] which will make sure the context is...
+[14:18] The agent continues to respond in a high-quality way.
+[14:22] Now, the second part of using our coding agents
+[14:25] is going to be about taking action
+[14:26] and giving the agent the correct tools that it needs.
+[14:30] Here, I would say one of the most popular ways
+[14:33] that we're seeing people actually giving agents tools
+[14:36] is through MCP, Model Context Protocol, which is an open protocol that was created by Anthropic,
+[14:43] and its goal is to standardize the way that we give context to an LLM.
+[14:49] I would say one of the main ways people use MCP is to give your agent access to some tools.
+[14:56] So here, when we open our chat, if we click on this button, you'll see that we have a number of different built-in tools with our coding agent.
+[15:05] And so these built-in tools are great.
+[15:09] These will usually become, and this is pretty standard in all coding agents, they'll come
+[15:13] with things like an edit tool, a read tool, things like a web fetch tool to find information
+[15:20] online.
+[15:21] But if you want tools that are going to give you access to maybe third-party tools or other
+[15:26] things, in this case, for example, I have a Bicep tool or you could have a Django tool.
+[15:32] maybe you want to connect to Slack, for example,
+[15:35] and bring information into your environment
+[15:37] for your coding agent to use your select one of these MCP servers.
+[15:42] So, for example, I can say,
+[15:44] I can ask the agent to use the Excalibur MCP server
+[15:54] to generate a diagram of explaining MCP.
+[16:02] explaining MCP.
+[16:07] I can misspell, and it will still understand what I'm saying,
+[16:10] so it's okay.
+[16:12] So that's going to work there.
+[16:15] And I will mention as well that, again, in your own code,
+[16:18] if you don't want to use one of these
+[16:21] and you want to build your own agent,
+[16:22] you can also add in directly to your code an MCP server.
+[16:27] So here on the side,
+[16:29] we can see that our agent has started off by calling the Excalibur MCP server.
+[16:36] It's also running this readme.
+[16:38] It's using that readme tool.
+[16:40] And what we can see is that Excalibur provides some information.
+[16:45] The MCP server sends in this information on how Excalibur works
+[16:51] or how the agent should work with Excalibur to be able to generate a diagram.
+[16:56] And then hopefully, if it will finish on time, the agent would then use that information to make a decision on how to generate the diagram.
+[17:08] Sometimes it's a little bit slow this morning, so while it's working, we'll leave it and then come back.
+[17:15] So, again, that's one way we can use MCP servers to provide tools.
+[17:20] Another way we can do this is with something called agent skills.
+[17:23] And so with skills, if we go ahead and open that .github folder again, we have this skills
+[17:31] folder.
+[17:32] And skills are a great way.
+[17:34] Basically a skill is just going to be a skill.md file that's saved in a skills folder.
+[17:40] And then that, it's just a mockdown file with some YAML in the top.
+[17:47] And that YAML will contain the name of your skill and a description.
+[17:51] So skills are a way that you can provide your agent with a dedicated workflow to complete a specific task.
+[17:58] And this is really great if you want your agent to, if you're maybe doing something over and over again,
+[18:03] and you want your agent to follow a specific protocol when it is carrying out this skill.
+[18:08] So in this example, I have an email skill.
+[18:12] I send emails are not my favorite part of my job.
+[18:15] So I created a skill to be able to give the agent some instructions on how it should send emails over to my coworkers or something like that at work.
+[18:28] For some reason, this is taking a very long time with the Excalibur example here.
+[18:36] So we are just going to move forward after the skills section.
+[18:40] So the last bit so that we have time to finish off is verification.
+[18:45] One thing I want to mention, and I will just push this to the side, is that we are seeing a lot of growth in the amount of code that is being pushed out onto GitHub.
+[18:59] And from our numbers, last year in the GitHub State of the Octoverse report, we released the numbers that last year was GitHub's most active year ever.
+[19:10] And we had about a billion commits pushed to the platform in 2025.
+[19:18] Sorry, those numbers are slightly wrong.
+[19:19] I got an LM to generate it.
+[19:21] So this should be 2025 and that should be 2026 here.
+[19:27] So, you know, I mentioned verification.
+[19:30] This is one of the things I should have validated.
+[19:32] But last year in 2025, there were a billion commits pushed to GitHub.
+[19:37] This year, we're actually on track to seeing 14 times that committed to the platform.
+[19:43] And we know that a growing amount of this code is generated or co-authored by AI agents.
+[19:50] So we're actually seeing that in the data at GitHub.
+[19:53] And this was something that was tweeted out recently by the COO of GitHub, Kyle Daigle.
+[19:59] So, a question that I think whenever I come to conferences, especially Python conferences, is AI actually a good thing for developers?
+[20:09] Does it actually make people more productive?
+[20:12] One of the studies that I found that really helps, that I found to be really good on this topic is from AI engineer last year.
+[20:21] and it was a study done at Stanford that asked the question,
+[20:25] can you prove AI ROI in software engineering?
+[20:29] And it was a study done on 120,000 developers.
+[20:32] And what they found was that clean code amplifies AI gain.
+[20:37] So if you are keeping your code base clean,
+[20:40] that's going to make it so that you can be more productive
+[20:44] and when AI is actually included in your workflows,
+[20:47] it's going to create better code for you.
+[20:49] What they also found is that unchecked AI in a code base is going to amplify entropy.
+[20:56] So they showed in this talk, they showed a specific case study of a company that used AI in their code base but in an unchecked way.
+[21:06] And though the number of PRs that this company produced increased, the code quality of that company decreased.
+[21:14] and so even though they were using AI
+[21:17] and the amount of code they were pushing out increased,
+[21:21] their output overall didn't change that much.
+[21:25] There was about a 1% increase in their output
+[21:27] in terms of actual what was the quality work that they produced.
+[21:32] And a lot of the time that they were using
+[21:34] was spent reworking the code.
+[21:36] So like we saw on the other slide,
+[21:38] maybe fixing tiny mistakes that AI was making
+[21:41] And so a lot of the issues there were spent on refactoring that code.
+[21:46] So I would say specifically what this study shows us is that clean code is actually really important for developers that are going to be using AI.
+[21:55] And some of the priorities for AI-assisted teams should be making sure you have good test coverage.
+[22:02] Things like type coverage and quality documentation so the AI knows how to function in your code base.
+[22:08] Things like modularity so that changes in one place are not going to affect changes all over your code base.
+[22:15] Static code quality and so on.
+[22:17] So typically most of the things we see in development today.
+[22:22] So the question actually of how can developers create and maintain clean code is not a new one.
+[22:28] It's something that we, I think I've gone to so many conferences where this was a topic that was debated.
+[22:35] and something that I would say is coming up more and more in circles is test-driven development.
+[22:42] And I'm seeing a number of different developers that are using agentic coding
+[22:48] turning to test-driven development as a way to work with coding agents
+[22:53] just to make sure that they are validating almost immediately that the code is working as expected.
+[22:59] So just a quick overview of what it means to use a red-green TDD loop.
+[23:06] The first thing is that you're going to receive a feature request.
+[23:09] Then you're going to go through a red phase where the developer will start by generating tests.
+[23:15] And those tests should fail because the feature has not been implemented.
+[23:19] After that, you're going to go to the green phase.
+[23:21] And then you're going to pump out as quickly as possible, try to make those tests pass.
+[23:27] But at this stage in the green phase of the loop, you're not really focusing on quality.
+[23:32] And then at the last stage of this loop, you're going to focus on refactoring.
+[23:36] So once the tests have passed, you then go back and make sure that the code that is making
+[23:42] those tests pass is high quality enough.
+[23:45] And you're also keeping in mind things like performance and so on.
+[23:51] I will say that historically with TDD,
+[23:56] the go-to has been unit tests
+[23:58] and really relying on unit tests
+[24:01] to make sure that your code passes.
+[24:04] But this can be a big disadvantage
+[24:07] when we are working with coding agents
+[24:09] because coding agents tend to sometimes
+[24:11] write self-affirming tests.
+[24:13] So you can give a coding agent a task
+[24:15] and it'll say, yes, I correctly did that,
+[24:18] and actually it didn't,
+[24:20] and it just is telling itself, you're right,
+[24:23] and things are working as expected
+[24:25] when they are not working as expected.
+[24:27] So how can we actually avoid just focusing on unit tests
+[24:32] and creating these sort of self-affirming tests?
+[24:36] One way that we can do this is with Playwright,
+[24:38] and we can use functionality testing for this.
+[24:41] So what exactly is Playwright?
+[24:43] Playwright is an open source testing framework
+[24:45] that's built by Microsoft,
+[24:46] and it automates end-to-end testing in the browser
+[24:49] by simulating user interactions.
+[24:53] And you can take a look at the Playwright website there.
+[24:55] There's different ways to use Playwright with coding agents.
+[24:58] So you can use the MCP server, the CLI,
+[25:01] or you can use Playwright agents.
+[25:04] That will give you three different agent.md files
+[25:07] with instructions for how the agent should plan
+[25:11] to write tests, generate those tests,
+[25:13] and then fix those tests with a healer agent as well.
+[25:17] I want to show you quickly, just as we're wrapping up,
+[25:19] some TDD with Playwright with Copilot CLI.
+[25:24] And so we're going to switch over here.
+[25:29] And we are going to run the command.
+[25:33] I want to make sure that this is big enough for us to see.
+[25:37] Nope, that's probably too big.
+[25:40] It's fine.
+[25:41] But I'm going to run the command to get Copilot CLI started.
+[25:46] And when we run this command, it's going to start up.
+[25:49] It's going to ask me a question.
+[25:52] And it's going to load the environment.
+[25:53] So the first thing that we want to do
+[25:55] is we want to get the requirements or whatever
+[25:59] the feature request is.
+[26:01] So sometimes when people are doing test-driven development,
+[26:05] they will start with maybe if a method has been added to a class.
+[26:10] That's what's going to trigger a test, creating a test.
+[26:14] But typically here, or generally if you're looking at behavioral first or functionality first development, a test, then we want to write a test whenever there's a new feature request.
+[26:27] So in this example, I got an email for pretending that I work for a company called Tailspin Toys.
+[26:33] And a few days ago, I got an email from the PM team at Tailspin Toys asking me to add some search and filter features to the website.
+[26:41] And they gave me a checklist in my email.
+[26:44] And the first thing I did was I sent in a prompt.
+[26:47] I said, use WorkIQ to find the email from the PM team
+[26:51] with the search and filter spec and share the checklist here.
+[26:55] So you can see I've been asked to add a search bar
+[26:59] with text search for simple searches
+[27:01] and Azure AI search for more complex searches.
+[27:04] I've been asked to add a sidebar
+[27:05] so customers can filter by category and price.
+[27:09] So, this is the list of things that I've been asked to build.
+[27:14] And one of the cool things is with an MCP server,
+[27:17] WorkIQ just allows you to connect to the M365 suite
+[27:20] and bring in information there into your terminal.
+[27:24] So, once I have that, the next thing that I want to do
+[27:27] is I want to start by developing a test.
+[27:31] And here I sent in a prompt saying,
+[27:33] help me develop these features using red-green TDD.
+[27:36] Oh, stop by writing playwright tests that fail for each feature.
+[27:41] Do not commit the changes yet before I can review.
+[27:44] Just because I'm going to switch over just now.
+[27:46] So the first thing the agent is going to do, like we said before, it's going to gather
+[27:49] context.
+[27:50] It's going to look throughout my code base.
+[27:53] And then it's going to actually start to generate those tests.
+[27:55] It's going to use the playwright MCP server that I already have installed to be able to
+[28:00] then generate the test.
+[28:02] We can even see it here saying I have a clear picture of the code base.
+[28:06] me plan the failing tests and get a quick critique before writing them.
+[28:10] So it's going to do that, and this is going to take a couple of minutes.
+[28:13] But earlier today, I asked the agent to create those same feature and the search and filter
+[28:20] features in a different branch, and I'm asking it here in a new prompt and in a new terminal
+[28:28] to actually test those features using Playwright.
+[28:31] So we can see that the agent has launched the browser.
+[28:34] It's going to go ahead and type in different inputs.
+[28:37] So it's looking for Furby and Simon.
+[28:40] It's found them correctly.
+[28:41] So we can actually see in real time that those features are working in...
+[28:47] The search bar is working correctly.
+[28:49] Now it's also going ahead and it's testing out the different buttons in the category section.
+[28:55] It correctly found the doll.
+[28:56] And then now it's checking for the toys in a specific range.
+[29:01] So, those playwright tests work as expected.
+[29:05] So this is a great way if we go from we assume that our agent has generated the correct playwright
+[29:11] test for us, then we actually verify that the code that it's written to get these tests
+[29:17] to pass is working by actually seeing in the browser that they work.
+[29:22] And then from here, I would say the next step would be to go in and actually manually test
+[29:28] out the code that the agent has written.
+[29:32] To actually refactor the code that the agent has written.
+[29:36] So going back and just wrapping up with some few thoughts.
+[29:40] These are...
+[29:41] Let's also just double check if this worked.
+[29:44] There we go.
+[29:45] We finally got the MCP diagram from Excalibur to generate in our NBS code.
+[29:53] And again, it just read the context that came from the server and then used the Excalibur
+[29:58] tools to draw the diagram.
+[30:01] So some last-minute notes on best practices.
+[30:08] I would say some studies have come out recently that have talked about how it's really important
+[30:15] for humans to create when you're using a skills.md file or an agents.md file.
+[30:22] If a human curates those files, then the performance of the agent is usually going to be better.
+[30:30] And in two studies that were published recently, they found that if a human curates a skills
+[30:36] file, then the performance is going to be increased by 16%.
+[30:41] The performance of the coding agent is going to increase.
+[30:44] But if that skill is self-generated by the agent, usually the agent is not going to do
+[30:50] a good job and actually that sometimes can have negative effects on the agent's
+[30:56] performance because it's going to start overthinking. The same with agents.md
+[30:59] file. When a human curates that skill and is careful in curating that agents.md
+[31:05] performance increased by 4% there and then they found that when an LLM
+[31:09] generated that file then there was increased amounts of costs, you know,
+[31:15] Costs increased by about 20%, and the agent started to overthink as well.
+[31:21] Some best practices as well is version control.
+[31:24] So I would recommend committing often.
+[31:27] Once you do something in an agent, if you haven't committed, sometimes it's not going to remember,
+[31:33] and then you would have wasted several hours.
+[31:35] This has happened to me a lot.
+[31:37] But if you commit your changes or the changes the agent has made, it's quite good so it will know
+[31:44] what to do to revert those changes.
+[31:47] I'd also say using different branches
+[31:48] for different prototypes is also very helpful.
+[31:52] Pull requests.
+[31:53] Something that we're seeing is that
+[31:55] maintainers are getting overwhelmed
+[31:57] by the amount of code
+[31:59] PRs that are being pushed to GitHub.
+[32:02] And so please be mindful with PRs
+[32:04] and don't just push to a repo
+[32:06] that you have not committed to before.
+[32:08] I would also say that
+[32:10] it's important to have for critical code
+[32:12] a human review that code
+[32:14] And a final thing I would recommend is when Playwright runs the test, it takes screenshots.
+[32:19] Those are great to put in your PRs to help whoever is working with you review those PRs as well.
+[32:25] So that's pretty much it for my talk today.
+[32:29] Yeah, thank you for listening.
+[32:34] I'm not sure if we have time.
+[32:37] Thank you, Mats.
+[32:39] I'm not sure if we have time for questions.
+[32:42] We do have time for questions.
+[32:43] So let's do that.
+[32:47] OK, I'll go afterwards when I come downstairs.
+[32:54] Thank you for the talk.
+[32:55] It was really great.
+[32:56] One question about Playwright.
+[33:00] Playwright tests, because they're high level,
+[33:01] tend to be quite slow compared to low level tests.
+[33:05] And there are so many things and variations you can test
+[33:08] when clicking around the browser.
+[33:11] Do you have a recommendation on basically
+[33:13] how to select what to test?
+[33:16] Because, I mean, they are slow,
+[33:17] so you can't have as many as unit tests.
+[33:20] Yeah.
+[33:21] That's a great question.
+[33:22] I think definitely something that
+[33:26] with this sort of validation step and verification,
+[33:29] a lot of people,
+[33:30] I think we're struggling to figure out
+[33:32] how to speed the process up.
+[33:35] And that's one thing I will suggest
+[33:37] is maybe using Playwright in headless mode,
+[33:41] so not where it launches the browser and you can see it,
+[33:45] but where it can run in the background.
+[33:47] If you use the Playwright agents package,
+[33:51] it actually has instructions to allow it to run those in headless mode
+[33:55] and run the tests in parallel.
+[33:57] So that should speed some things up.
+[34:00] I would also recommend...
+[34:02] I think doing things in a modular way might help,
+[34:08] But right now, I don't know if there is a good solution on what to pick versus what not to.
+[34:17] I'm not sure if I have a good answer for that question.
+[34:21] But it is slow to an extent versus unit tests.
+[34:24] But I would say definitely when you're using AI-generated code, it's going to be more reliable.
+[34:30] So I don't really have a great answer to that.
+[34:34] Sorry.
+[34:35] Sorry.
+[34:35] hi Marlene thank
+[34:39] oh hey Carlton
+[34:42] how you doing good
+[34:43] thanks for the talk super
+[34:45] on the quality and the verification side
+[34:48] these tools are very good at creating
+[34:50] a lot of output very fast
+[34:52] and as a developer
+[34:54] reading it it can feel overwhelming
+[34:56] to keep up and
+[34:58] to do that verification have you got any
+[35:00] kind of tips for how
+[35:02] we've either addressed that or come
+[35:04] to terms with it? Yeah, so my thoughts on this are, let me go back to, that's a great question.
+[35:12] So with the idea, and this is one of the reasons why I think we need to be pulling from software
+[35:20] engineering practices that have already existed and optimizing those, using them for while we're
+[35:27] doing AI. So I would say, for example, with TDD, it's supposed to be pretty modular. So I think
+[35:33] it's like one test per feature or one test per behavior.
+[35:39] And that's something I would recommend.
+[35:41] So I would say using your AI agent to go quickly through the red and green phase.
+[35:48] So having it quickly generate that code for you.
+[35:51] But also in that step, putting in instructions to be like, try your best to follow the guidance
+[35:58] of what already exists or which tests already exist, what the code looks like.
+[36:03] You can add in a system prompt for that in copilot instructions.
+[36:07] And then I would say spending as much time as you can in the refactor phase.
+[36:11] So I think that for developers today, most of your time actually needs to be spent in the refactor phase.
+[36:18] Not in the red or green, but in refactor.
+[36:22] And I would also say focusing on modular changes.
+[36:25] So making the changes one at a time so that actually verifying, refactoring that code doesn't feel too overwhelming.
+[36:32] is what I would say.
+[36:35] Thank you very much, Marlene.
+[36:39] When we're working,
+[36:41] there are interesting and exciting parts of the work
+[36:45] and there are boring and dull parts.
+[36:48] And the error you showed
+[36:51] where it had got the dates wrong,
+[36:53] that's the kind of boring thing
+[36:54] that I'm likely to overlook myself
+[36:57] when I'm excited and working on the big picture.
+[37:00] How can we turn all this machinery to pick up the things that I'm likely to miss because it's something like last year's date?
+[37:11] Yeah, that's a great question.
+[37:16] I think I would, I think, obviously, I missed that in my own slides.
+[37:23] So this is something to be thinking about.
+[37:26] But I think that my thought process on this, and I said in the last slide as well, is that I think we should be working with other humans, right?
+[37:36] I think that humans, it would be amazing to be able to get, especially for critical things.
+[37:41] So this small part might not be a big thing, but for critical things, it would be great to get another developer to review.
+[37:48] Something else, which is a feature that we've released in Copilot CLI, is rubber ducking.
+[37:54] So having one agent, which actually uses one LLM, so maybe you're using the Opus version of models, and then having another agent from another LLM from a different family, so maybe you're using the GPT family of models, follow right after.
+[38:12] So one agent creates these changes or creates the code or the slide,
+[38:19] and then a second agent looks at the context around it
+[38:22] and then follows behind it and verifies that everything looks okay.
+[38:26] So ideally, that rubber duck system should also work,
+[38:30] but I would say if that doesn't work, a human, I really don't know.
+[38:36] Yeah, I think human is the only way right now that I can think of beyond that.
+[38:42] Great question then.
+[38:44] Hello, Malin.
+[38:45] Thanks for the great talk.
+[38:46] I forgot a question regarding security topics like prompt injections.
+[38:52] So how resilient are coding agents currently against prompt injections in open source documentations, for example?
+[39:02] I think with prompt injections, I would...
+[39:06] So, for example, if you're working on software where you have control over the APIs,
+[39:15] at Microsoft we have some controls in the Azure APIs, for example, that detect prompt injections
+[39:23] and they have like a content safety layer that will detect that and stop the prompt injections from happening.
+[39:30] A lot of the labs are building that straight into the models these days
+[39:34] where they can detect that something is wrong,
+[39:37] and it will stop the prompt injection from happening.
+[39:42] Beyond that, I would say it's good to have your own guardrails in place,
+[39:47] so adding some instructions in maybe to those instruction files is a good idea.
+[39:55] But I would say if you can, if it's something that's very critical,
+[39:59] definitely getting to the API layer,
+[40:02] making sure there's contracts control guardrails there at the model layer is what I would recommend.
+[40:10] Hi.
+[40:13] You showed the research about the performance of agents MD being only marginal.
+[40:23] Yeah, that one.
+[40:24] So this might be surprising to many people as currently the focus is, I think, in hardness and how we can optimize their outputs.
+[40:36] Do you think we're putting too much effort into something that has little performance gain?
+[40:45] Or will that change in the near future?
+[40:48] Because 4% is really little.
+[40:52] No, great. I mean, I think this was for us. I think that my personal thoughts on the agent harness topic is that we want to use the harness to be able to help the agent have instructions for when it needs to specialize.
+[41:10] So this is comparing, it's not necessarily comparing the agent's performance without the files.
+[41:20] It's kind of talking about mainly comparing the two states.
+[41:25] So I would say that using something, this study was focusing on that.
+[41:31] So it wasn't like focusing on what's the ideal agents.md file.
+[41:36] It was focusing on, is it better to have a human-created file versus an AI-generated file?
+[41:43] I think the harness is good, and these sort of files are good for specializing.
+[41:49] So I like to think of LLMs as sort of generalists, because they're trained on the mean.
+[41:55] So they look at what's most common in the data.
+[41:59] And as a generalist, it's not going to be great at specializing on certain things.
+[42:05] And so I think these agents.md, the skills.md is going to be great when you have specific tasks that maybe are specialized to your company, to an industry that you're in.
+[42:16] And that's where I think why I think the harness is really important in those cases.
+[42:25] Hello. You have mentioned VS Code only. How does it compare to PyCharm in the quality of integration?
+[42:33] In terms of the coding agents with PyCharm, do you mean how does Copilot integrate with PyCharm versus VS Code?
+[42:44] Yes, all the agents.
+[42:47] I think I've tested out the PyCharm version.
+[42:51] So Copilot does work in PyCharm.
+[42:54] The Copilot version in PyCharm I think works great.
+[42:57] It's sometimes slightly behind VS Code,
+[43:02] but it does work great.
+[43:03] I've used it before.
+[43:05] And from what I understand,
+[43:07] PyCharm JetBrains has something called Juni
+[43:10] for their own sort of AI chat integration as well.
+[43:15] But you can use Copilot in PyCharm,
+[43:17] and I think it works great.
+[43:23] Hey, thanks for the talk.
+[43:25] I have a question regarding MCP versus CLI
+[43:31] because some people say MCP is better
+[43:33] because basically the agent will auto-discover whatever
+[43:39] but also it tends to use a lot of context from the beginning
+[43:44] even if you actually want to use it as soon as it's loaded
+[43:47] some people say CLI is better because
+[43:51] there are reasons
+[43:55] you cannot answer yes or no
+[43:57] but my question is specific
+[43:58] for this use case, imagine that
+[44:00] you have a lot
+[44:03] of scripts
+[44:05] doing stuff that
+[44:06] are being called from your
+[44:09] skills
+[44:09] and the agent tends
+[44:13] to not follow the instructions
+[44:14] and to try
+[44:15] to find out
+[44:19] the solution by itself without
+[44:21] but following what has been already actually somehow hardcoded
+[44:25] and it's proven to work, but just it's not being followed
+[44:29] because too much context, I don't know.
+[44:32] For this use case, what is your take?
+[44:36] Would you recommend like MCP or CLI?
+[44:40] So I've definitely found if you, it depends what you're working with.
+[44:45] I would say MCP is great if you're working with things that are stateful.
+[44:50] For example, here, with the diagram that we saw was produced, it's now not rendering on the screen, for example.
+[45:00] But with this, we need an MCP server to be able to return the context of a picture to VS Code and the IDE in the chat.
+[45:13] Whereas a CLI wouldn't be able to do that.
+[45:16] If you have cases where you want to work with the CLI with your coding agent, I actually think sometimes the CLI is more performant.
+[45:27] Definitely better for searching code or things like that.
+[45:30] So I think it's a bit of a balance.
+[45:33] If you can actually do that entire workflow with the CLI, I'd actually recommend doing that.
+[45:39] And then if your agent isn't following the instructions in the skills.md, you might want to consider some of the compaction strategies, like I mentioned with the Pydantic script, where we're looking for how many tokens we have so far.
+[45:55] compacting once they reach a certain point. I showed an example where you can keep the last
+[46:00] two messages, but you can also have a cheaper, you can use an open weight model or something to
+[46:06] summarize the context you have so far and then use that as the history. And that's going to
+[46:12] probably reduce the amount of context you have in the window because it should be following the
+[46:17] skills and even using the CLI at some point is not going to help if the context window is full.
+[46:23] So, definitely say work on compaction.
+[46:29] Hello. Thank you for the talk.
+[46:31] My question is regarding the refactor phase that you mentioned on one of the slides.
+[46:36] Because I think one of the main approaches currently is to try to do the one-shot thing
+[46:42] and try to do the plan phase for most of your time and then do it in one go, right?
+[46:47] So, my question is regarding that approach.
+[46:50] Um, so I personally think that the one-shot approach is not good. I'm not a big fan of
+[46:59] one-shotting stuff, especially if you want to use, or if you're building something important.
+[47:05] Um, I'm not a big fan of one-shotting. I do think the planning agent can be good,
+[47:11] and I think you can use the planning agent for the red-green phase, but, um, I think when we
+[47:19] one-shot, you then have all this code to review at once. And actually with TDD, it's going to help
+[47:25] you break it down so that it's a bit more modular and the code is associated with a test. So what I
+[47:33] don't like about one-shotting is that you now have all this code to review at once, and that seems
+[47:40] pretty overwhelming to me, unless you one-shot in a modular way. That maybe could work. But the
+[47:47] planning, I still think the planning phase is still relevant at, you know, even with the TDD style
+[47:53] approach. Hello, I'm here. Thank you for the talk. So one thing that always worries me when I'm using
+[48:03] agents is that they're always after my in files. So I try to... Yeah, after your what? In files.
+[48:11] Oh, yes, yes, yes. So I tried different ways to tell them, okay, don't go to the in files. I tried
+[48:17] it's of course, and they get ignored.
+[48:19] I tried the exclude.
+[48:21] I tried so many ways, but eventually
+[48:23] they go to the end files.
+[48:24] So I just removed them completely of the project.
+[48:27] So what is the most
+[48:29] reliable way that I tell
+[48:31] or make the agents to never
+[48:33] go to the end files?
+[48:35] Thank you.
+[48:36] I think that
+[48:38] the
+[48:40] I really think you need to
+[48:43] plug that instruction into
+[48:45] your instructions
+[48:46] file.
+[48:48] And if the agent is not
+[48:50] following those instructions,
+[48:52] it's usually a context
+[48:54] overwhelm issue. So it's getting
+[48:56] too much context. So
+[48:58] are you using an agent that's
+[49:00] like a copilot sort of in the chat?
+[49:02] Are you, or are you
+[49:04] using like one that you've built yourself?
+[49:08] Yeah, that I would definitely
+[49:10] recommend going, if you have,
+[49:12] if it's cursor, cursor rules, if it's
+[49:14] copilot instructions,
+[49:16] and putting the instructions there, it should already auto compact for you in that case.
+[49:22] If the agent does not follow the instructions that are in your copilot instruction file,
+[49:29] then it's a bigger issue.
+[49:30] And I'm not sure how, unless you actually, I'm not really sure how beyond that, that you can,
+[49:40] because I don't think it's effective if every single prompt you're giving it that instruction.
+[49:44] usually it should work if it's in the
+[49:47] co-pilot instructions, if not then
+[49:49] we got to think about
+[49:51] some other ideas, which I'm not
+[49:53] sure what the answer would be for that
+[49:55] Seems like
+[49:57] we don't use coding agents at all
+[49:59] from the questions
+[50:00] We have two more questions, I think we'll be
+[50:03] done
+[50:03] Thank you for the nice talk, I have a question
+[50:07] about environmental effects
+[50:10] given that you're doing test driven
+[50:13] development with Playwright, you're using a lot of compute power. So how do you think that a single
+[50:20] line of code in the output compares power usage-wise if a human has written it or if AI has
+[50:27] written it? So can we justify the increased power usage or does it actually use less power?
+[50:34] What's your stance on that?
+[50:36] I think that AI is using a lot of power.
+[50:43] I think there's no gathering around that fact.
+[50:47] And if we're just measuring human to an LLM,
+[50:52] overall, historically, how much energy has gotten the LLM to where it is
+[50:56] is so much more than we are using as humans.
+[51:00] I think it's difficult because at the end of the day,
+[51:03] I'd like to be like, I think we have to be open to the fact that we're kind of here and the LLMs are kind of here already.
+[51:15] But I do think that a lot of pressure is being put on companies behind these labs or, you know, to do things to offset the power usage, the energy usage that they're using with the LLMs.
+[51:33] I'm not really sure how much power would be used if we test an LLM for generating playwright tests instead of a human.
+[51:44] I don't know what the energy for that one bit of code would be.
+[51:51] But I think just in the broader scope of things, my perspective on this is putting pressure on companies.
+[51:58] I know Microsoft has a big sort of employee group that advocates for that.
+[52:05] And they've done some things to offset the power uses or things like that in the communities that they're in.
+[52:13] But it's an ethical issue at the end of the day.
+[52:18] And I guess everyone has to kind of decide, yeah, what they want to do.
+[52:28] Thank you for this talk and for all those answers.
+[52:33] I feel scared.
+[52:35] So I noticed that you started the co-pilot with the dash dash YOLO.
+[52:42] Yes.
+[52:43] And that kind of thing scares me.
+[52:45] I mean, what's to prevent the agent from changing the agent's MTA or whatever
+[52:52] and doing whatever the hell it likes or whatever the hell someone else likes.
+[52:58] And what can you tell me to suggest to make me feel more at ease about this?
+[53:05] So I definitely recommend using Git to make you feel more comfortable.
+[53:11] This is something I do all the time.
+[53:12] I try to tell the agent.
+[53:15] So always when I ask the agent to make changes, I'll say, don't commit anything until I review.
+[53:22] So I'll make sure the agent is not committing any of those changes.
+[53:25] when I'm ready to commit the changes, when I think the agent has done a good job, then I'll
+[53:31] let it commit those changes. If not, everything is usually is pretty reversible. So you can tell
+[53:40] the agent to go back to the last commit and then it should reverse all the changes. And it does
+[53:44] that from my experience. It's done that well. Another thing I would say is that my personal,
+[53:51] Even though I think Copilot CLI is fantastic, my personal leaning is to stay in the code editor and use the agent there in the code editor.
+[54:03] And I still use YOLO mode in the code editor, but to me it's a little bit better because I can see the files.
+[54:10] I can see the diffs, so I can also have the agent list out.
+[54:14] And sometimes I do that in the Copilot instructions.
+[54:17] I'll say whenever you make a change, list out which files you've changed.
+[54:20] And so I can go in and I can check the diffs to see which changes have been made.
+[54:26] If I want things to be reversed, it's easy to reverse them.
+[54:30] That's what I would say.
+[54:32] Thank you very much.
+[54:34] I think we're at time.
+[54:36] I'm sure we have, like, tons more of questions.
+[54:39] But, yeah, identity coding is here to stay from what we see.
+[54:45] So we have, like, a few minutes now to stretch your legs, stretch your, you know.
+[54:49] So, thanks a lot, Marlene, for being here, for being in Athens.
+[54:52] No problem.
+[54:53] Thanks, everyone.

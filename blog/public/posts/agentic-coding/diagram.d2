@@ -1,16 +1,18 @@
 direction: down
-read: Read files
-edit: Edit code
-run: Run commands
-self_check: Agent self-check
-claimed: Done (agent says)
-gate: E2E in real env
-done: Done (proven)
-read -> edit: plan
-edit -> run: apply
-run -> self_check: output
-self_check -> read: retry
-self_check -> claimed: I verified
-run -> gate: real test
-gate -> edit: fail
-gate -> done: pass
+intent: "CLAUDE.md intent"
+agent: "Agent"
+code: "Code change"
+hook: "Stop hook"
+e2e: "E2E tests"
+aireview: "AI review"
+human: "Human: RFC / ADR"
+merge: "Merge"
+intent -> agent: context
+agent -> code: edits
+code -> hook: tries to finish
+hook -> e2e: runs
+e2e -> agent: fail, exit 2
+e2e -> aireview: pass
+aireview -> human: migrations, infra, auth
+aireview -> merge: everything else
+human -> merge: approve

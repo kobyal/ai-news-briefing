@@ -21,11 +21,12 @@ export interface SeoSnapshot {
 // today's headlines + summaries — Bing, GPTBot, ClaudeBot, Perplexity,
 // and other crawlers that don't execute JS otherwise see only the
 // "Loading..." spinner emitted by the client component below.
-export function loadLatestSnapshot(): SeoSnapshot {
+// With `date`, reads only that edition (the /[date]/ pages).
+export function loadLatestSnapshot(date?: string): SeoSnapshot {
   try {
     const dataDir = join(process.cwd(), "..", "docs", "data");
     const files = readdirSync(dataDir)
-      .filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
+      .filter((f) => date ? f === `${date}.json` : /^\d{4}-\d{2}-\d{2}\.json$/.test(f))
       .sort()
       .reverse();
     for (const f of files) {
@@ -58,7 +59,7 @@ export function loadLatestSnapshot(): SeoSnapshot {
 // headlines + summaries become visible once the client component hydrates
 // and renders <BriefingPage> — so this is progressive enhancement of the
 // same content, not cloaking.
-export function SeoSnapshotBlock({ snapshot, lang = "en" }: { snapshot: SeoSnapshot; lang?: "en" | "he" }) {
+export function SeoSnapshotBlock({ snapshot, lang = "en", title }: { snapshot: SeoSnapshot; lang?: "en" | "he"; title?: string }) {
   if (snapshot.stories.length === 0) return null;
   const isHe = lang === "he";
   const t = isHe
@@ -95,7 +96,7 @@ export function SeoSnapshotBlock({ snapshot, lang = "en" }: { snapshot: SeoSnaps
         overflow: "hidden",
       }}
     >
-      <h1>{t.h1}</h1>
+      <h1>{title ?? t.h1}</h1>
       {snapshot.date && (
         <p>
           <time dateTime={snapshot.date}>{snapshot.date}</time>

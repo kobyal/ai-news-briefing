@@ -103,5 +103,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...vendorPages, ...storyPages, ...libraryPages];
+  // One page per edition (/2026-12-27/) — the dates in archive.json.
+  let editionPages: MetadataRoute.Sitemap = [];
+  try {
+    const archive = JSON.parse(readFileSync(join(process.cwd(), "..", "docs", "data", "archive.json"), "utf8")) as { dates?: string[] };
+    editionPages = (archive.dates ?? []).map((d) => ({
+      url: `${base}/${d}/`, lastModified: new Date(d), changeFrequency: "never" as const, priority: 0.6,
+    }));
+  } catch {}
+
+  return [...staticPages, ...editionPages, ...vendorPages, ...storyPages, ...libraryPages];
 }

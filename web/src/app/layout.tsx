@@ -59,6 +59,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="alternate" type="application/rss+xml" title="AI Briefing" href="/feed.xml" />
+        <link rel="alternate" type="application/feed+json" title="AI Briefing" href="/feed.json" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify({

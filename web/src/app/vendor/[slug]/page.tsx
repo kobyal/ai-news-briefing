@@ -44,8 +44,11 @@ export async function generateMetadata(
   const desc =
     `Every ${vendor} AI news story we've covered — ${articles.length} articles on ${vendor}'s ` +
     `model releases, research, product launches, funding, and partnerships. Updated daily.`;
+  // Dated title (GSC 2026-12: vendor pages at pos 6–10 with 0 clicks). The site
+  // rebuilds daily, so the build month is the current month.
+  const month = new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" });
   return {
-    title: `${vendor} AI News — All Stories | AI Briefing`,
+    title: `${vendor} AI News — Latest Updates (${month}) | AI Briefing`,
     description: desc.slice(0, 280),
     alternates: {
       canonical: url,

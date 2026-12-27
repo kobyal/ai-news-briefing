@@ -138,8 +138,20 @@ export interface LinkedInPost {
   is_company?: boolean;
 }
 
+// External "what's hot" topics (data/hot/<date>.json → shared/hot_topics.py →
+// `hot` in the day JSON): topics + links only, no people's names.
+export interface HotTopic {
+  topic: string;
+  topic_he?: string;
+  vendor?: string;
+  rank?: number;
+  summary?: string;
+  links: { url: string; title?: string }[];
+}
+
 export interface DayData {
   date: string;
+  hot?: HotTopic[];
   stories: NewsItem[];
   tldr: string[];
   tldr_he: string[];

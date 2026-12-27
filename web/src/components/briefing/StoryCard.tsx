@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useLang } from "@/context/LangContext";
 import { getVendor } from "@/lib/vendors";
+import { formatStoryDate, getDomain, sourcesLabel } from "@/lib/utils";
 import type { NewsItem } from "@/lib/types";
 
 /** Small pill-shaped Listen button used on every story card AND the
@@ -146,15 +147,6 @@ function isToday(publishedDate: string): boolean {
   const m = publishedDate.toLowerCase().match(/(\w+)\s+(\d+),?\s+(\d{4})/);
   if (!m) return false;
   return months.indexOf(m[1]) === now.getMonth() && parseInt(m[2]) === now.getDate() && parseInt(m[3]) === now.getFullYear();
-}
-
-function getDomain(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
 }
 
 function filterByVendor(vendor: string) {
@@ -414,7 +406,7 @@ function FeaturedCard({ story }: { story: NewsItem }) {
                 className="w-1.5 h-1.5 rounded-full shrink-0"
                 style={{ backgroundColor: "#16a34a" }}
               />
-              {story.source_count} {isHe ? "מקורות" : "sources"}
+              {sourcesLabel(story.source_count, isHe)}
             </span>
           )}
         </div>
@@ -441,7 +433,7 @@ function FeaturedCard({ story }: { story: NewsItem }) {
             className="text-[11px] font-semibold tabular-nums"
             style={{ color: "#9a9ab8", fontFamily: "monospace" }}
           >
-            {story.published_date}
+            {formatStoryDate(story.published_date, isHe)}
           </time>
         </div>
 
@@ -612,7 +604,7 @@ function SecondaryCard({ story }: { story: NewsItem }) {
                 className="w-1 h-1 rounded-full shrink-0"
                 style={{ backgroundColor: "#16a34a" }}
               />
-              {story.source_count} {isHe ? "מקורות" : "sources"}
+              {sourcesLabel(story.source_count, isHe)}
             </span>
           )}
         </div>
@@ -636,7 +628,7 @@ function SecondaryCard({ story }: { story: NewsItem }) {
           className="text-[10px] font-semibold -mt-2"
           style={{ color: "#9a9ab8", fontFamily: "monospace" }}
         >
-          {story.published_date}
+          {formatStoryDate(story.published_date, isHe)}
         </time>
 
         {/* Summary */}
@@ -844,7 +836,7 @@ function RegularCard({ story, rank }: { story: NewsItem; rank?: number }) {
           className="text-[10px] font-semibold -mt-1"
           style={{ color: "#9a9ab8", fontFamily: "monospace" }}
         >
-          {story.published_date}
+          {formatStoryDate(story.published_date, isHe)}
         </time>
 
         {/* Summary — expandable, clickable to story page when collapsed */}
@@ -999,7 +991,7 @@ function SidebarCard({ story }: { story: NewsItem }) {
               className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full"
               style={{ color: "#16a34a", background: "rgba(22,163,74,0.08)", border: "1px solid rgba(22,163,74,0.18)" }}
             >
-              {story.source_count} {isHe ? "מקורות" : "sources"}
+              {sourcesLabel(story.source_count, isHe)}
             </span>
           )}
         </div>
@@ -1074,7 +1066,7 @@ function SidebarCard({ story }: { story: NewsItem }) {
           className="text-[10px] font-semibold"
           style={{ color: "#9a9ab8", fontFamily: "monospace" }}
         >
-          {story.published_date}
+          {formatStoryDate(story.published_date, isHe)}
         </time>
       </div>
     </article>

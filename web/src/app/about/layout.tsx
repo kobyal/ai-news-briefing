@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "About — AI Briefing",
   description: "AI Briefing is a daily intelligence service covering the full AI ecosystem for developers, founders, investors, and technical leaders.",
-  alternates: { canonical: "https://aibriefing.dev/about" },
+  alternates: { canonical: "https://aibriefing.dev/about/" },
   openGraph: {
     title: "About — AI Briefing",
     description: "AI Briefing is a daily intelligence service covering the full AI ecosystem for developers, founders, investors, and technical leaders.",
-    url: "https://aibriefing.dev/about",
+    url: "https://aibriefing.dev/about/",
     siteName: "AI Briefing",
     type: "website",
     images: [{ url: "/og.png", width: 1200, height: 630 }],
@@ -18,7 +18,7 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "AboutPage",
   "name": "About AI Briefing",
-  "url": "https://aibriefing.dev/about",
+  "url": "https://aibriefing.dev/about/",
   "description": "AI Briefing is a daily intelligence service covering the full AI ecosystem.",
   "author": {
     "@type": "Person",

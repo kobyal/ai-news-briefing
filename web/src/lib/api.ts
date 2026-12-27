@@ -1,3 +1,4 @@
+import { decodeDeep } from "@/lib/utils";
 import type { DayData, NewsItem } from "./types";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "";
@@ -27,7 +28,7 @@ async function safeFetch<T>(url: string): Promise<T | null> {
     // up to 6 hours regardless of CloudFront invalidations.
     const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok) return null;
-    return await res.json();
+    return decodeDeep(await res.json());
   } catch {
     return null;
   }
@@ -77,6 +78,7 @@ export async function fetchDayData(date?: string): Promise<DayData | null> {
   const s0r  = s0 as unknown as Record<string, unknown>;
   const result: DayData = {
     date: d,
+    hot: (sd.hot as DayData["hot"]) || [],
     stories,
     tldr: ((sb.tldr as string[])?.length ? sb.tldr as string[] : null) ?? s0.tldr ?? [],
     tldr_he: ((sbhe.tldr_he as string[])?.length ? sbhe.tldr_he as string[] : null) ?? s0.tldr_he ?? [],

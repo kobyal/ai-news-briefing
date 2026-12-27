@@ -1,5 +1,6 @@
 "use client";
 
+import { decodeEntities } from "@/lib/utils";
 import { useEffect, useState } from "react";
 import { fetchDayData } from "@/lib/api";
 import type { DayData, CommunityPulseItem, LinkedInPost } from "@/lib/types";
@@ -331,8 +332,7 @@ export function VendorResources({ vendor, data, isHe, allDays: allDaysProp, onCo
           count={videos.length} collapsed={collapsed.has("videos")} onToggle={toggleSection}
         >
           {videos.map((vid, i) => {
-            const decodeHtml = (s: string) => s.replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-            const enTitle = decodeHtml(String(vid.title || vid.headline || ""));
+            const enTitle = decodeEntities(String(vid.title || vid.headline || ""));
             const title = (isHe && vid._headline_he) ? String(vid._headline_he) : enTitle;
             const url = String(vid.url || (Array.isArray(vid.urls) && vid.urls[0]) || "#");
             const channel = (() => {

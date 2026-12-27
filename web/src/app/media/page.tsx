@@ -13,6 +13,7 @@ import { FilterCarousel } from "@/components/ui/FilterCarousel";
 import { readDateParam, scrollToHash } from "@/lib/anchors";
 import { isAiRelevantVideo } from "@/lib/video-relevance";
 import CHANNELS_JSON from "@/data/channels.json";
+import { decodeDeep } from "@/lib/utils";
 
 // Mirrors BriefingPage / community page relative-date label helper.
 function formatOlderDayLabel(dateStr: string, todayStr: string, isHe: boolean): string {
@@ -910,7 +911,7 @@ function DayMediaBlock({ data, isHe, includeTopVideos = false }: { data: DayData
           <SectionHead
             title={isHe ? "סרטוני הסבר לכתבות" : "Story Explainers"}
             sub={isHe ? "סרטונים ש-LLM שייך לסיפורי היום" : "Videos LLM-paired to today's stories"}
-            count={isHe ? `${pairsBelow.length} כתבות` : `${pairsBelow.length} stories`}
+            count={isHe ? `${pairsBelow.length} כתבות` : `${pairsBelow.length} ${pairsBelow.length === 1 ? "story" : "stories"}`}
             iconChar="🎬"
             collapsible
             open={explainersOpen}
@@ -1046,7 +1047,7 @@ function MediaPageInner() {
   useEffect(() => {
     fetch("/data/podcasts.json")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d) setPodcastMeta(d); })
+      .then((d) => { if (d) setPodcastMeta(decodeDeep(d)); })
       .catch(() => {});
   }, []);
 
@@ -1269,7 +1270,7 @@ function MediaPageInner() {
             <SectionHead
               title={isHe ? "סרטוני הסבר לכתבות" : "Story Explainers"}
               sub={isHe ? "סרטונים ש-LLM שייך לסיפורי היום" : "Videos LLM-paired to today's stories"}
-              count={isHe ? `${pairsBelow.length} כתבות` : `${pairsBelow.length} stories`}
+              count={isHe ? `${pairsBelow.length} כתבות` : `${pairsBelow.length} ${pairsBelow.length === 1 ? "story" : "stories"}`}
               iconChar="🎬"
               collapsible
               open={explainersOpen}

@@ -44,7 +44,15 @@ export async function generateMetadata(
   if (!found) return {};
   const { item, coll } = found;
 
-  const title = `${item.title} — ${coll.title}`;
+  // Search queries name the speaker and ask for the "transcript" (GSC 2026-12:
+  // "mastering claude code in 30 minutes transcript" at pos 5–8, 0 clicks), so
+  // talk titles carry the speakers (when the session title doesn't) + "transcript".
+  const speakers = (item.speakers || "").split(",").map((s) => s.trim())
+    .filter((s) => s && !/unnamed|^\w+ \(interviewer\)$/i.test(s)).slice(0, 2);
+  const missing = speakers.filter((s) => !item.title.includes(s));
+  const title = coll.id === "talks"
+    ? `${item.title}${missing.length ? ` — ${missing.join(", ")}` : ""} | Summary & Transcript`
+    : `${item.title} — ${coll.title}`;
   const description = (item.description || item.blurb_he || "").slice(0, 280);
   const url = `https://aibriefing.dev/library/${slug}/`;
   // The cover is the document's own title block (900x470, ~the OG ratio),

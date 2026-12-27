@@ -21,9 +21,10 @@ export const metadata: Metadata = {
   // should own ("AI news today", "AI briefing"). Section and story pages set
   // their own titles (story pages append " — AI Briefing" branding directly,
   // see story/[id]/page.tsx).
-  title: "AI News Today — Daily AI Briefing on OpenAI, Anthropic, Google & More",
+  // Brand first: "ai briefing" is a top query (GSC 2026-12: pos 6.6, 0 clicks).
+  title: "AI Briefing — Daily AI News Today: OpenAI, Anthropic, Google & More",
   description:
-    "The day's most important AI news in one briefing — model releases, research, and product launches from OpenAI, Anthropic, Google DeepMind, Meta and more. Updated every day.",
+    "AI Briefing is a free daily AI news briefing: the day's most important model releases, research, funding and product launches from OpenAI, Anthropic, Google DeepMind, Meta and more, in English and Hebrew.",
   // Without an explicit canonical, WhatsApp/iMessage/Slack unfurlers were
   // showing the CloudFront origin (d2p40aowelo4td.cloudfront.net) when the
   // user shared an aibriefing.dev/story?id=… link — they fall back to the
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "AI News Today — Daily AI Briefing",
+    title: "AI Briefing — Daily AI News Today",
     description: "The day's most important AI news in one briefing — releases, research and launches from OpenAI, Anthropic, Google DeepMind, Meta and more.",
     url: "https://aibriefing.dev",
     siteName: "AI Briefing",
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI News Today — Daily AI Briefing",
+    title: "AI Briefing — Daily AI News Today",
     description: "The day's most important AI news in one briefing — releases, research and launches from OpenAI, Anthropic, Google DeepMind, Meta and more.",
     images: ["/og.png"],
   },
@@ -68,13 +69,19 @@ export default function RootLayout({
             "@graph": [
               {
                 "@type": "WebSite",
+                "@id": "https://aibriefing.dev/#website",
                 "name": "AI Briefing",
+                "alternateName": ["aibriefing.dev", "AI Daily Briefing"],
                 "url": "https://aibriefing.dev",
+                "inLanguage": ["en", "he"],
+                "publisher": { "@id": "https://aibriefing.dev/#organization" },
                 "description": "Your daily digest of AI news from Anthropic, OpenAI, Google, and more",
               },
               {
                 "@type": "NewsMediaOrganization",
+                "@id": "https://aibriefing.dev/#organization",
                 "name": "AI Briefing",
+                "sameAs": ["https://blog.aibriefing.dev"],
                 "url": "https://aibriefing.dev",
                 "description": "Daily AI intelligence for developers, founders, investors, and technical leaders.",
                 "logo": {

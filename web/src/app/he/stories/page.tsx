@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description:
     "החדשות החשובות ביותר ב-AI להיום: פריצות דרך, השקות, מימון ורגולציה — לתעשייה, מפתחים ומשקיעים.",
   alternates: {
-    canonical: "https://aibriefing.dev/he/stories/",
+    canonical: "https://aibriefing.dev/he/",
     languages: {
       en: "https://aibriefing.dev/stories/",
       he: "https://aibriefing.dev/he/stories/",

@@ -4,16 +4,17 @@ export const metadata: Metadata = {
   title: "Today's AI Stories — AI Briefing",
   description: "The day's most important AI news: breakthroughs, releases, funding, and policy — curated for developers, founders, and investors.",
   alternates: {
-    canonical: "https://aibriefing.dev/stories/",
+    // Same content as the homepage → point search engines at "/" (2026-12-27).
+    canonical: "https://aibriefing.dev/",
     languages: {
-      en: "https://aibriefing.dev/stories/",
-      he: "https://aibriefing.dev/he/stories/",
+      en: "https://aibriefing.dev/",
+      he: "https://aibriefing.dev/he/",
     },
   },
   openGraph: {
     title: "Today's AI Stories — AI Briefing",
     description: "The day's most important AI news: breakthroughs, releases, funding, and policy — curated for developers, founders, and investors.",
-    url: "https://aibriefing.dev/stories",
+    url: "https://aibriefing.dev/stories/",
     siteName: "AI Briefing",
     type: "website",
     images: [{ url: "/og.png", width: 1200, height: 630 }],
@@ -25,7 +26,7 @@ const jsonLd = {
   "@type": "CollectionPage",
   "name": "Today's AI Stories",
   "description": "Daily curated AI news for developers, founders, and investors.",
-  "url": "https://aibriefing.dev/stories",
+  "url": "https://aibriefing.dev/stories/",
   "isPartOf": { "@type": "WebSite", "name": "AI Briefing", "url": "https://aibriefing.dev" },
 };
 

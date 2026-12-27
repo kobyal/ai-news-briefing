@@ -1,20 +1,12 @@
 "use client";
 
+import { getDomain } from "@/lib/utils";
 import { useLang } from "@/context/LangContext";
 
 interface CommunityPulseProps {
   pulse: string;
   pulse_he: string;
   urls: string[];
-}
-
-function getDomain(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.hostname.replace(/^www\./, "");
-  } catch {
-    return url.substring(0, 30);
-  }
 }
 
 function parseBullets(text: string): string[] {

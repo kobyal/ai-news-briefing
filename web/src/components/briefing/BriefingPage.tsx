@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { TldrSection, scoreBulletAgainstStory } from "./TldrSection";
+import { HotTopics } from "./HotTopics";
 import { VendorFilterBar } from "./VendorFilterBar";
 import { StoryCard } from "./StoryCard";
 import { RedditSection } from "./RedditSection";
@@ -462,6 +463,7 @@ export function BriefingPage({ data, archive }: BriefingPageProps) {
             />
           </div>
         )}
+        {!activeVendor && <HotTopics topics={data.hot} isHe={isHe} />}
         {!activeVendor && <BackToTldrButton isHe={isHe} />}
 
         {/* ── VENDOR FILTER ────────────────────────────────── */}

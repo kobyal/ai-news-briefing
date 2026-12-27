@@ -901,9 +901,14 @@ export default function GitHubPage() {
         <div className="flex items-center gap-3 mb-2">
           <span style={{ fontSize: "26px" }}>🔥</span>
           <h1 style={{ fontFamily: "var(--font-display)", fontSize: "24px", fontWeight: 800, color: "var(--text-primary)" }}>
-            {isHe ? "כלים חמים ב-AI" : "Hot AI Tools"}
+            {isHe ? "כלים חמים ב-AI" : "Hot AI Tools: Trending AI Repos, Models & Packages"}
           </h1>
         </div>
+        <p className="mb-2 text-[13px]" style={{ color: "var(--text-secondary)", maxWidth: "75ch", lineHeight: 1.6 }}>
+          {isHe
+            ? "הכלים, הספריות והמודלים שמפתחי AI מאמצים עכשיו: ריפוזיטוריז שעולים ב-GitHub, מודלים חמים ב-Hugging Face, ואימג׳ים וחבילות שנמשכים הכי הרבה ב-Docker Hub, PyPI ו-npm. לכל כלי יש הסבר קצר מה הוא עושה ולמה הוא חשוב."
+            : "The AI tools, libraries and models developers are picking up right now: fast-rising GitHub repos, trending Hugging Face models, and the most-pulled Docker images and PyPI and npm packages for LLMs, agents and inference. Each entry says in one line what it does and why it matters."}
+        </p>
         <p className="mb-8 text-[13px]" style={{ color: "#9a9ab8" }}>
           {isHe
             ? "GitHub trending · Hugging Face · Docker Hub · PyPI · npm — מתעדכן יומית"

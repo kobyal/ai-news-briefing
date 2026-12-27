@@ -221,7 +221,9 @@ function LensContent() {
       const ed = d as unknown as Editorial | null;
       if (ed?.lenses) {
         const found = ed.lenses.find(l => l.id === lensId);
-        setLens(found || null);
+        // Expired lens id → the current editorial instead of a dead end.
+        if (!found) { window.location.replace("/main/"); return; }
+        setLens(found);
         setTheme(ed.theme);
       }
       setLoading(false);

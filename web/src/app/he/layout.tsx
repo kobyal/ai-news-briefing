@@ -32,5 +32,14 @@ export const metadata: Metadata = {
 };
 
 export default function HeLayout({ children }: { children: React.ReactNode }) {
-  return <LangProvider initialLang="he">{children}</LangProvider>;
+  // The root <html> is lang="en" (one root layout for the whole static export):
+  // mark the Hebrew subtree, and flip <html lang> for crawlers that run JS.
+  // dir stays per-component (each sets its own rtl) so the shared header/grid
+  // layout doesn't mirror.
+  return (
+    <LangProvider initialLang="he">
+      <script dangerouslySetInnerHTML={{ __html: "document.documentElement.lang='he'" }} />
+      <div lang="he">{children}</div>
+    </LangProvider>
+  );
 }

@@ -292,6 +292,7 @@ from shared.models import OPUS  # noqa: E402
 # the name is kept because per-story audio helpers take it as a parameter.
 from shared.aws_config import PUBLIC_BASE as _GH_PAGES_BASE  # noqa: E402
 from shared.bluetts import synthesize as _bluetts_synthesize  # noqa: E402
+from shared.hot_topics import load_hot_topics  # noqa: E402
 
 
 def _generate_he_audio(text: str, out_path: Path) -> bool:
@@ -2913,6 +2914,7 @@ published = {
     # Source-relevance auto-remediation log (drops/quarantines applied before
     # publish) — surfaced so an auto-fix is visible, not silent.
     "remediation_actions": _remediation_actions,
+    "hot": load_hot_topics(date_str),
 }
 
 # ── TLDR audio ──────────────────────────────────────────────────────────────

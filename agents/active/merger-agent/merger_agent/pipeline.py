@@ -288,6 +288,16 @@ def _step1_load_sources() -> tuple:
                 extra_sources.append({"label": label, "briefing": briefing})
                 print(f"  Found: {label} ({n} items)")
 
+    # External "what's hot" topics (shared/hot_topics.py) — fed as an extra
+    # source so their links also join the URL allow-list below.
+    from shared.hot_topics import load_hot_topics
+    hot = load_hot_topics()
+    if hot:
+        extra_sources.append({"label": "What's hot (AI community chatter: WhatsApp groups, LinkedIn, X)", "briefing": {
+            "news_items": [{"headline": t["topic"], "vendor": t.get("vendor", ""), "summary": t.get("summary", ""),
+                            "urls": [l["url"] for l in t["links"]]} for t in hot]}})
+        print(f"  Found: what's hot ({len(hot)} topics)")
+
     # YouTube — load for dedicated HTML section (not merged into news items)
     yt_data = _find_latest_json(_agent_dir("youtube-news-agent") / "output")
     if yt_data:

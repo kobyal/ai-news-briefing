@@ -526,9 +526,20 @@ if [ "$DO_PUSH" -eq 1 ]; then
     fi
     aws s3 sync web/out/_next "s3://${S3_BUCKET}/_next" --size-only \
       --profile "$S3_PROFILE" --region us-east-1 >/dev/null 2>&1 || true
-    if aws s3 sync web/out "s3://${S3_BUCKET}" --delete $_SIZE_ONLY \
-         --exclude "data/*" --exclude "audio/*" --exclude "img/*" --exclude "library-assets/*" \
-         --profile "$S3_PROFILE" --region us-east-1 >/dev/null 2>&1; then
+    # Up to 3 tries: one TLS-negotiation timeout on a single file makes the
+    # whole sync exit 1 (seen 2026-12-27), and a re-run only sends what's
+    # missing. Likely cause of the unexplained [3c] deaths (11-25, 12-09, 12-20).
+    _SYNC_ERR="logs/s3-sync-stderr-${DATE}.log"
+    _sync_ok=0
+    for _try in 1 2 3; do
+      if aws s3 sync web/out "s3://${S3_BUCKET}" --delete $_SIZE_ONLY \
+           --exclude "data/*" --exclude "audio/*" --exclude "img/*" --exclude "library-assets/*" \
+           --profile "$S3_PROFILE" --region us-east-1 --only-show-errors >/dev/null 2>>"$_SYNC_ERR"; then
+        _sync_ok=1; break
+      fi
+      echo "  ⚠ S3 sync attempt $_try failed: $(grep -v max_queue_size "$_SYNC_ERR" | tail -1)"
+    done
+    if [ "$_sync_ok" = "1" ]; then
       # ── ATOMIC DATA PUBLISH ────────────────────────────────────────────────
       # The static story pages are now on S3. Push the data files they reference
       # (deferred from [3b]/[3d]) NOW, immediately before the single /* invalidation

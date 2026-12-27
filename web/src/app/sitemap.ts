@@ -68,7 +68,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ];
   });
 
+  // Extras (videos, repos, reddit, twitter, community, tools) carry no
+  // story_id and have no /story/ page — they emitted 12k "/story/undefined/"
+  // entries. A story re-surfacing on several days repeats its id: keep one.
+  const seen = new Set<string>();
   const storyPages: MetadataRoute.Sitemap = allStories.flatMap((s) => {
+    if (!s.story_id || seen.has(s.story_id)) return [];
+    seen.add(s.story_id);
     // Library docs ride in the search index as extras but live at
     // /library/<slug>/ — emitting /story/<slug>/ for them would put dead URLs
     // in the sitemap (the soft-404 failure mode). They're added below instead.

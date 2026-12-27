@@ -536,6 +536,7 @@ if [ "$DO_PUSH" -eq 1 ]; then
       # as their pages. No more "article appears but its page 404s" / stale editorial.
       for _pair in \
         "docs/data/${DATE}.json|data/${DATE}.json" \
+        "docs/data/latest.json|data/latest.json" \
         "docs/data/archive.json|data/archive.json" \
         "docs/data/search-index.json|data/search-index.json" \
         "docs/data/editorial.json|data/editorial.json"; do

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CrawlerOnly } from "@/lib/seo-snapshot";
 import LibraryClient from "./LibraryClient";
 
 // LibraryClient fetches library.json in the browser, so the static HTML used to
@@ -20,7 +21,7 @@ export default function LibraryPage() {
   return (
     <>
       {total > 0 && (
-        <div aria-hidden="true" style={{ position: "absolute", left: -9999, top: -9999, width: 1, height: 1, overflow: "hidden" }}>
+        <CrawlerOnly>
           <p>{total} documents</p>
           {collections.map((c) => (
             <section key={c.title}>
@@ -32,7 +33,7 @@ export default function LibraryPage() {
               </ul>
             </section>
           ))}
-        </div>
+        </CrawlerOnly>
       )}
       <LibraryClient />
     </>

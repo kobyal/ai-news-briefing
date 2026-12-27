@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CrawlerOnly } from "@/lib/seo-snapshot";
 import ArchiveClient from "./ArchiveClient";
 
 // ArchiveClient fetches archive.json in the browser; this build-time list puts
@@ -17,14 +18,14 @@ export default function ArchivePage() {
   return (
     <>
       {dates.length > 0 && (
-        <div aria-hidden="true" style={{ position: "absolute", left: -9999, top: -9999, width: 1, height: 1, overflow: "hidden" }}>
+        <CrawlerOnly>
           <h1>AI Briefing archive</h1>
           <ul>
             {dates.map((d) => (
               <li key={d}><a href={`/${d}/`}>{d}</a></li>
             ))}
           </ul>
-        </div>
+        </CrawlerOnly>
       )}
       <ArchiveClient />
     </>

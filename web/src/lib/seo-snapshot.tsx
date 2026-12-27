@@ -126,3 +126,14 @@ export function SeoSnapshotBlock({ snapshot, lang = "en", title }: { snapshot: S
     </div>
   );
 }
+
+// Off-screen but in the static HTML, for crawlers and agents on pages whose
+// visible content is rendered client-side (same reasoning as SeoSnapshotBlock).
+export function CrawlerOnly({ children, lang }: { children: React.ReactNode; lang?: string }) {
+  return (
+    <div aria-hidden="true" lang={lang}
+         style={{ position: "absolute", left: -9999, top: -9999, width: 1, height: 1, overflow: "hidden" }}>
+      {children}
+    </div>
+  );
+}

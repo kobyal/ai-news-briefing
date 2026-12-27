@@ -25,7 +25,7 @@ tree = ast.parse(src)
 func_src_blocks = []
 for node in tree.body:
     if isinstance(node, ast.FunctionDef) and node.name in {
-        "_generate_per_story_audio", "_generate_tldr_audio",
+        "_generate_per_story_audio", "_generate_tldr_audio", "_normalize_he_for_tts",
     }:
         func_src_blocks.append(ast.get_source_segment(src, node))
 ns: dict = {"Path": Path}

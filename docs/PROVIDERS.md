@@ -51,8 +51,8 @@ Reddit ~19 · LinkedIn 4–11 (Apify) · Jina full-article reads 28–34.
 | Firecrawl | article_reader backup | free 1,000 credits/mo · firecrawl.dev | key fixed 2026-11-06 |
 | Apify | linkedin-agent (31 profiles) — **one** account (kobytest100) | free $5/mo · console.apify.com | ~$0.85 used |
 | YouTube Data API | youtube-news-agent, explainer pairing | free 10k units/day × 2 keys | fine (keys live in a GCP project other than "My First Project") |
-| Google Cloud TTS | Hebrew short audio (Chirp3-HD) | pay-as-you-go on Google Cloud (ILS) | small; same note about the GCP project |
-| edge-tts | English + Hebrew long audio | free, unofficial | upgrade the lib if 403s return |
+| BlueTTS (local, `~/tools/bluetts-src/repo`) | All Hebrew audio, voice "adam" (`shared/bluetts.py`); replaced Google Cloud TTS Chirp3 + edge-tts Avri on 2026-12-27 after Koby's A/B | free, runs on the Mac (~6x realtime) | if it fails, edge-tts Avri takes over per file |
+| edge-tts | English audio (GuyNeural); Hebrew fallback | free, unofficial | upgrade the lib if 403s return |
 | X (cookie scrape) | twitter-agent | free, fragile | 16 people + 10 trending |
 | GitHub API | github-trending-agent | free, 60 req/h unauth | 20 repos/day |
 | AWS S3 + CloudFront | aibriefing.dev hosting | pay-as-you-go | see below |

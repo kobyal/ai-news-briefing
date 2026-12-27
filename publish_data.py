@@ -28,48 +28,14 @@ from pathlib import Path
 # limits us, the fallback is Google Cloud TTS free tier (1M Neural2
 # chars/month free, enough for ~11x our daily TLDR volume).
 _TLDR_VOICE_EN = os.environ.get("TLDR_TTS_VOICE_EN", "en-US-GuyNeural")
-# Hebrew audio split by length:
-#   short (tldr + story summaries) → Google Cloud TTS Chirp3-HD (better quality, ~390K chars/month → free tier)
-#   long  (story details)          → edge-tts AvriNeural (free, quality matters less for long-form)
-_GOOGLE_TTS_VOICE_HE = os.environ.get("GOOGLE_TTS_VOICE_HE", "he-IL-Chirp3-HD-Orus")
+# Hebrew audio: local BlueTTS "adam" (shared/bluetts.py, since 2026-12-27);
+# edge-tts Avri is only the fallback if BlueTTS fails.
 _EDGE_TTS_VOICE_HE   = os.environ.get("TLDR_TTS_VOICE_HE",   "he-IL-AvriNeural")
 
 
 def _normalize_he_for_tts(text: str) -> str:
     # he-IL voices handle mixed Hebrew/English natively — no substitution needed.
     return text
-
-
-def _generate_google_tts_audio(text: str, voice: str, out_path: Path) -> bool:
-    """Synthesize one MP3 via Google Cloud TTS (Chirp3-HD). Reads GOOGLE_TTS_API_KEY
-    from env. Falls back silently on missing key or network error."""
-    api_key = os.environ.get("GOOGLE_TTS_API_KEY", "")
-    if not api_key:
-        return False
-    text = (text or "").strip()
-    if not text:
-        return False
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        import urllib.request as _req
-        import json as _json
-        import base64 as _b64
-        payload = _json.dumps({
-            "input": {"text": text},
-            "voice": {"languageCode": "he-IL", "name": voice},
-            "audioConfig": {"audioEncoding": "MP3", "speakingRate": 0.95},
-        }).encode()
-        url = f"https://texttospeech.googleapis.com/v1/text:synthesize?key={api_key}"
-        req = _req.Request(url, data=payload, headers={"Content-Type": "application/json"})
-        with _req.urlopen(req, timeout=30) as resp:
-            data = _json.loads(resp.read())
-        out_path.write_bytes(_b64.b64decode(data["audioContent"]))
-        size_kb = out_path.stat().st_size / 1024
-        print(f"  TLDR audio: wrote {out_path.name} ({size_kb:.0f} KB, voice={voice})")
-        return True
-    except Exception as e:
-        print(f"  Google TTS failed for {out_path.name}: {e}")
-        return False
 
 
 def _generate_tldr_audio(text: str, voice: str, out_path: Path) -> bool:
@@ -110,18 +76,22 @@ def _generate_per_story_audio(
     story_id_fn,
     synth_fn=None,
     synth_he_short_fn=None,
+    synth_he_long_fn=None,
 ) -> dict:
     """Generate 4 MP3s per story (summary+detail × EN+HE) and stamp the
     audio_url fields on each item. Idempotent — skips MP3s that already
     exist with non-zero bytes.
 
-    synth_fn          — used for EN audio + HE detail (edge-tts)
-    synth_he_short_fn — used for HE summary only (Google TTS Chirp3-HD)
+    synth_fn          — used for EN audio (edge-tts)
+    synth_he_short_fn — used for HE summary
+    synth_he_long_fn  — used for HE detail
     """
     if synth_fn is None:
         synth_fn = _generate_tldr_audio
     if synth_he_short_fn is None:
         synth_he_short_fn = synth_fn
+    if synth_he_long_fn is None:
+        synth_he_long_fn = synth_fn
     expected = len(news_items) * 4
     generated = skipped = failed = 0
     for item in news_items:
@@ -140,7 +110,7 @@ def _generate_per_story_audio(
             ("summary_audio_url",    f"story_{sid}_summary_en.mp3", voice_en, headline_en,     summary_en,    synth_fn),
             ("summary_audio_url_he", f"story_{sid}_summary_he.mp3", voice_he, headline_he_tts, summary_he_tts, synth_he_short_fn),
             ("detail_audio_url",     f"story_{sid}_detail_en.mp3",  voice_en, headline_en,     detail_en,     synth_fn),
-            ("detail_audio_url_he",  f"story_{sid}_detail_he.mp3",  voice_he, headline_he_tts, detail_he_tts, synth_fn),
+            ("detail_audio_url_he",  f"story_{sid}_detail_he.mp3",  voice_he, headline_he_tts, detail_he_tts, synth_he_long_fn),
         ]
         for field, fname, voice, hl, body, sfn in specs:
             if not body:
@@ -321,6 +291,13 @@ from shared.models import OPUS  # noqa: E402
 # Audio URLs point at the site (S3/CloudFront). GitHub Pages retired 2026-09-29;
 # the name is kept because per-story audio helpers take it as a parameter.
 from shared.aws_config import PUBLIC_BASE as _GH_PAGES_BASE  # noqa: E402
+from shared.bluetts import synthesize as _bluetts_synthesize  # noqa: E402
+
+
+def _generate_he_audio(text: str, out_path: Path) -> bool:
+    """All Hebrew audio: local BlueTTS "adam" (Koby's pick, 2026-12-27), then
+    edge-tts Avri if BlueTTS is missing or fails."""
+    return _bluetts_synthesize(text, out_path) or _generate_tldr_audio(text, _EDGE_TTS_VOICE_HE, out_path)
 def _out(_name):  # location-independent glob for an agent's JSON outputs
     return str(_agent_dir(_name) / "output" / "**" / "*.json")
 
@@ -2968,9 +2945,8 @@ if _generate_tldr_audio(_tldr_en_text, _TLDR_VOICE_EN, _audio_dir / "tldr_en.mp3
 # The Google voice has 400'd (HTTP 400 on he-IL-Chirp3-HD-Orus — deprecated
 # name / key scope), and a missing HE TLDR audio is *silent* on the site (no
 # play button in the HE view), so never depend on Google alone. (2026-06-07)
-_he_ok = _generate_google_tts_audio(_tldr_he_text, _GOOGLE_TTS_VOICE_HE, _audio_dir / "tldr_he.mp3")
-if not _he_ok:
-    _he_ok = _generate_tldr_audio(_tldr_he_text, _EDGE_TTS_VOICE_HE, _audio_dir / "tldr_he.mp3")
+# 2026-12-27: BlueTTS "adam" first for all Hebrew audio (see _generate_he_audio).
+_he_ok = _generate_he_audio(_tldr_he_text, _audio_dir / "tldr_he.mp3")
 if _he_ok:
     _he_cb = _mp3_cb(_audio_dir / "tldr_he.mp3")
     published.setdefault("briefing_he", {})["tldr_audio_url"] = (
@@ -3012,7 +2988,8 @@ _backfill_missing_he(_news_items, merger)
 _audio_stats = _generate_per_story_audio(
     _news_items, _audio_dir, date_str,
     _TLDR_VOICE_EN, _EDGE_TTS_VOICE_HE, _GH_PAGES_BASE, _story_id_hash,
-    synth_he_short_fn=lambda t, v, p: _generate_google_tts_audio(t, _GOOGLE_TTS_VOICE_HE, p),
+    synth_he_short_fn=lambda t, v, p: _generate_he_audio(t, p),
+    synth_he_long_fn=lambda t, v, p: _generate_he_audio(t, p),
 )
 print(
     f"Per-story audio: {_audio_stats['generated']} generated, "

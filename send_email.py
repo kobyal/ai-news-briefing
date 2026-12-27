@@ -1069,11 +1069,21 @@ def _active_sources_today() -> list[str]:
             if fn.endswith(".json") and fn != "usage.json":
                 out.append(label)
                 break
-    # RSS agent scrapes Reddit hot as part of its run — surface Reddit separately
-    if "RSS" in out:
+    # RSS agent scrapes Reddit hot as part of its run — surface Reddit separately,
+    # but only when it actually returned posts (Arctic Shift went silently empty
+    # 2026-12-22 and the email kept listing Reddit as active).
+    if "RSS" in out and _reddit_posts_today(today):
         idx = out.index("RSS") + 1
         out.insert(idx, "Reddit")
     return out
+
+
+def _reddit_posts_today(today: str) -> int:
+    files = sorted(glob.glob(f"agents/active/rss-news-agent/output/{today}/rss_*.json"))
+    try:
+        return len(json.load(open(files[-1])).get("reddit_posts") or []) if files else 0
+    except Exception:
+        return 0
 
 
 def _merger_model() -> str:

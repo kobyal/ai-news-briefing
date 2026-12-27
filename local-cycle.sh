@@ -75,6 +75,15 @@ RUN_LOG="$ROOT/logs/local-cycle-${DATE}.log"
 exec > >(perl -MPOSIX -pe 'BEGIN{$|=1} $_=strftime("%H:%M:%S ",localtime).$_' | tee -a "$RUN_LOG") 2>&1
 echo "▶ RUN START $(date '+%Y-%m-%d %H:%M:%S')  args:[$*]  log:$RUN_LOG"
 
+# ── Saturday off ──────────────────────────────────────────────────────────
+# No Shabbat edition. The lid is closed on Saturday, so a Saturday run hung
+# mid-way and finished late (2026-12-26: 04:48 → 23:22). One still alive at
+# Sunday's slot blocks Sunday entirely: launchd never starts a second copy.
+if [ "$FORCE" -ne 1 ] && [ "$(date +%u)" = "6" ]; then
+  echo " ⏸  Saturday — no edition (pass --force to run anyway)"
+  exit 0
+fi
+
 # ── Today-already-done guard ──────────────────────────────────────────────
 # Goal: 1 run per day, 1 email per day. The launchd job at 06:00 sends
 # email #1; any manual `./local-cycle.sh` after that would re-merge and
@@ -89,9 +98,11 @@ import json, datetime
 try:
     d = json.load(open("$EMAIL_STATUS"))
     sent = d.get("sent_at") or ""
-    today = datetime.date.today().isoformat()
-    # sent_at is ISO with Z (e.g. 2026-05-11T05:06:22Z) — compare date part.
-    if sent[:10] == today:
+    # Compare the edition that was emailed ("December 27, 2026"), not sent_at's
+    # UTC date: a late run of yesterday's edition sent after 02:00 local has a
+    # UTC date of today and used to skip today's run (2026-12-27).
+    edition = datetime.datetime.strptime(d.get("date", ""), "%B %d, %Y").date()
+    if edition == datetime.date.today():
         print(sent)
 except Exception:
     pass
@@ -294,6 +305,14 @@ if [ -n "$_YT_OUT" ]; then
   else
     echo "  ✓ YouTube agent: ${_YT_VIDEOS} videos"
   fi
+fi
+
+# Stale-run stop: a run that started yesterday (hung across a sleep) must not
+# publish yesterday's edition today; exiting frees launchd so the next slot
+# runs today's edition.
+if [ "$FORCE" -ne 1 ] && [ "$(date +%Y-%m-%d)" != "$DATE" ]; then
+  echo " ✗ Run started on $DATE but it is now $(date +%Y-%m-%d) — stopping before publish; the next launchd slot runs today's edition"
+  exit 1
 fi
 
 echo

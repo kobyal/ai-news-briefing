@@ -109,10 +109,20 @@ def _run_parallel(agents: list[tuple[Path, str]]) -> dict[str, bool]:
     print(flush=True)
     TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "1200"))
 
+    # proc.wait(timeout=) uses a monotonic clock that pauses while macOS sleeps,
+    # so an agent hung across a lid-close never timed out (2026-12-26: +21347s).
+    # Poll against the wall clock instead.
+    def _wait_wall(proc, timeout):
+        deadline = time.time() + timeout
+        while proc.poll() is None:
+            if time.time() > deadline:
+                raise subprocess.TimeoutExpired(proc.args, timeout)
+            time.sleep(2)
+
     results = {}
     for label, proc, t in procs:
         try:
-            proc.wait(timeout=TIMEOUT)
+            _wait_wall(proc, TIMEOUT)
             ok = proc.returncode == 0
             status = "✓" if ok else "✗ FAILED"
         except subprocess.TimeoutExpired:

@@ -9,13 +9,30 @@ takes ~18s. Output matches the rest of the site's audio: MP3, mono, 24 kHz, 48 k
     from shared.bluetts import synthesize
     ok = synthesize("טקסט", Path("out.mp3"))
 """
+import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 BLUETTS_REPO = Path(os.environ.get("BLUETTS_REPO", Path.home() / "tools" / "bluetts-src" / "repo"))
 VOICE = os.environ.get("BLUETTS_VOICE_HE", "adam")
+LEXICON = Path(__file__).with_name("he_tts_lexicon.json")
+
+
+def apply_lexicon(text: str) -> str:
+    """Respell English brand names the Hebrew voice mangles ("Anthropic" came
+    out as "N-THrapic"). Map lives in he_tts_lexicon.json; audio text only."""
+    try:
+        terms = {k: v for k, v in json.loads(LEXICON.read_text(encoding="utf-8")).items() if not k.startswith("_")}
+    except Exception:
+        return text
+    if not terms:
+        return text
+    pattern = re.compile(r"(?<![A-Za-z])(" + "|".join(re.escape(k) for k in sorted(terms, key=len, reverse=True)) + r")(?![A-Za-z])", re.I)
+    lower = {k.lower(): v for k, v in terms.items()}
+    return pattern.sub(lambda m: lower[m.group(1).lower()], text)
 
 
 def synthesize(text: str, out_path: Path, voice: str = VOICE, lang: str = "he") -> bool:
@@ -27,7 +44,7 @@ def synthesize(text: str, out_path: Path, voice: str = VOICE, lang: str = "he") 
     try:
         r = subprocess.run(
             ["uv", "run", "--project", str(BLUETTS_REPO), "python", __file__, str(out_path), voice, lang],
-            input=text, text=True, capture_output=True, timeout=600,
+            input=apply_lexicon(text) if lang == "he" else text, text=True, capture_output=True, timeout=600,
         )
     except Exception as e:
         print(f"  BlueTTS failed for {out_path.name}: {e}")

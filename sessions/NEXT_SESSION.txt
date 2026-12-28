@@ -1,3 +1,23 @@
+[2026-12-28] Continue ai-news-briefing: cicero's aibriefing.dev asks (Koby approved all cicero relays; FYI cicero after each step with curl proof).
+
+Read first: sessions/2026-12/2026-12-27-2000-cicero-batch.md and the memory project_2026-12-27_cicero_batch.
+
+Where things stand: everything cicero asked is shipped and pushed (last commit ec325ed5). The 12-28 run went clean:
+Saturday logic, BlueTTS adam for all 23 HE files, and 7 hot topics live. cicero's data/hot/2026-12-29.json (5 topics) is ready.
+
+Next:
+1. Morning check of 12-29: logs/local-cycle-2026-12-29.log done; `curl -s https://aibriefing.dev/data/2026-12-29.json | jq '.hot|length'` → 5;
+   grep "voice=bluetts-adam" in the log; ask cicero to check that Grok/xAI/looped now sound right. FYI cicero.
+2. Waiting on Koby:
+   - Reddit OAuth keys (wire into rss-agent with Arctic Shift as fallback).
+   - New Apify token.
+   - Commit the Bedrock hunk in local-cycle.sh or not (until then commit local-cycle.sh with a filtered patch).
+   - Housekeeping list OK.
+   - SSR for the homepage, /main, /community, /media and /search (would make the visible hot block server-rendered, as cicero prefers).
+   - "doctor", "weekly status", Mistral semantic_url_mismatch P0.
+3. Rule: the off-screen crawler blocks (CrawlerOnly/SeoSnapshotBlock) must mirror the visible content exactly, with no extra text or links.
+
+---- older (2026-12-20), still true unless marked ----
 [2026-12-20] Continue ai-news-briefing daily-run health: the [3c] S3 sync death (3rd time on 12-20).
 
 Read first: sessions/2026-12/2026-12-20-0850-12-20-sync-death-resume.md and the memory project_2026-11-25_3c_sync_silent_death.
@@ -6,7 +26,7 @@ Where things stand: 12-20 is live (resumed by hand at 08:55; email sent). The [3
 silently 3 times (11-25, 12-09, 12-20). The hand-resume ran clean in ~3 min with stderr kept, so the cause looks transient.
 
 Next:
-1. If Koby says go: in local-cycle.sh [3c], sync with no --delete → data publish → /* invalidate → a separate
+1. [DONE 12-27: replaced by a 3x retry in [3c], cc71ea89] If Koby says go: in local-cycle.sh [3c], sync with no --delete → data publish → /* invalidate → a separate
    --delete --exclude "_next/*" pass; send sync stderr to logs/s3-sync-stderr-$DATE.log. Note: local-cycle.sh
    already has an uncommitted +24-line diff from another session — check it first.
 2. Morning check: if a run dies in [3c] again, resume per the memory recipe (source private/.env, unset ANTHROPIC_API_KEY, before send_email).

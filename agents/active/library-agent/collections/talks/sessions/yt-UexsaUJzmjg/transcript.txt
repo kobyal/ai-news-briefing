@@ -1,0 +1,416 @@
+[0:00] Hey folks, I'm Karan, co-founder and CTO of Composio. Sorry for the last minute hiccup,
+[0:18] I just asked them to change the title of my talk yesterday. So yeah, it's what a company
+[0:24] looks like if it's run by agent swamps.
+[0:28] So yeah, I mean, this is sort of like a case study
+[0:31] where I'm running Composio and we have a bunch
+[0:36] of different operations that we do inside
+[0:39] being done by agent swamps.
+[0:41] So yeah, this is like what it looks like.
+[0:47] I think at this point, the way world is going,
+[0:51] we are all in like a security nightmare.
+[0:55] We all saw like the number of CVs that are getting detected.
+[0:59] It's like mind blowing.
+[1:00] I think every other day,
+[1:01] there are hundreds of CVs that are getting detected.
+[1:05] Every other week, a big company is getting hacked.
+[1:07] There is a security incident.
+[1:09] We saw fireworks yesterday.
+[1:11] There was railway before that.
+[1:13] And as a CTO of a company that handles credentials,
+[1:17] it's very important for me that,
+[1:20] like kind of our company's secure.
+[1:22] And that means like if I have to sleep
+[1:26] at 3 a.m. in the night,
+[1:27] there should be somebody looking after the whole thing.
+[1:31] And that's where we use agents to kind of do security,
+[1:34] defense and everything.
+[1:36] There are agents that are running,
+[1:38] detecting new CVs, advisories that are kind of getting
+[1:42] like launched and they are like using that to gauge
+[1:46] what's happening in our infrastructure,
+[1:48] seeing if there's some pattern which is similar to them,
+[1:51] and if anything is found suspicious, calling me.
+[1:55] This is very important for my piece, essentially.
+[2:00] Yeah, we all started using agents
+[2:03] in our software engineering life cycle.
+[2:05] Coding agents, basically, like everybody here,
+[2:09] I'm assuming use cloud, codex, et cetera, for their code.
+[2:13] And they're almost autonomous.
+[2:16] The reason for that was there was very good verifiability,
+[2:20] very good trust that you can build,
+[2:22] because a lot of systems existed that allowed you to do so.
+[2:26] So you had a single repo where all the context could be found.
+[2:29] You had tests, which allows your agent
+[2:31] to verify the work it is doing.
+[2:33] You had Git history so that it could learn from the past decisions
+[2:36] it had made and why certain things were done a certain way.
+[2:40] You had code review so that there's human in the loop.
+[2:42] But when it comes about running your agents across your company,
+[2:47] that work is spread across 100 plus apps.
+[2:51] Like the context is lost in each one of them across chats, calls, etc.
+[2:56] There is almost no verifiability,
+[2:58] and there is no undo option like a code where you can just revert a commit.
+[3:03] So that's why it's like, it's somewhat harder problem than just coding agents.
+[3:07] At Compose U, as I was mentioning, we have swamps of agents running different functions,
+[3:14] different operations.
+[3:15] We have an SRE agent, we have a security agent, so on.
+[3:20] Our go-to-market has different agents running all the time in background to do a lot of
+[3:26] reach outs, etc.
+[3:27] As well.
+[3:28] Like our hiring happens via agent swamps as well.
+[3:31] So yeah.
+[3:36] In the essence, all of these agent swarms are essentially kind of like similar-ish loop.
+[3:43] What I mean by that is they have a trigger.
+[3:47] In some cases, it's a cron, it's a loop where, okay, every 30 minutes, do something.
+[3:54] In some cases, it gets triggered on an event.
+[3:56] So you subscribe to an event, like, okay, whenever a deploy happens, the agent swarm
+[4:02] should get started.
+[4:04] After that, there is a fan out of different surface areas that the agents should cover.
+[4:10] So it can be, let's say, data.logs or it can be CloudTrail, dot, dot, dot.
+[4:16] Ideally, I advise one agent per surface area so there is no conflict of attention across
+[4:23] these different surface areas.
+[4:25] They go through all the context of that surface area.
+[4:28] It can be new CVs, attacks, logs, error, failure patterns, etc.
+[4:34] And after that, they judge if they find anything malicious,
+[4:37] anything that can be broken,
+[4:39] or like a new pattern of activity that they are seeing,
+[4:42] and they report the findings to the caller.
+[4:44] So it's like they're doing a lot of work,
+[4:46] but at the end, it's a human reviewing their work.
+[4:49] So they will tag the right human
+[4:50] because they have all the context across different places
+[4:53] to kind of like point out, okay, at the rate current,
+[4:57] you have to look at this particular activity that's happening. So to be able to do that,
+[5:02] you kind of need connectivity to all of these different apps. You want to authenticate your
+[5:07] agent to be able to take context from these apps and take actions on these apps. You also want to
+[5:13] give minimal granular access control so that you're not facing a situation where you didn't
+[5:18] want your agent to have access to something, but they ended up having and they did something bad.
+[5:22] At the same time, you also want to protect your agents.
+[5:26] The benefit of having agents is you have an all-round worker working all the time 24 into 7,
+[5:34] but the problem is they are very easy to get attacked as well.
+[5:38] So you have to have a firewall which can protect them from getting attacked.
+[5:44] I think these are some stats where I think, like, basically specific to security,
+[5:50] attackers are obviously using agents to attack you,
+[5:53] and exploits are happening even before the patches
+[5:57] are arriving.
+[5:58] So this is some stats where it used to take 63 days
+[6:02] from a patch to exploitation to happen.
+[6:05] Now it's minus seven.
+[6:07] So you don't even have time for a patch
+[6:09] to come to fix your systems.
+[6:12] The attacks start even before that.
+[6:15] And 80% to 90% of these attacks are being run by agents,
+[6:19] So you have to have your defense also be done by these agents.
+[6:23] And it's kind of like really, really fast.
+[6:25] It's like these attacks happen in like four to six hours,
+[6:28] effectively.
+[6:29] And these all stats are from Mandy and Google.
+[6:32] So it's from the recent attacks that are happening.
+[6:40] So the way we run our security swarm
+[6:43] is that every three hours, there is a parent swarm
+[6:47] that essentially looks through different activities
+[6:50] that are happening all across the internet,
+[6:53] which is like CV feeds, vendor advisories,
+[6:56] GitHub advisories, all the different vendors we use,
+[6:59] breach write-ups, any new security incident
+[7:00] that has happened, researcher posts,
+[7:03] like a lot of security researchers
+[7:04] that post about it regularly.
+[7:06] It reads through all of it.
+[7:08] If anything it finds new, we have like a child storm
+[7:11] that essentially actually goes through all the context
+[7:14] and figures out if those patterns are being matched
+[7:16] to any of the advisory that it has detected
+[7:18] and continuously monitor.
+[7:20] And if it finds any new pattern
+[7:22] which seems very replicable to our stack,
+[7:25] it kind of pings the owner of that stack on Slack
+[7:28] so that they can also take a look
+[7:30] and kind of advise if they need to do anything extra
+[7:32] other than what the swarm recommends.
+[7:35] And then every 30 minutes,
+[7:37] the child swarm is continuously running,
+[7:39] which essentially looks at all the different surface areas
+[7:43] that we have in our company,
+[7:45] which can be, okay, like Cloudflare, audit logs,
+[7:48] DataDog, like workspace logs, et cetera, et cetera.
+[7:52] They go through all the activity that's happening,
+[7:54] map it to different attack patterns
+[7:56] that it has seen earlier,
+[7:58] try to judge them if it's matching any attack patterns,
+[8:01] and it pages a human as soon as it finds
+[8:03] any suspicious activity across all of them.
+[8:06] And if it feels like it's not a very suspicious activity,
+[8:10] but it's something worth looking, it adds it to the queue.
+[8:12] So the next morning, it publishes the queue
+[8:15] so that the human, without waking up in the night,
+[8:17] can look at it in the morning and judge
+[8:19] if it needs to do any particular action item.
+[8:23] And it's running 24 into 7, so engineers
+[8:26] can somewhat sleep effectively while you still
+[8:29] have the protection.
+[8:32] We are a developer infrastructure company.
+[8:35] So essentially, if any other product goes down,
+[8:40] your customers shout at you or complain to you.
+[8:43] But in our case, if we go down,
+[8:45] our customers' end user shout at them,
+[8:47] which amplifies to us.
+[8:48] So essentially, in essence, the blast radius is huge,
+[8:51] we just can't go down.
+[8:53] So to kind of prevent us going down,
+[8:56] we also have SRE swamps that are running across the company
+[9:00] and that are detecting at different stages
+[9:03] if it feels like a pattern which can lead to an incident.
+[9:07] So one of the major causes of incident in most cases,
+[9:12] 70% of it has been any changes to the production deployment,
+[9:15] which can be a deploy, or any environment variable change
+[9:18] or conflict changes, et cetera.
+[9:19] So whenever such things happen, the agent swarm gets triggered.
+[9:22] We have triggers inside Composio, which
+[9:24] we use to trigger these agent swarms.
+[9:26] And essentially, it looks at, again, different access,
+[9:30] different surface areas that Composio has,
+[9:32] different set of APIs, and monitors
+[9:35] if there is any change in pattern of errors,
+[9:37] any change in pattern or exceptions that are coming in,
+[9:40] which can be a leading indicator
+[9:43] to any incident that is about to happen.
+[9:45] And it's across, for example,
+[9:47] even our resources, databases, et cetera.
+[9:50] And it's both input metrics and output metrics,
+[9:53] so even our users' logs,
+[9:56] if they show something suspicious, we get triggered.
+[10:01] So it's a very similar pattern of triggers,
+[10:04] and then reading through different of the surface areas,
+[10:07] judging it, and kind of paging a human if needed.
+[10:12] So, yeah.
+[10:15] So basically I think there's some issue with this slide,
+[10:17] but like 14 minutes after a deploy,
+[10:19] if the SOM suggests that there's a rollback
+[10:22] in the thread itself in Slack,
+[10:24] you get a message of the right owner
+[10:26] who led the deployment to roll back
+[10:29] or with some action item that it should take
+[10:31] to prevent the incident from happening.
+[10:33] or kind of like increasing the blast radius.
+[10:40] So yeah, I mean, to run these agents arms across your company,
+[10:46] you need to give them scoped access
+[10:48] to different apps that you use day to day.
+[10:51] The more access you can give,
+[10:53] and the more scoped access you can give,
+[10:56] the more efficient your agents can be
+[10:59] to take, like to discover what's happening
+[11:02] across the company before you need to go and discover them.
+[11:06] But it also means you need to give them very granular access.
+[11:09] You can't, for example, give bright access
+[11:12] to your production systems.
+[11:14] Because even, like, howsoever smart these storms are,
+[11:18] they still are susceptible to prompt injections.
+[11:23] Or they can still, these are like probabilistic machines,
+[11:26] so they can still make errors.
+[11:28] And like, if you give them wrong access,
+[11:30] that can lead your production system down,
+[11:32] or even worse lead to, let's say,
+[11:36] your customers' data getting breached.
+[11:38] So to be able to do that correctly,
+[11:40] you need to give the right amount of access
+[11:42] to all of these agents.
+[11:43] And on an average, there are 106 apps that companies use.
+[11:49] To be able to do them across these apps,
+[11:51] it needs a lot of effort, but it's kind of,
+[11:55] that's what we have done at Composio,
+[11:56] where we have mapped all these access control patterns
+[11:59] across these different apps,
+[12:01] which you can use directly out of box.
+[12:06] Yeah, the other thing,
+[12:08] Psalms essentially read untrusted text.
+[12:11] It can be text in CV feeds, advisories, GitHub issues,
+[12:15] and none of them is fully trustworthy.
+[12:18] Anything can be used to context poison your agent.
+[12:21] So you essentially need some sort of prediction layer
+[12:25] which essentially flags what is potentially malicious
+[12:29] before it kind of goes to your agent
+[12:33] or goes to the context of the LLM.
+[12:35] Prompt injection is one of the top LLM risks,
+[12:37] so if you want to deploy your agent's arms
+[12:40] across your company, the least you can do is protect them
+[12:43] from anything outside that can be malicious.
+[12:48] So yeah, I mean, this example has like node two agents
+[12:52] install our MCP server to get the full vulnerability
+[12:55] data.
+[12:56] If you get this into your agent, I think at that point,
+[13:01] this is the start of another incident.
+[13:02] Don't want your protector to be hacked and cause an incident.
+[13:09] So essentially, if I think about it,
+[13:11] CloudflareWoff was the protector of your web applications
+[13:16] in the deterministic era, where it would have
+[13:19] the biggest corpus of IOCs, different malicious IPs
+[13:23] to protect your web application.
+[13:25] In case of non-deterministic agents,
+[13:28] you want something similar protecting both the sites,
+[13:32] like what's going into the agent,
+[13:34] and also what the action agents are taking.
+[13:36] So we use Composer Firewall internally,
+[13:41] and because we have 1.5 billion tool executions happening
+[13:44] last month and it's increasing,
+[13:46] we get a lot of patterns of how the prompt injections
+[13:48] are happening.
+[13:49] We have used that to create small language models
+[13:51] to protect your agents against those,
+[13:53] And also, on the other side, even after those protections,
+[13:58] something can still go to the agent.
+[14:00] So we also protect agent from doing some misaligned activity.
+[14:04] So we protect any kind of thing going outside of agent.
+[14:07] If you didn't want it to be, it can be protected and blocked.
+[14:11] And scope credential is still the least
+[14:15] you can do to block it even before while creating the agent.
+[14:18] So they don't have any activity they can do,
+[14:21] which you didn't want them to do.
+[14:23] Yeah, if you want to build your own agent XWAMS and run the company via that, I think
+[14:32] these are some of the things that we have seen that works pretty well, some of the patterns,
+[14:36] to conclude them.
+[14:38] One surface per agent, you don't want to have multiple agents looking at the same surface
+[14:44] area because that can kind of conflict the context.
+[14:48] You want to, as I was mentioning, you want to give as much apps connectivity to your
+[14:52] agents so that they can take the right, they can get the right context and take the right
+[14:57] action and like a firewall is a must to protect them from doing something malicious.
+[15:03] Yeah. To conclude, attackers already run swarms of agents, run yours with connectivity and
+[15:10] a firewall so that they can protect you and do a lot more for your company. That's it,
+[15:16] I can take questions if there are any.
+[15:20] So there are parent agents.
+[15:23] So whatever kind of essentially they
+[15:26] want to share with the child agent, they can do that.
+[15:29] But the research is done by the child agent.
+[15:31] So if they want to share something
+[15:33] with the parent agent that they want to,
+[15:36] different child agents want to combine,
+[15:37] the parent agent can take that call.
+[15:40] That's how we have done.
+[15:41] But there are a lot of ways in which now agents to agent
+[15:44] are also communicating via different message protocol.
+[15:46] So that is something like codec supports directly,
+[15:51] so that's also worth exploring.
+[15:53] Just to follow up on that question that was asked,
+[15:58] each of agents are seeing one system, for instance,
+[16:01] humation, and some attacks may require multiple of these
+[16:07] kind of like correlated, those type of things,
+[16:11] And that may not be feasible even for the parent agent
+[16:16] to know about this.
+[16:17] Because a lot of cases, think about the security use cases
+[16:20] that you mentioned.
+[16:21] There may be individual services be fine,
+[16:24] but aggregate would indicate an attack.
+[16:27] How do you deal with those situations?
+[16:29] So what we have done, I can give you that pattern.
+[16:32] And there might be even better patterns out there.
+[16:36] We have surface-based agents as well as pattern-based agents.
+[16:39] So if you find some pattern that has been used
+[16:41] in a particular attack vector,
+[16:45] we use that pattern and create an agent out of that
+[16:47] so that it looks at different surface areas,
+[16:49] but focuses on that pattern.
+[16:51] So it tries to kind of see if there is,
+[16:54] okay, a lot of OAuth activity that is happening
+[16:58] or failed logins that are happening across,
+[17:00] and that is leading to some other thing
+[17:02] in usage pattern in D-Drog.
+[17:04] So it kind of combines all of that
+[17:06] and looks at those specific type of patterns.
+[17:08] So it's like surface area based agents and pattern based agents in addition.
+[17:11] And these patterns are still using LLM to make decisions?
+[17:15] Yeah, yeah, yeah.
+[17:16] Because a lot of these kind of patterns are still non-deterministic.
+[17:20] They're not deterministic.
+[17:21] Whatever is deterministic is converted to code.
+[17:24] But whatever is non, like a lot of this is non-deterministic,
+[17:26] which you have to figure out on the fly.
+[17:28] Hey, you had the slide about coding workflows, work with agents.
+[17:33] Then you had all the kind of like fuzzier business workflows as well.
+[17:36] and then you showed some workflows
+[17:38] for go-to-market and marketing.
+[17:40] How are you determining if those workflows
+[17:43] are coming out correctly or if they're,
+[17:46] for your marketing, how do you determine
+[17:47] if something's a good marketing material
+[17:49] or if it's kind of sloppy?
+[17:50] Have you found some ways to try to automate that?
+[17:53] And how do you keep making those things better over time?
+[17:57] So yeah, I think that's an important thing
+[17:59] that I probably missed in the slides,
+[18:01] but all of them are following the same thread.
+[18:04] So as in when we get feedback, they have some sort of memory
+[18:09] that gets logged into, okay, these are the things
+[18:11] that you shouldn't do.
+[18:12] It can be converted to skills.
+[18:14] There were a lot of skills of how at Composio we write
+[18:18] and how the communication should be.
+[18:20] And those get regularly updated via human feedback.
+[18:24] So whenever some action is about to be done,
+[18:27] a human is tagged, they can quickly review
+[18:29] some of the patterns and reply, okay,
+[18:31] this is how you should change.
+[18:34] this is my feedback and that feedback is incorporated in the main thread.
+[18:38] So you like have people kind of give their feedback and then someone is reviewing that
+[18:43] and kind of determining like what's get, what gets merged into like the master profile or?
+[18:48] Yes, sort of.
+[18:49] Gotcha.
+[18:50] So the swarm of agents, what are the cost implications if you are just keep adding more
+[18:55] and more agents and all of them are using tokens and so forth?
+[18:59] Yeah, that, that's a pretty good question.
+[19:01] I think it's still a fraction of salary cost if I think about it, like human cost.
+[19:10] So I think, like, I mean, there was some stat where I think different companies have different
+[19:17] percentage of, like, human capex, human opex that they're, like, kind of spending in salaries
+[19:24] versus, like, AI opex.
+[19:27] I think it's kind of like varying and like enterprises like fortune 500 it's like 0.1%
+[19:33] and like companies like stripe which are pretty tech friendly it's like somewhere around like
+[19:37] 10-ish percentage like ranges so I think like if I think about it like it's still like kind of
+[19:44] a fraction for us unless it becomes like more than 50% I don't think it's like that's actually
+[19:49] a question what would be the criteria to kind of like decide about like should I have more agents
+[19:54] or not?
+[19:57] Obviously, you have to optimize
+[19:58] from time to time to reduce their cost
+[20:00] because they are costly.
+[20:01] The tokens are costly.
+[20:03] But the way we think about it
+[20:06] is like, yeah,
+[20:08] I think because we are a startup,
+[20:09] very honestly,
+[20:11] we have to think more from
+[20:13] productivity of
+[20:15] per employee perspective
+[20:17] because we are always resource constrained
+[20:18] in terms of hiring is more costly
+[20:21] for me than adding one more agent swarm.
+[20:25] So that's the way we make our decisions.
+[20:28] Like, OK, if I can make, if I can add an agent swarm
+[20:30] to kind of like instead of hiring someone,
+[20:33] that's easier and better for us.
+[20:35] Thanks for taking the question.
+[20:38] Have you found that costs attributable to your swarm?
+[20:44] Do they scale linearly in swarm size?
+[20:46] Or are there tricks to make it scale sublinearly?
+[20:49] Or because of orchestration, it's like,
+[20:51] more than linear?
+[20:53] Like, how do you think about that?
+[20:55] Like, it's about cost, right?
+[20:57] Yeah.
+[20:57] Sort of like a follow-up to that one.
+[21:00] Yeah, I think a lot of, like,
+[21:01] so I was mentioning about our,
+[21:03] like, sort of like a combination of research agent
+[21:05] and that updating the core agent, right?
+[21:08] So in those cases, like, I've seen, like,
+[21:09] we started with, let's say, 10 agents in the swarm.
+[21:12] And then, like, automatically,
+[21:13] because research agent was continuously researching
+[21:15] and coming up with new ideas,
+[21:17] it escalated, like, pretty, like,
+[21:19] like sort of like I would say still like linearly but like the linear was like every day we were adding like
+[21:25] Three to four new agents in that workflow which means like over a month like there are a lot more agents in the whole like song
+[21:31] Like obviously it will kind of like plateau at some point where like there won't be that many new ideas
+[21:36] but
+[21:38] Like a lot of these agent swarms can get pretty costly pretty fast
+[21:41] So you have to from time and time go and optimize them
+[21:44] There might be duplicates that the agent introduced which like you have to kind of like okay
+[21:48] These are almost the same agents. You don't need both of them
+[21:50] So you just like kind of reduce that like redundancy and optimize it

@@ -1,5 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import type { HotTopic } from "@/lib/types";
+import { getDomain } from "@/lib/utils";
 
 export interface SeoStory {
   story_id?: string;
@@ -15,6 +17,7 @@ export interface SeoSnapshot {
   tldr: string[];
   tldr_he: string[];
   stories: SeoStory[];
+  hot: HotTopic[];
 }
 
 // Read the latest daily JSON at build time so the static HTML contains
@@ -35,6 +38,7 @@ export function loadLatestSnapshot(date?: string): SeoSnapshot {
           date?: string;
           briefing?: { tldr?: string[]; news_items?: SeoStory[] };
           briefing_he?: { tldr_he?: string[] };
+          hot?: HotTopic[];
         };
         const stories = raw.briefing?.news_items || [];
         if (stories.length > 0) {
@@ -43,6 +47,7 @@ export function loadLatestSnapshot(date?: string): SeoSnapshot {
             tldr: raw.briefing?.tldr || [],
             tldr_he: raw.briefing_he?.tldr_he || [],
             stories,
+            hot: raw.hot || [],
           };
         }
       } catch {
@@ -52,7 +57,7 @@ export function loadLatestSnapshot(date?: string): SeoSnapshot {
   } catch {
     /* fall through */
   }
-  return { date: "", tldr: [], tldr_he: [], stories: [] };
+  return { date: "", tldr: [], tldr_he: [], stories: [], hot: [] };
 }
 
 // Off-screen but in the DOM so search/AI crawlers can read it. The same
@@ -68,6 +73,7 @@ export function SeoSnapshotBlock({ snapshot, lang = "en", title }: { snapshot: S
         intro:
           "הסיכום היומי של החדשות החשובות ביותר ב-AI: פריצות דרך, השקות, מימון ורגולציה — לתעשייה, מפתחים, מייסדים ומשקיעים.",
         tldrLabel: "תקציר",
+        hotLabel: "על מה מדברים היום",
         storiesLabel: "הסיפורים של היום",
         vendorLabel: "ספק",
       }
@@ -76,6 +82,7 @@ export function SeoSnapshotBlock({ snapshot, lang = "en", title }: { snapshot: S
         intro:
           "The day's most important AI news: breakthroughs, releases, funding, and policy — curated for developers, founders, and investors.",
         tldrLabel: "TL;DR",
+        hotLabel: "What's hot today",
         storiesLabel: "Today's Stories",
         vendorLabel: "Vendor",
       };
@@ -109,6 +116,21 @@ export function SeoSnapshotBlock({ snapshot, lang = "en", title }: { snapshot: S
           <ul>
             {tldrList.map((line, i) => (
               <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {snapshot.hot.length > 0 && (
+        <section>
+          <h2>🔥 {t.hotLabel}</h2>
+          <ul>
+            {snapshot.hot.slice(0, 8).map((h) => (
+              <li key={h.topic}>
+                {(isHe && h.topic_he) || h.topic}
+                {h.links.slice(0, 2).map((l) => (
+                  <span key={l.url}> <a href={l.url} rel="noopener noreferrer">{getDomain(l.url)}</a></span>
+                ))}
+              </li>
             ))}
           </ul>
         </section>

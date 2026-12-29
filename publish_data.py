@@ -143,7 +143,10 @@ def _translate_he(texts: list, max_chars: int = 500) -> list:
     """
     if not texts:
         return []
-    numbered = "\n".join(f"{i+1}. {(t or '')[:max_chars]}" for i, t in enumerate(texts))
+    # One line per item: a numbered list inside a post ("1. Building benchmarks")
+    # otherwise reads as item 1 and overwrites it (2026-12-29: LlamaIndex's
+    # LinkedIn list landed on Swami's post).
+    numbered = "\n".join(f"{i+1}. {' '.join((t or '')[:max_chars].split())}" for i, t in enumerate(texts))
     prompt = (f"Translate these {len(texts)} items to Hebrew. "
               "Return ONLY the translations, numbered the same way, no explanations:\n\n" + numbered)
 
@@ -167,7 +170,9 @@ def _translate_he(texts: list, max_chars: int = 500) -> list:
             m = re.match(r"^(\d+)\.\s*(.*)$", line)
             if m:
                 n = int(m.group(1))
-                if 1 <= n <= len(texts):
+                # Items only move forward; a lower number is a list inside the
+                # current translation, i.e. a continuation.
+                if 1 <= n <= len(texts) and (cur is None or n - 1 > cur):
                     cur = n - 1
                     out[cur] = m.group(2).strip()
                     continue

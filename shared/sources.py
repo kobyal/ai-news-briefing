@@ -198,9 +198,10 @@ def _check_firecrawl(src: Source, ctx: dict):
     pairs = src.present_keys()
     if not pairs:
         return "off", "no key — no backup article reader"
-    code, txt = _http("https://api.firecrawl.dev/v1/team/credit-usage", {"Authorization": f"Bearer {pairs[0][1]}"})
+    # v1 answers 410 ENDPOINT_REMOVED since ~2026-12 (read as "token invalid").
+    code, txt = _http("https://api.firecrawl.dev/v2/team/credit-usage", {"Authorization": f"Bearer {pairs[0][1]}"})
     if code == 200:
-        rem = (json.loads(txt).get("data") or {}).get("remaining_credits")
+        rem = (json.loads(txt).get("data") or {}).get("remainingCredits")
         return ("warn" if rem is not None and rem < 50 else "ok"), f"{rem} credits left"
     return "error", f"HTTP {code} — token invalid, backup article reader is down"
 

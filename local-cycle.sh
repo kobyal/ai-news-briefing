@@ -518,8 +518,11 @@ if [ "$DO_PUSH" -eq 1 ]; then
     # unstyled from 2026-11-08 to 11-15. So: if any local chunk is missing on S3
     # (= the build changed), this run does a full content sync.
     _SIZE_ONLY="--size-only"
+    # `|| true`: under pipefail a failed listing (network blip) killed the whole
+    # run here with nothing logged (2026-12-29 07:30 run: log ends at the [3c]
+    # header). Empty listing = the size-only path, same as before.
     _S3_NEXT=$(aws s3 ls "s3://${S3_BUCKET}/_next/static/" --recursive \
-      --profile "$S3_PROFILE" --region us-east-1 2>/dev/null | awk '{print $4}')
+      --profile "$S3_PROFILE" --region us-east-1 2>/dev/null | awk '{print $4}' || true)
     if [ -n "$_S3_NEXT" ] && (cd web/out && find _next/static -type f) | grep -vxF -f <(echo "$_S3_NEXT") -q; then
       _SIZE_ONLY=""
       echo "  ↻ _next chunks changed — full sync this run (no --size-only)"

@@ -143,7 +143,6 @@ FEEDS = [
     ("https://huggingface.co/api/daily_papers",                            "Hugging Face",  "hf_papers"),
     # ---- Developer community aggregators (high-quality discussion signal) --
     ("https://lobste.rs/t/ai.rss",                                         "Other",         "rss"),
-    ("https://lobste.rs/t/machinelearning.rss",                            "Other",         "rss"),
     ("https://dev.to/feed/tag/ai",                                         "Other",         "rss"),
     ("https://dev.to/feed/tag/llm",                                        "Other",         "rss"),
     ("https://dev.to/feed/tag/machinelearning",                            "Other",         "rss"),

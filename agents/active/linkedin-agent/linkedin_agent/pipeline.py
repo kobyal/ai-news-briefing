@@ -230,6 +230,20 @@ def _process_item(item: dict) -> dict | None:
 # Fallback + output helpers
 # ---------------------------------------------------------------------------
 
+FALLBACK_MAX_AGE_DAYS = 7
+
+
+def _fresh(post: dict) -> bool:
+    """Post dated within FALLBACK_MAX_AGE_DAYS. Each fallback re-saved the day
+    before's posts, so a dead Apify token kept the Nov 9-11 posts on the site for
+    7 weeks (2026-11-14 → 12-29). Undated posts count as stale."""
+    try:
+        d = datetime.strptime(post.get("date", ""), "%B %d, %Y")
+    except ValueError:
+        return False
+    return (datetime.now() - d).days <= FALLBACK_MAX_AGE_DAYS
+
+
 def _load_fallback_posts() -> list[dict]:
     import glob as _glob
     today = _TODAY_ISO()
@@ -242,7 +256,7 @@ def _load_fallback_posts() -> list[dict]:
     for fpath in files[:7]:
         try:
             data = json.loads(Path(fpath).read_text())
-            posts = data.get("briefing", {}).get("linkedin_posts", [])
+            posts = [p for p in data.get("briefing", {}).get("linkedin_posts", []) if _fresh(p)]
             if posts:
                 day = os.path.basename(os.path.dirname(fpath))
                 print(f"  ↩  Fallback: using {len(posts)} posts from {day}")

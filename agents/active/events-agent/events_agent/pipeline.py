@@ -113,16 +113,22 @@ TAGS = ["ai", "agents", "cloud", "aws", "google", "microsoft", "nvidia", "anthro
 
 def _get(url: str, timeout: int = 20, retries: int = 2) -> requests.Response | None:
     """GET with a retry on transient network errors; None on final failure so
-    a flaky source degrades to 0 events instead of raising."""
+    a flaky source degrades to 0 events instead of raising. Non-200s are
+    logged so a dead source shows its status instead of a silent 0."""
+    status = "no response"
     for attempt in range(retries + 1):
         try:
             r = requests.get(url, headers=UA, timeout=timeout)
             if r.status_code < 500:
+                if r.status_code != 200:
+                    print(f"    ✗ HTTP {r.status_code} {url[:120]}")
                 return r
-        except (requests.Timeout, requests.ConnectionError):
-            pass
+            status = f"HTTP {r.status_code}"
+        except (requests.Timeout, requests.ConnectionError) as e:
+            status = type(e).__name__
         if attempt < retries:
             time.sleep(3 * (attempt + 1))
+    print(f"    ✗ {status} {url[:120]}")
     return None
 
 
@@ -400,20 +406,19 @@ def fetch_aws_experience() -> list[dict]:
 
 
 def _meetup_group(urlname: str, source: str) -> list[dict]:
-    # Group pages render events client-side; www.meetup.com/gql2 accepts a raw
-    # (non-persisted) query without auth. Only ACTIVE (= upcoming) events.
-    q = ('query($u:String!){groupByUrlname(urlname:$u){name timezone events(first:30,filter:{status:ACTIVE})'
-         '{edges{node{title dateTime eventUrl eventType description venue{name city country} feeSettings{amount}}}}}}')
-    try:
-        r = requests.post("https://www.meetup.com/gql2", json={"query": q, "variables": {"u": urlname}},
-                          headers={**UA, "Content-Type": "application/json"}, timeout=20)
-    except requests.RequestException:
+    # The group's /events/ page carries its events in __NEXT_DATA__ (Apollo
+    # state), like the keyword search. gql2 started answering 403 on 2026-11-29.
+    # Only ACTIVE (= upcoming) events; the page also lists recent PAST ones.
+    r = _get(f"https://www.meetup.com/{urlname}/events/")
+    if not r or r.status_code != 200:
         return []
-    g = ((r.json() if r.status_code == 200 else {}).get("data") or {}).get("groupByUrlname") or {}
+    apollo = _next_data(r.text).get("props", {}).get("pageProps", {}).get("__APOLLO_STATE__", {})
     out = []
-    for edge in (g.get("events") or {}).get("edges", []):
-        ev = edge.get("node") or {}
-        venue = ev.get("venue") or {}
+    for key, ev in apollo.items():
+        if not key.startswith("Event:") or ev.get("status") != "ACTIVE":
+            continue
+        venue = apollo.get((ev.get("venue") or {}).get("__ref", ""), {})
+        g = apollo.get((ev.get("group") or {}).get("__ref", ""), {})
         online = ev.get("eventType") == "ONLINE"
         rec = _rec(title=ev.get("title"), url=ev.get("eventUrl"), start=ev.get("dateTime", ""),
                    city=venue.get("city", ""), venue=venue.get("name", ""), organizer=g.get("name", ""),

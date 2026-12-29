@@ -21,9 +21,55 @@ VOICE = os.environ.get("BLUETTS_VOICE_HE", "adam")
 LEXICON = Path(__file__).with_name("he_tts_lexicon.json")
 
 
+_ONES = ["", "אחת", "שתיים", "שלוש", "ארבע", "חמש", "שש", "שבע", "שמונה", "תשע"]
+_TEENS = ["עשר", "אחת עשרה", "שתים עשרה", "שלוש עשרה", "ארבע עשרה", "חמש עשרה",
+          "שש עשרה", "שבע עשרה", "שמונה עשרה", "תשע עשרה"]
+_TENS = ["", "", "עשרים", "שלושים", "ארבעים", "חמישים", "שישים", "שבעים", "שמונים", "תשעים"]
+_HUNDREDS = ["", "מאה", "מאתיים", "שלוש מאות", "ארבע מאות", "חמש מאות",
+             "שש מאות", "שבע מאות", "שמונה מאות", "תשע מאות"]
+_SCALE = {"T": "טריליון", "B": "מיליארד", "M": "מיליון"}
+
+
+def _he_number(n: int) -> str:
+    """0-999 as Hebrew words ("חמש מאות ועשרים")."""
+    if n == 0:
+        return "אפס"
+    parts = [_HUNDREDS[n // 100]] if n >= 100 else []
+    r = n % 100
+    if 10 <= r < 20:
+        parts.append(_TEENS[r - 10])
+    else:
+        parts += [w for w in (_TENS[r // 10], _ONES[r % 10]) if w]
+    if len(parts) > 1:
+        parts[-1] = "ו" + parts[-1]
+    return " ".join(parts)
+
+
+def _expand_scaled(m: re.Match) -> str:
+    whole, frac, scale = m.group(1), m.group(2), _SCALE[m.group(3).upper()]
+    if int(whole) > 999:
+        return m.group(0)
+    if not frac and whole == "1":
+        return scale
+    if not frac and whole == "2":
+        return f"שני {scale}"
+    words = _he_number(int(whole))
+    if frac:
+        words += " נקודה " + " ".join(_he_number(int(d)) for d in frac)
+    return f"{words} {scale}"
+
+
+def expand_numbers(text: str) -> str:
+    """"1.8T" / "500B" / "7M" → Hebrew words: the voice read 500B as "5.0.0 בי"
+    and 3.6T as "3.60" (cicero's whisper check, 2026-12-29)."""
+    return re.sub(r"(?<![A-Za-z0-9.])(\d{1,3})(?:\.(\d+))?([TBM])(?![A-Za-z0-9])", _expand_scaled, text)
+
+
 def apply_lexicon(text: str) -> str:
     """Respell English brand names the Hebrew voice mangles ("Anthropic" came
-    out as "N-THrapic"). Map lives in he_tts_lexicon.json; audio text only."""
+    out as "N-THrapic"). Map lives in he_tts_lexicon.json; audio text only.
+    An empty value drops the term (and any "()" it leaves)."""
+    text = expand_numbers(text)
     try:
         terms = {k: v for k, v in json.loads(LEXICON.read_text(encoding="utf-8")).items() if not k.startswith("_")}
     except Exception:
@@ -32,7 +78,8 @@ def apply_lexicon(text: str) -> str:
         return text
     pattern = re.compile(r"(?<![A-Za-z])(" + "|".join(re.escape(k) for k in sorted(terms, key=len, reverse=True)) + r")(?![A-Za-z])", re.I)
     lower = {k.lower(): v for k, v in terms.items()}
-    return pattern.sub(lambda m: lower[m.group(1).lower()], text)
+    text = pattern.sub(lambda m: lower[m.group(1).lower()], text)
+    return re.sub(r" ?\(\s*\)", "", text)
 
 
 def synthesize(text: str, out_path: Path, voice: str = VOICE, lang: str = "he") -> bool:

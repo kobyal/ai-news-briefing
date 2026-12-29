@@ -591,22 +591,22 @@
   <!-- ══════════════════════════════════════════════════════
        AWS TOPOLOGY
   ══════════════════════════════════════════════════════ -->
-  <div class="section-title">AWS Infrastructure (optional enrichment)</div>
+  <div class="section-title">AWS Infrastructure</div>
   <div class="aws-grid">
     <div class="aws-card">
       <div class="aws-icon">⚡</div>
-      <h5>Lambda: ai-news-ingest</h5>
-      <p>Reads <code>docs/data/DATE.json</code> from GH Pages → DynamoDB + CloudFront invalidation. Invoked after each push.</p>
+      <h5>Lambda: ai-news-ingest (retired)</h5>
+      <p>Retired 2026-09-29: the site is static-first; <code>local-cycle.sh</code> publishes <code>/data/*.json</code> to S3 and invalidates CloudFront itself.</p>
     </div>
     <div class="aws-card">
       <div class="aws-icon">🗄️</div>
-      <h5>DynamoDB</h5>
-      <p>Story archive indexed by date + story ID. Powers <code>/story/[id]</code> and archive routes.</p>
+      <h5>DynamoDB (legacy)</h5>
+      <p>Old story archive, no longer fed since the ingest retired. <code>/story/[id]</code> and archive routes are static, built from <code>/data/*.json</code>.</p>
     </div>
     <div class="aws-card">
       <div class="aws-icon">🌐</div>
-      <h5>Lambda: ai-news-api</h5>
-      <p>Serves <code>/api/stories</code>, <code>/api/archive</code>, <code>/api/story/:id</code> from DynamoDB.</p>
+      <h5>Lambda: ai-news-api (retired)</h5>
+      <p>Retired with the ingest; the frontend reads static <code>/data/*.json</code> instead of <code>/api/*</code>. CDK still in <code>infra/</code>.</p>
     </div>
     <div class="aws-card">
       <div class="aws-icon">🪣</div>

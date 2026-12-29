@@ -8,8 +8,9 @@ Steps
 4. Find latest JSON from tavily-news-agent/output/     (source: "tavily")
 5. Load social data from twitter-agent/output/ (people + trending); falls
    back to inactive/xai-twitter-agent/output/ if present
-6. Call Claude Sonnet via Perplexity Agent API to merge + deduplicate stories
-7. Call Claude Haiku to translate the merged briefing to Hebrew
+6. Merge + deduplicate stories with Claude via shared/anthropic_cc (`claude -p` on the
+   subscription, Bedrock fallback; MERGER_WRITER_MODEL)
+7. Translate the merged briefing to Hebrew the same way (MERGER_TRANSLATOR_MODEL)
 8. Build and save HTML with a distinct gold/combined theme
 """
 import json

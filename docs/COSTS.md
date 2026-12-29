@@ -39,7 +39,7 @@ Same agents, but `MERGER_VIA_CLAUDE_CODE=1` routes the four Anthropic calls thro
 | tavily-news-agent | — (Opus 5.5 via subscription; Tavily search on free keys) | $0.0000 |
 | perplexity-news-agent | research step: Claude Haiku 4.5 via Perplexity web search (writer/translator on subscription) | ~$0.25–0.33 |
 | adk-news-agent | Google Gemini 3.8 Flash + Search grounding | ~$0.03 |
-| linkedin-agent | Apify actor (free plan, $5/month cap) | ~$0.02 |
+| linkedin-agent | Apify actor (free plan, $5/month cap) | $0 — token broken since mid-Nov 2026 (no posts; section hidden) |
 | **TOTAL** | | **~$0.30–0.40** |
 
 The `usage_*.json` log records `via=subscription` and `cost_usd=0.0` for these calls — that's how the email's `TOKEN USAGE` panel shows agents as `via=sub` (green) with a `~$X saved` column.

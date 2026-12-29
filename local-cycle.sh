@@ -38,7 +38,7 @@ fi
 # `pip` — keeps install + run on the same Python.
 # Prefer the repo's Python 3.14 venv (.venv — all per-agent deps, 2026-09-28;
 # a venv also sidesteps Homebrew's PEP 668 block on system pip installs).
-# Rebuild: python3.14 -m venv .venv && rm "$DEPS_MARKER" (step [0/6] reinstalls).
+# Rebuild: python3.14 -m venv .venv && rm "$DEPS_MARKER" (step [deps] reinstalls).
 if [ -x "$ROOT/.venv/bin/python" ]; then
   PYTHON_BIN="$ROOT/.venv/bin/python"
 elif command -v python3.11 >/dev/null 2>&1; then
@@ -219,10 +219,10 @@ if [ -f "$DEPS_MARKER" ]; then
 fi
 
 if [ -f "$DEPS_MARKER" ] && [ "$deps_stale" -eq 0 ]; then
-  echo "[0/6] Per-agent deps already installed today — skipping (marker: $DEPS_MARKER)"
+  echo "[deps] Per-agent deps already installed today — skipping (marker: $DEPS_MARKER)"
   echo "      Force re-install: rm '$DEPS_MARKER'"
 else
-  echo "[0/6] Ensuring per-agent deps are installed (mirrors CI)..."
+  echo "[deps] Ensuring per-agent deps are installed (mirrors CI)..."
   # Without this, missing tavily-python / exa-py / etc silently fall back to
   # empty results and the agents look "broken" when actually their package
   # just wasn't in the local Python. CI installs these in daily_briefing.yml;
@@ -252,7 +252,7 @@ else
   echo "  ✓ Deps marker written: $DEPS_MARKER"
 fi
 
-# Loud validation: even when [0/6] reports "already installed", confirm the
+# Loud validation: even when [deps] reports "already installed", confirm the
 # critical imports actually resolve under $PYTHON_BIN. Without this the
 # pipeline burns 20+ min before silently dropping ADK / Perplexity in [1/6].
 echo "  Validating critical imports under $PYTHON_BIN..."

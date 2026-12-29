@@ -1,4 +1,4 @@
-"""discover → research → write (HE, EN) → media → publish. Weekly, standalone (not in local-cycle)."""
+"""discover → research → write (HE, EN) → media → publish. Runs daily in local-cycle.sh [3b] (BLOG_TIME_BUDGET_S, non-blocking)."""
 from __future__ import annotations
 
 import argparse

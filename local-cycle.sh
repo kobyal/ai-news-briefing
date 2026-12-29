@@ -155,6 +155,30 @@ set +a
 unset ANTHROPIC_API_KEY
 export MERGER_VIA_CLAUDE_CODE=1
 
+# Subscription → Bedrock fallback (2026-12-15: subscription lapsed, launchd's
+# bare `claude -p` returned "Not logged in" → whole run would have died).
+# Probe the subscription with a 1-line call; if it doesn't answer OK, switch
+# every `claude -p` in this run to Bedrock (sandbox-36, eu-west-1). Skipped
+# when already in Bedrock mode (manual run from a claude-bedrock session).
+# Plain Bedrock, no Mantle/[1m]: shared/anthropic_cc strips CLAUDE_CODE_USE_MANTLE.
+if [ "${CLAUDE_CODE_USE_BEDROCK:-0}" != "1" ]; then
+  _SUB_PROBE=$(env -u CLAUDECODE perl -e 'alarm 120; exec @ARGV' claude -p --strict-mcp-config "reply with just OK" </dev/null 2>&1 || true)
+  if grep -q '^OK' <<<"$_SUB_PROBE"; then
+    echo "Claude: subscription OK"
+  else
+    echo "⚠ Claude subscription unavailable (${_SUB_PROBE%%$'\n'*}) → falling back to Bedrock"
+    export CLAUDE_CODE_USE_BEDROCK=1
+    export AWS_PROFILE="${CLAUDE_BEDROCK_PROFILE:-aws-sandbox-personal-36}"
+    export AWS_REGION="${CLAUDE_BEDROCK_REGION:-eu-west-1}"
+    export ANTHROPIC_MODEL="eu.anthropic.claude-opus-5-5"
+    export ANTHROPIC_DEFAULT_OPUS_MODEL="eu.anthropic.claude-opus-5-5"
+    export ANTHROPIC_DEFAULT_SONNET_MODEL="eu.anthropic.claude-sonnet-5-5"
+    export ANTHROPIC_DEFAULT_HAIKU_MODEL="eu.anthropic.claude-haiku-5-5"
+    aws sts get-caller-identity --profile "$AWS_PROFILE" >/dev/null 2>&1 \
+      || echo "✗ AWS SSO for $AWS_PROFILE expired — Bedrock calls will fail (run: aws sso login --profile $AWS_PROFILE)"
+  fi
+fi
+
 # Bedrock mode: `claude -p` rejects short model names ("claude-opus-4-8" → 400
 # "model identifier is invalid"). Detect and pass the full Bedrock ID instead.
 # Without this, merger fails (rc=1, empty stderr) and QA's 20+ LLM judges all

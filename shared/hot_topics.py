@@ -1,6 +1,7 @@
-"""External "what's hot" input (2026-12-27): cicero (Koby's WhatsApp-room
-assistant) drops data/hot/<YYYY-MM-DD>.json before the 04:45 run, built from
-AI WhatsApp groups + LinkedIn/X scans — topics and links only, no names.
+"""External "what's hot" input: data/hot/<YYYY-MM-DD>.json, written by
+agents/active/hot-agent as step [0/6] of local-cycle.sh (since 2026-12-29;
+before that cicero, Koby's WhatsApp-room assistant, dropped it nightly) from
+the AI WhatsApp groups + X/LinkedIn/RSS — topics and links only, no names.
 
     {"date": "2026-12-28", "source": "external-hot", "generated_at": "...",
      "topics": [{"topic": "...", "vendor": "anthropic", "rank": 1,

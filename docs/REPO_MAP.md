@@ -14,7 +14,8 @@ unless listed under "kept for a decision").
 | manual only | `.github/workflows/daily_briefing.yml`, `email_only.yml` | cloud fallback; cron lines are commented out |
 
 ```
-local-cycle.sh ─┬─ run_all.py ──── agents/active/{adk,perplexity,rss,tavily,article-reader,
+local-cycle.sh ─┬─ agents/active/hot-agent  ([0/6] → data/hot/<date>.json, read by merger + publish_data)
+                ├─ run_all.py ──── agents/active/{adk,perplexity,rss,tavily,article-reader,
                 │                   youtube,github,twitter,linkedin,merger}
                 ├─ publish_data.py ── shared/{image_fallback,tldr_binding,story_id,channels,…}
                 ├─ scripts/{mirror_og_images,fetch_podcasts,fetch_hot_tools,build_search_index,ping_indexnow}
@@ -29,7 +30,7 @@ local-cycle.sh ─┬─ run_all.py ──── agents/active/{adk,perplexity,r
 | Path | Verdict | Notes |
 |---|---|---|
 | `local-cycle.sh`, `run_all.py`, `publish_data.py`, `send_email.py` | LIVE | the four entry points |
-| `agents/active/*` (14) | LIVE | resolved by name via `shared.repo_root.agent_dir` |
+| `agents/active/*` (15) | LIVE | resolved by name via `shared.repo_root.agent_dir` |
 | `agents/inactive/exa-news-agent` | kept | works, free credits, not wired — candidate extra source |
 | `agents/inactive/xai-twitter-agent` | kept | backup if the X cookie scraper dies (`--only xai`) |
 | `shared/` (21 modules) | LIVE | all imported; `gmail_send.py` was untracked until 2026-11-06 |

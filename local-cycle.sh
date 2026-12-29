@@ -290,6 +290,16 @@ then
 fi
 
 echo
+# Hot topics (data/hot/<date>.json) from the AI WhatsApp groups + X/LinkedIn/RSS —
+# before [1/6] because the merger reads it. Non-blocking: no file = no hot block today.
+echo "[0/6] hot-agent..."
+if "$PYTHON_BIN" agents/active/hot-agent/run.py --date "$DATE" >"logs/hot-${DATE}.log" 2>&1; then
+  echo "  ✓ hot-agent: $(grep -E '✓ (wrote|already)' "logs/hot-${DATE}.log" | tail -1 | sed 's/^ *//')"
+else
+  echo "  ⚠ hot-agent failed (skipping; see logs/hot-${DATE}.log)"
+fi
+
+echo
 echo "[1/6] Running pipeline via subscription (claude -p / Opus 5.5)..."
 "$PYTHON_BIN" run_all.py --skip xai
 

@@ -28,7 +28,7 @@ Refresh this page when a decision or a balance changes materially.
 | Source agent | Stories carrying its URL | Sole source | Cost |
 |---|---|---|---|
 | Perplexity (Sonar) | 59 (50%) | **47 (40%)** | ~$5.6/mo |
-| RSS (+ Reddit) | 36 (31%) | **19 (16%)** | $0 — Reddit part returns 0 daily since 12-22 |
+| RSS (+ Reddit) | 36 (31%) | **19 (16%)** | $0 (+ ~$2.5/mo Apify for Reddit since 12-29; the Reddit part returned 0 daily 12-22 → 12-29) |
 | Tavily | 32 (27%) | 17 (15%) | $0 (3 free keys) |
 | ADK / Gemini | 11 (9%) | 2 (2%) | ~₪21/mo — failed twice that week (was 34/14 in Nov) |
 | article-reader (Jina) | 0 | 0 | free tier — runs in parallel with the collectors, so it reads articles that don't get published |
@@ -47,7 +47,7 @@ section is empty) · events 37–40 · merger writes 11–35 stories/day.
 | Tavily | tavily-news-agent + URL enrichment | 3 × free Researcher (1,000/mo each) · app.tavily.com | rotation healthy |
 | Serper | Tavily fallback | free 2,500 queries · serper.dev | **not set up yet** (`SERPER_API_KEY`) |
 | RSS / HN / HF papers | rss-news-agent (~110 feeds) | free | — |
-| Reddit (Arctic Shift) | rss-news-agent | free, no auth | ~20 posts/day |
+| Reddit | rss-news-agent — Arctic Shift (free) when up; else Apify `apify~reddit-scraper` (since 2026-12-29: reddit.com blocks this Mac's IP, Arctic Shift down) | Apify $0.004/post, 12 subs × top-2/day, once a day (later slots reuse `output/<date>/reddit_apify.json`), capped $0.20/run | ~20 posts/day, ~$2.5/mo |
 | Jina Reader | shared/article_reader (merger reads full text) | free no-key mode · jina.ai | both keys 402 — by design now |
 | Firecrawl | article_reader backup | free 1,000 credits/mo · firecrawl.dev | key fixed 2026-11-06 |
 | Apify | linkedin-agent (31 profiles) — account `kobyal`, token "aibriefing" (`APIFY_API_TOKEN`) | free $5/mo · console.apify.com | $0 of $5 on 12-29. **Token expires 2027-12-30 — renew before then** (the old value was another account's token → 401 since mid-Nov) |

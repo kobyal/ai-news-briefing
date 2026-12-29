@@ -535,6 +535,99 @@ def _fetch_reddit_hot(url: str, since: datetime, max_items: int = 15) -> List[di
     return articles[:max_items]
 
 
+# Reddit fallback while Arctic Shift is down (2026-12-29): reddit.com refuses
+# anonymous RSS/JSON from this Mac, so the official Apify actor fetches from
+# Apify's IPs (same APIFY_API_TOKEN as linkedin-agent, free $5/mo credit).
+# $0.004/post, compute included: 12 subs × top-2 of the day ≈ $0.10/run (~$2.5/mo),
+# hard-capped per run, and called once a day — later slots reuse the cache.
+_APIFY_REDDIT_ACTOR = "apify~reddit-scraper"
+_APIFY_REDDIT_SUBS = ["LocalLLaMA", "MachineLearning", "ClaudeAI", "Anthropic", "OpenAI", "ChatGPT",
+                      "singularity", "artificial", "GoogleGemini", "aws", "AINews", "MLOps"]
+_APIFY_REDDIT_PER_SUB = 2  # 3 = $0.13/run → ~$4.7/mo with LinkedIn, too close to the $5 credit
+_APIFY_REDDIT_MAX_USD = 0.20
+
+
+def _arctic_up() -> bool:
+    """One cheap probe, so a down Arctic Shift costs one request, not 24 failures."""
+    try:
+        r = _requests.get(_ARCTIC_SEARCH_URL, params={"subreddit": "MachineLearning", "limit": 1},
+                          headers=_REDDIT_HEADERS, timeout=10)
+        return r.ok and isinstance(r.json().get("data"), list)
+    except Exception:
+        return False
+
+
+def _fetch_reddit_apify() -> List[dict]:
+    """Top posts of the day via Apify, in _fetch_reddit_hot's article shape."""
+    import json as _json
+    import os as _os
+    from pathlib import Path as _Path
+    cache = _Path(__file__).resolve().parents[1] / "output" / datetime.now().strftime("%Y-%m-%d") / "reddit_apify.json"
+    if cache.exists():
+        raw = _json.loads(cache.read_text(encoding="utf-8"))
+        print(f"  [Reddit/Apify] reusing today's {len(raw)} posts (no new run)")
+    else:
+        token = _os.environ.get("APIFY_API_TOKEN")
+        if not token:
+            print("  [Reddit/Apify] APIFY_API_TOKEN not set — no Reddit today")
+            return []
+        h = {"Authorization": f"Bearer {token}"}
+        max_items = len(_APIFY_REDDIT_SUBS) * _APIFY_REDDIT_PER_SUB
+        try:
+            run = _requests.post(
+                f"https://api.apify.com/v2/acts/{_APIFY_REDDIT_ACTOR}/runs",
+                params={"waitForFinish": 240, "maxItems": max_items, "maxTotalChargeUsd": _APIFY_REDDIT_MAX_USD},
+                headers=h, timeout=300,
+                json={"scrapeMode": "posts", "communityNames": _APIFY_REDDIT_SUBS, "communitySort": "top",
+                      "communityTimeFilter": "day", "maxPostsPerCommunity": _APIFY_REDDIT_PER_SUB,
+                      "includeNsfw": False},
+            ).json()["data"]
+            for _ in range(30):  # waitForFinish can return early
+                if run["status"] not in ("READY", "RUNNING"):
+                    break
+                time.sleep(5)
+                run = _requests.get(f"https://api.apify.com/v2/actor-runs/{run['id']}", headers=h, timeout=30).json()["data"]
+            raw = _requests.get(f"https://api.apify.com/v2/datasets/{run['defaultDatasetId']}/items",
+                                headers=h, timeout=60).json()
+        except Exception as e:
+            print(f"  [Reddit/Apify] error: {e}")
+            return []
+        print(f"  [Reddit/Apify] {run['status']}: {len(raw)} posts, ${run.get('usageTotalUsd') or 0:.3f}")
+        if raw:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(_json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+
+    articles = []
+    for post in raw:
+        title, url = post.get("title") or "", post.get("url") or ""
+        if not title or "/comments/" not in url or post.get("isPinned") or post.get("isNsfw"):
+            continue
+        sub = post.get("communityName") or ""
+        score, num_comments = int(post.get("score") or 0), int(post.get("commentCount") or 0)
+        try:
+            pub = datetime.fromisoformat(post["createdAt"].replace("Z", "+00:00"))
+        except (KeyError, ValueError, AttributeError):
+            pub = None
+        urls = [url]
+        ext = post.get("contentUrl") or ""
+        if ext.startswith("http") and "reddit.com" not in ext and "redd.it" not in ext:
+            urls.append(ext)
+        articles.append({
+            "vendor":         _infer_vendor(title, (post.get("body") or "")[:500], "Other"),
+            "headline":       title,
+            "published_date": pub.strftime("%B %d, %Y") if pub else "Date unknown",
+            "summary":        f"r/{sub} — {score:,} upvotes, {num_comments:,} comments.",
+            "urls":           urls,
+            "_pub_dt":        pub,
+            "_score":         num_comments,
+            "_upvotes":       score,
+            "_num_comments":  num_comments,
+            "_is_community":  True,
+            "subreddit":      sub,
+        })
+    return articles
+
+
 # ---------------------------------------------------------------------------
 # Main fetch entry point
 # ---------------------------------------------------------------------------
@@ -563,9 +656,14 @@ def fetch_all(lookback_days: int = 3) -> tuple[List[dict], List[dict]]:
     for url, vendor_tag, feed_type in FEEDS:
         tasks.append((url, vendor_tag, feed_type))
 
+    arctic = _arctic_up()
+    if not arctic:
+        print("  [Reddit] Arctic Shift down — using Apify instead of the reddit_arctic feeds")
+        tasks = [t for t in tasks if t[2] != "reddit_arctic"]
+
     LAST_FEED_HEALTH.clear()
     LAST_FEED_HEALTH.update({"total": len(tasks), "errors": [], "empty": []})
-    all_articles = []
+    all_articles = [] if arctic else _fetch_reddit_apify()
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = {}
         for url, vendor_tag, feed_type in tasks:

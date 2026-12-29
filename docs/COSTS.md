@@ -26,7 +26,7 @@ Measured **2026-04-24** with `python3 run_all.py --skip xai`.
 | adk-news-agent | Google Gemini 2.5 Flash | 158,289 | 30,669 | $0.0420 |
 | **TOTAL** | | | | **$1.0109** |
 
-Free-tier / no-LLM agents (twitter scrape, RSS feeds, Reddit Arctic Shift, GitHub Trending, YouTube, Jina, Firecrawl, Apify): **$0** marginal cost.
+Free-tier / no-LLM agents (twitter scrape, RSS feeds, Reddit Arctic Shift (when up — else Apify, ~$0.10/run), GitHub Trending, YouTube, Jina, Firecrawl, Apify): **$0** marginal cost.
 
 ## Current per-run cost — Claude Max subscription path
 

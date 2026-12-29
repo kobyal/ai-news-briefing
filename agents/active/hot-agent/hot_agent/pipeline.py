@@ -11,8 +11,8 @@ public, so everything is fail-closed:
     from those ids, never taken from the model.
   - Links: https only, tracking params stripped, no invite / wa.me / private
     Drive / personal LinkedIn URLs. A topic with no link left is dropped.
-  - Whole-file reject if a WhatsApp sender name, a group name or a phone number
-    appears in the output; a topic that quotes 8+ words of a message is dropped.
+  - A topic is dropped if a WhatsApp sender name, a group name or a phone number
+    appears in it (URLs included), or if it quotes 8+ words of a message.
 On any failure no file is written — the site already handles a missing day.
 
     python agents/active/hot-agent/run.py [--date YYYY-MM-DD] [--force] [--dry-run]
@@ -30,6 +30,7 @@ import sys
 import tempfile
 import time
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
@@ -53,7 +54,11 @@ MIN_TOPICS, MAX_TOPICS = 3, 7
 TZ = ZoneInfo("Asia/Jerusalem")
 
 TRACKING = re.compile(r"^(utm_.*|fbclid|gclid|mc_cid|mc_eid|igshid|si|ref|ref_src|ref_url|s|t|trk|trackingId|lipi|rcm|share_id|mibextid)$", re.I)
-BLOCKED_HOSTS = ("chat.whatsapp.com", "wa.me", "api.whatsapp.com", "drive.google.com", "docs.google.com", "t.me")
+BLOCKED_HOSTS = ("chat.whatsapp.com", "wa.me", "api.whatsapp.com", "drive.google.com", "docs.google.com", "t.me",
+                 # shorteners / promo redirectors (cicero review 12-30: go.bintechai.com/… was a topic's only link)
+                 "bit.ly", "lnkd.in", "t.co", "tinyurl.com", "buff.ly", "ow.ly", "goo.gl", "rebrand.ly", "cutt.ly",
+                 "is.gd", "shorturl.at", "tiny.cc", "rb.gy", "s.id", "linktr.ee", "bl.ink", "dub.sh", "amzn.to")
+X_HOSTS = ("x.com", "twitter.com")
 # Push-name words that are ordinary words (e.g. "Work from home", "הסוכן של …") — the full name is still checked.
 NAME_STOPWORDS = {"the", "from", "work", "and", "for", "with", "home", "team", "official", "group", "dev", "tech", "data", "new",
                   "bot", "agent", "assistant", "סוכן", "הסוכן", "בוט", "הבוט", "של"}
@@ -79,11 +84,17 @@ Each topic:
 - "summary_he": 1–2 Hebrew sentences, MUST start with a Hebrew word, natural Israeli-engineer Hebrew.
 - "links": [{{"url": "...", "title": "short descriptive title"}}] — 1–3 public https links that back the topic — prefer official sources (GitHub, vendor blog,
   docs, the X/LinkedIn post itself). Use only URLs that appear in the input items. Never wa.me,
-  chat.whatsapp.com, Google Drive/Docs, or linkedin.com/in/ profile links.
+  chat.whatsapp.com, Google Drive/Docs, linkedin.com/in/ profile links, URL shorteners or promo/affiliate
+  redirect links (bit.ly, lnkd.in, go.*, …), or links to a community group's own repo/site.
+- Each link must be about THIS topic's main subject — never attach a link from a different item.
+- Every factual claim in summary/summary_he must be backed by one of the topic's links. Leave out any
+  claim you can't link (e.g. a reported breach with no source link in the input). A topic whose core
+  claim has no public link must be skipped.
 - "evidence": the ids of every input item that discusses this topic (e.g. ["W12","W40","X3"]).
 
-PRIVACY (this goes on a public website): never write people's names, phone numbers, group names or
-group codes, and never quote a message — paraphrase. Public company/product names are fine.
+PRIVACY (this goes on a public website): never write people's names — not even well-known public
+figures; say "a Google engineering lead", "Claude Code's creator" — nor phone numbers, group names or
+group codes, and never quote a message — paraphrase. Company/product/project names are fine.
 
 Return {{"topics": [...]}}."""
 
@@ -169,14 +180,28 @@ def _yesterday_topics(day: str) -> list[str]:
     return []
 
 
+@lru_cache(maxsize=1)
+def _x_handles() -> set[str]:
+    sys.path.insert(0, str(agent_dir("twitter-agent")))
+    from twitter_agent.pipeline import TRACKED_HANDLES
+    return {h["handle"].lower() for h in TRACKED_HANDLES}
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
 def _clean_url(url: str) -> str | None:
     try:
         u = urlsplit(url.strip())
     except ValueError:
         return None
     host = (u.hostname or "").lower()
-    if u.scheme != "https" or not host or any(host == h or host.endswith("." + h) for h in BLOCKED_HOSTS):
+    if u.scheme != "https" or not host or host.startswith("go.") or any(host == h or host.endswith("." + h) for h in BLOCKED_HOSTS):
         return None
+    if any(host == h or host.endswith("." + h) for h in X_HOSTS) and u.path.split("/")[1:2] != [] \
+            and u.path.split("/")[1].lower() not in _x_handles():
+        return None  # X accounts only for the public people the twitter-agent tracks
     if host.endswith("linkedin.com") and re.match(r"^/(in|posts|pub)/", u.path):
         return None  # personal profile / post slugs carry the person's name
     q = urlencode([(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if not TRACKING.match(k)])
@@ -198,7 +223,7 @@ def _name_terms(names: set[str]) -> set[str]:
 
 
 def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups: dict[str, str],
-              input_urls: set[str]) -> list[dict]:
+              id_urls: dict[str, set[str]]) -> list[dict]:
     """Return the publishable topics; raise ValueError for a whole-file reject."""
     topics = raw.get("topics") if isinstance(raw, dict) else None
     if not isinstance(topics, list) or not topics:
@@ -207,6 +232,9 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
     for m in wa_msgs:
         w = _words(m["text"])
         grams.update(" ".join(w[i:i + 8]) for i in range(len(w) - 7))
+    # Group names (4+ chars) and sender full names (6+) slugged, to catch them inside URL paths
+    # (cicero review 12-30: github.com/coders-clan/… carried a group's name).
+    url_slugs = {s for g in groups.values() if len(s := _slug(g)) >= 4} | {s for n in names if len(s := _slug(n)) >= 6}
     out = []
     for t in sorted(topics, key=lambda t: t.get("rank") or 999):
         if not isinstance(t, dict):
@@ -225,11 +253,15 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
         if not any(counts.values()):
             print(f"  · drop (no community evidence): {fields['topic'][:60]}")
             continue
+        cited_urls = set().union(*(id_urls[e] for e in ev))
         links, seen = [], set()
         for l in t.get("links") or []:
             l = l if isinstance(l, dict) else {"url": l}
             url = _clean_url(str(l.get("url") or ""))
-            if url and url in input_urls and url not in seen:  # no invented links
+            if url and any(s in _slug(urlsplit(url).netloc + urlsplit(url).path) for s in url_slugs):
+                print(f"  · drop link (name/group name in URL): {urlsplit(url).hostname}")
+                continue
+            if url and url in cited_urls and url not in seen:  # only links from the items this topic cites
                 seen.add(url)
                 links.append({"url": url, "title": str(l.get("title") or "").strip()[:120] or urlsplit(url).hostname})
         if not links:
@@ -241,20 +273,22 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
             continue
         out.append({**fields, "vendor": vendor, "links": links[:3],
                     "sources": [{"type": k, "count": v} for k, v in counts.items() if v]})
+    # Privacy: drop any topic with a WhatsApp name / group name / phone number anywhere in it (incl. URLs).
+    # Per topic, not whole file: one-word push names are often ordinary Hebrew words too ("סימון").
+    terms = [re.compile(rf"(?<!\w){re.escape(n)}(?!\w)", re.I)
+             for n in _name_terms(names) | {g.strip() for g in groups.values() if len(g.strip()) >= 3}]
+    kept = []
+    for t in out:
+        text = " ".join([t["topic"], t["topic_he"], t["summary"], t["summary_he"]] + [l["title"] for l in t["links"]])
+        if PHONE.search(text) or any(r.search(json.dumps(t, ensure_ascii=False)) for r in terms):
+            print(f"  · drop (name / group name / phone in topic): {t['topic'][:60]}")
+            continue
+        kept.append(t)
     # Rank by distinct WhatsApp groups, then X+LinkedIn items; the model's order breaks ties (sort is stable).
     n = lambda t, k: sum(s["count"] for s in t["sources"] if s["type"] in k)  # noqa: E731
-    out = sorted(out, key=lambda t: (-n(t, {"whatsapp"}), -n(t, {"x", "linkedin"})))[:MAX_TOPICS]
+    out = sorted(kept, key=lambda t: (-n(t, {"whatsapp"}), -n(t, {"x", "linkedin"})))[:MAX_TOPICS]
     if len(out) < MIN_TOPICS:
         raise ValueError(f"only {len(out)} topics survived validation")
-    # Whole-file privacy reject: names / group names / phone numbers anywhere in the output.
-    blob = json.dumps(out, ensure_ascii=False)
-    text = " ".join(" ".join([t["topic"], t["topic_he"], t["summary"], t["summary_he"]] + [l["title"] for l in t["links"]])
-                    for t in out)
-    if PHONE.search(text):
-        raise ValueError("phone-number-like string in output")
-    for n in _name_terms(names) | {g.strip() for g in groups.values() if len(g.strip()) >= 3}:
-        if re.search(rf"(?<!\w){re.escape(n)}(?!\w)", blob, re.I):
-            raise ValueError(f"WhatsApp name/group name in output (len {len(n)}, starts {n[:1]!r})")
     for i, t in enumerate(out, 1):
         t["rank"] = i
     return out
@@ -291,7 +325,8 @@ def build(day: str, force: bool, dry_run: bool) -> int:
     for i, it in enumerate(rss, 1):
         ids[f"R{i}"] = it
         lines.append(f"[R{i}] {' '.join(it['text'][:600].split())} <{' '.join(u for u in it['urls'] if u)}>")
-    input_urls = {c for u in re.findall(r"https?://[^\s<>\"')\]]+", "\n".join(lines)) if (c := _clean_url(u.rstrip(".,;:!?")))}
+    id_urls = {i: {c for u in re.findall(r"https?://[^\s<>\"')\]]+", line) if (c := _clean_url(u.rstrip(".,;:!?")))}
+               for i, line in zip(ids, lines)}
     yesterday = _yesterday_topics(day)
     prompt = (f"Date: {day}\nYesterday's topics (don't repeat): {json.dumps(yesterday, ensure_ascii=False)}\n\n"
               + "\n".join(lines))
@@ -302,7 +337,7 @@ def build(day: str, force: bool, dry_run: bool) -> int:
                                             label="hot", usage_log=usage, soft_timeout=600))
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "raw_model.json").write_text(json.dumps(raw, ensure_ascii=False, indent=2), encoding="utf-8")
-        topics = _validate(raw, ids, wa, names, groups, input_urls)
+        topics = _validate(raw, ids, wa, names, groups, id_urls)
     except Exception as e:  # any failure = no hot today (fail-closed)
         print(f"  ✗ {type(e).__name__}: {e} — no hot file today")
         return 1

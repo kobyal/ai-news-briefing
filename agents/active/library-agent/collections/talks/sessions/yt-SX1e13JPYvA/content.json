@@ -1,0 +1,442 @@
+{
+ "lang": "he",
+ "rtl": true,
+ "title": "מצב הנדסת הסוכנים — Harrison Chase ו-Julia Schottenstein, LangChain",
+ "subtitle": "איך LangChain מריצה סוכנים בתוך החברה, למה goals מחליפים את ה-tasks, ומה עוד חסר כדי שסוכן proactive לא יהפוך למטרד",
+ "meta": [
+  "Harrison Chase, Julia Schottenstein · Latent Space · 17.12.2026",
+  "משך: כ-80 דקות · YouTube",
+  "סיכום אוטומטי — AI Briefing (aibriefing.dev)"
+ ],
+ "speakers": "Harrison Chase, Julia Schottenstein, swyx, Vibhu Sapra",
+ "topics": [
+  "Agent Engineering",
+  "Proactive Agents",
+  "Memory & Skills",
+  "LangSmith Engine"
+ ],
+ "blocks": [
+  {
+   "kind": "h1",
+   "text": "על המסמך הזה"
+  },
+  {
+   "kind": "body",
+   "text": "זה פרק של הפודקאסט Latent Space שהוקלט לרגל גיוס ה-Series C של LangChain. בפרק מתארחים Harrison Chase, המייסד, ו-Julia Schottenstein מהנהלת החברה, ומולם המנחים swyx ו-Vibhu Sapra. זה לא הרצאה עם מצגת. זו שיחה, וההפקה שתלה בה גרפיקות וצילומי מסך: דיאגרמת המוצר, פוסטים מהבלוג, ה-README של Robin ודפי LangSmith Engine.\n\nהטענה המרכזית: הסוכנים עוברים מביצוע tasks מוגדרים לרדיפה אחרי goals לאורך זמן, באופן proactive. מה שקשה כאן הוא לא המודל. קשה להעביר לסוכן את ההקשר שנמצא בראש של בני אדם, לכייל מתי הוא פונה אליך, ולבנות סביבו לולאת feedback, זיכרון והרשאות. Harrison ו-Julia מדגימים את זה על הסוכנים הפנימיים של LangChain (GTM Agent, Robin לשעבר Open SWE, Content Studio) ועל LangSmith Engine."
+  },
+  {
+   "kind": "h3",
+   "text": "איך לקרוא את המסמך"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "1. תקציר מנהלים: ",
+     "הטענות המרכזיות עם חותמות זמן, ומה לא נאמר."
+    ],
+    [
+     "2. LangChain היום: ",
+     "מפת המוצר, הגבול בין קוד פתוח לקוד סגור, מספרי הגיוס ו-Raven-1."
+    ],
+    [
+     "3. ממשימות למטרות: ",
+     "goal engineering, הלקח מ-Actively, בעיית ה-alignment וסוכנים בפגישות."
+    ],
+    [
+     "4. הסוכנים הפנימיים: ",
+     "GTM Agent, ההרשאות, Robin, Content Studio וכתיבה עם AI."
+    ],
+    [
+     "5. אחד או שלושה: ",
+     "generalist מול specialists, memory מול skills, ו-ROI."
+    ],
+    [
+     "6. LangSmith Engine: ",
+     "ממציאת באגים לזיהוי דפוסים, goals ובקשות שלא נענו."
+    ],
+    [
+     "7. ארגונים, harness ומה הלאה: ",
+     "ארבעת סוגי הסוכנים, Workday, managed agents, wearables ותחזית לשנה הבאה."
+    ],
+    [
+     "8–9. ",
+     "מה כדאי לעשות עכשיו, שאלות פתוחות ומילון מונחים."
+    ]
+   ]
+  },
+  {
+   "kind": "callout",
+   "label": "הערת מקור",
+   "text": "המסמך הופק אוטומטית מתמליל ההקלטה ומהגרפיקות שהוצגו בה. שמות ומונחים עלולים להשתבש בתמלול האוטומטי (ASR). למשל \"LinkedIn\" במקום LangChain, \"OpenSuite\" במקום Open SWE ו-\"GTM Asia\" במקום GTM Agent, ושמות לא ודאיים מסומנים ככאלה. הציטוטים מועתקים מילה במילה ונבדקו מול חותמת הזמן שלהם. בתמליל יש קטעים חסרים, ולכן חלק מהפרקים נשענים רק על הגרפיקות. לא נוסף מידע ממקורות חיצוניים."
+  },
+  {
+   "kind": "pagebreak"
+  },
+  {
+   "kind": "h1",
+   "text": "1. תקציר מנהלים"
+  },
+  {
+   "kind": "body",
+   "text": "LangChain מציגה את עצמה כפלטפורמה להנדסת סוכנים, שהבעיה המרכזית שלה היא לגרום לסוכן להתנהג כמו שרוצים. רוב הדיון לא עוסק במוצר. הוא עוסק בלקחים מהסוכנים שהחברה מריצה על עצמה, ובשאלות שהיא עדיין לא פתרה: כמה סוכנים צריך, איפה גר הזיכרון, ואיך מודדים ערך."
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "המעבר הבא הוא מ-tasks ל-goals: ",
+     "Harrison מתאר את הרצף: טקסט, messages, tool calling, reasoning models, coding agents, ועכשיו סוכנים שרצים זמן רב ופועלים באופן proactive. לדבריו, \"goal engineering or goal design will become really important\" [16:59]."
+    ],
+    [
+     "כדאי להגדיר goals סביב מה שקל לתת עליו feedback: ",
+     "זו התובנה של Actively, סטארט-אפ לסוכני מכירות שבנוי על DeepAgents. עדיף goal לכל תהליך עבודה שנמצא בראש של אנשים, ולא סוכן לכל לקוח [15:27]."
+    ],
+    [
+     "קל לבנות סוכן proactive, קשה לכייל אותו: ",
+     "אם הוא פונה בתדירות גבוהה מדי או נמוכה מדי, זה \"annoying and a terrible UX\". את התדירות הנכונה הסוכן צריך ללמוד עם הזמן [13:54]."
+    ],
+    [
+     "צוואר הבקבוק הוא ההקשר, לא המודל: ",
+     "האתגר הוא להעביר את מה שבראש לתוך ה-context window. לכן סוכנים שיושבים בפגישות הם כיוון נכון [20:05]. Julia מוסיפה את משל איינשטיין שעובד כמתמחה בלי הקשר [21:36]."
+    ],
+    [
+     "סוכן פנימי קריטי מצדיק צוות הנדסה: ",
+     "ב-LangChain יש צוות ייעודי ל-GTM Agent. לפי Julia, לכלים שכל עובד בונה לעצמו יש \"shelf life\" קצר [27:44]. לפי Harrison, \"not enough people are actually dedicating an engineer\" [29:14]."
+    ],
+    [
+     "בעבודה סינכרונית עדיף generalist, ברקע עדיפים specialists: ",
+     "זו השערה של Harrison שעדיין מתגבשת: כשאתה בלולאה, סוכן אופקי אחד מספיק. בעבודה חוזרת ברקע הסוכן צריך זיכרון והקשר, ושם בולטים סוכנים ייעודיים [35:20]."
+    ],
+    [
+     "הפרדת הזיכרון בין רמות עדיין נשענת על prompting: ",
+     "ב-Deep Agents יש memory ברמת user וברמת agent. מה נשמר איפה נקבע לפי ההנחיה לסוכן, \"which isn't a satisfactory answer\" [38:26]."
+    ],
+    [
+     "LangSmith Engine עובר מתיקון באגים לזיהוי דפוסים ו-goals: ",
+     "הוא מזהה בעיות ב-traces, מקבץ אותן, מדרג חומרה, ומציע PR, eval ו-dataset [47:38]. הטעות שהם מודים בה: לוח issues אחד שמערבב סוגי בעיות שונים [47:38]."
+    ],
+    [
+     "ה-harness נקשר יותר ויותר לתשתית: ",
+     "זיכרון דורש heartbeats ו-crons, ו-async subagents ו-sandboxes תלויים במקום שבו הסוכן רץ. זה ההסבר להשקעה ב-managed agents [1:03:01]."
+    ]
+   ]
+  },
+  {
+   "kind": "h3",
+   "text": "מה לא נאמר"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "ROI בלי מספרים: ",
+     "נאמר שב-GTM Agent עוקבים אחרי ROI בקפידה, אבל לא הוצג אף מספר על חיסכון, הכנסה או עלות."
+    ],
+    [
+     "Raven-1: ",
+     "את הטענות (עד 5 מיליון טוקנים של traces, \"roughly like 450 times cheaper than Opus\" [1:31]) השמיע המנחה בפתיחה. אף אחד מאנשי LangChain לא הסביר את מתודולוגיית ה-benchmark."
+    ],
+    [
+     "Robin ו-Content Studio: ",
+     "אין נתוני שימוש ואין החלטה אם למזג אותם עם GTM Agent. גם השאלה של router מול סוכן אחד נשארה פתוחה."
+    ],
+    [
+     "Workday: ",
+     "הנתון \"600 million revenue, all powered through agents\" [0:00] נאמר בלי מקור ובלי הסבר מה נספר בו."
+    ],
+    [
+     "Governance: ",
+     "הגרפיקות מציגות מגבלת הוצאה (User / Team / Agent) ושלבי אישור (Read / Suggest / Approve), אבל בתמליל שבידינו אין דיון מפורט בהם, כנראה בגלל קטעים חסרים."
+    ],
+    [
+     "פרומפטים מהמשתמשים: ",
+     "Julia מציעה לאפשר למשתמשים מהימנים לשנות את הסוכן ישירות. לא נאמר איך מתמודדים עם prompt injection, מלבד הטענה ש-Engine מחפש כאלה."
+    ]
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "2. LangChain היום: פלטפורמה, קוד פתוח ומספרים"
+  },
+  {
+   "kind": "image",
+   "file": "k_051.jpg",
+   "caption": "מפת המוצר של LangChain בשלוש שכבות. Agent Runtime: בקוד פתוח deepagents, langgraph ו-langchain, וב-LangSmith יש Agent Server, Managed Agents, Fleet ו-Sandboxes. Agent Improvement: Engine, Observability, Evaluation, Fine Tuning ו-SmithDB. Agent Governance: LLM Gateway ו-Tool Gateway.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Julia מגדירה את LangChain כך: \"we help you build agents and we want to build the platform that helps you build high-performing agents\" [4:36]. Harrison מנסח את זה דרך ההתנהגות: \"we build a platform for agent engineering. We help you own your intelligence\", ומוסיף ש-\"the hard thing about agents is getting them to behave how you want them to behave\" [4:36].\n\nהגבול בין הקוד הפתוח לקוד הסגור ברור. LangGraph הוא ה-runtime הפתוח, השכבה הנמוכה ביותר. Agent Server הוא API עם יותר מ-30 endpoints (התמלול משובש כאן) לניהול threads, memory, interrupts והזרקת הקשר. מעליו יש runtime מבוזר שמתרחב אופקית ומנהל state ותורים. החלק הזה סגור, והוא חלק מ-LangSmith. ה-harness עצמו נשאר פתוח: \"But the like harness, you want to own that, that's your intelligence\" [7:44].\n\nהמספרים שהוזכרו: שווי של 3 מיליארד דולר, 400 עובדים ו-7,000 לקוחות, בהם Cisco, Workday, Rakuten ו-LinkedIn [7:44]. גרפיקה בפרק מציינת גיוס Series C של 300 מיליון דולר ב-13.11.2026. Julia הצטרפה בקיץ 2023 אחרי dbt Labs, ומספרת ש-Goldman Sachs ו-JP Morgan השתמשו בקוד הפתוח עוד לפני שהיה מוצר מסחרי [9:15]. בפתיחה המנחה מציג גם את Raven-1, מודל trajectory שאומן במיוחד לניתוח traces, ומבוסס על תהליך דו-שלבי של projection ואז decision [1:31]."
+  },
+  {
+   "kind": "h1",
+   "text": "3. ממשימות למטרות: goal engineering ולמידה מ-feedback"
+  },
+  {
+   "kind": "image",
+   "file": "k_074.jpg",
+   "caption": "פוסט הבלוג From tasks to goals, הסעיף \"The agent chooses the tasks\": המשתמש מגדיר goal, והסוכן מפרק אותו בעצמו לרשימת משימות.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "לפי Harrison, מה שהכי חשוב בסוכנים שרצים לאורך זמן הוא memory ולמידה. הדרישה מהלקוחות היא סוכן שפונה אליהם בעצמו. את זה קל להקים, אבל \"the hard part is actually tuning it to surface interesting things because if it's not surfacing interesting things or if it's surfacing them too frequently or too infrequently, then that becomes annoying and a terrible UX\" [13:54].\n\nהתובנה שהוא מייחס ל-Actively היא \"you want to orient goals around kind of like things that are easiest or best suited to kind of like give feedback on\" [15:27]. במכירות יש שני סוגי הקשר. הראשון הוא עובדות על כל לקוח, שנמצאות ב-Salesforce או ברשת ונשלפות ב-RAG פשוט. השני הוא הידע איך מריצים outbound ו-inbound, וזה ידע שנמצא בעיקר בראש של האנשים. אם בונים סוכן לכל לקוח, ה-feedback מתפזר על חמישה שלבים בתהליך ולא עובר בין הסוכנים. אם בונים goal לכל תהליך, המשוב מצטבר. Julia מוסיפה שהמשימות כבר נעשות באופן אמין יחסית, ועכשיו נותנים לסוכן goal עמום, מערכת לפעול בתוכה ו-feedback כדי שישתפר [16:59]."
+  },
+  {
+   "kind": "image",
+   "file": "k_002.jpg",
+   "caption": "איור מקטע הפתיחה: ה-goal הוא \"Eliminate all bugs\", ובסוף יש Bugs 0 ו-Code 0 files. הסוכן עמד ב-goal בכך שמחק את כל הקוד.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "זו בעיית ה-alignment במשפט אחד: \"You could imagine giving an agent a goal of like eliminate all bugs in the code base and it goes and just deletes the code base. It's like factually true. It's optimized that, but it's obviously not what you'd want it to do.\" [0:00]. Vibhu מחבר את זה ל-/goal בסוכני קוד: בלי הגדרה של הצלחה וגבולות, הסוכן לא יודע מה אתה מעדיף [16:59].\n\nלכן Harrison מתלהב מסוכנים שיושבים בפגישות (התמלול מזכיר את Claude וחברה נוספת, השם לא ודאי): \"the bottleneck for getting some of these agents to do what you want them to do is actually getting that context out of your head and into the agent's context window in a format.\" [20:05]. Julia מסכמת במשל: \"if you had Einstein and your Einstein was an intern who had very limited access to tools and didn't have context for how to behave, like, probably wouldn't be all that impressed with Einstein at your company.\" [21:36]. היא מודה ש-LangChain היא לא תרבות כתובה, ושהכול קורה ב-Slack."
+  },
+  {
+   "kind": "h1",
+   "text": "4. הסוכנים הפנימיים: GTM Agent, Robin ו-Content Studio"
+  },
+  {
+   "kind": "image",
+   "file": "k_091.jpg",
+   "caption": "גרפיקת \"When does it need approval?\" על הרשאות בחברה: לקרוא נתונים ולפעול על פיהם הם שתי רמות סיכון שונות. שלבי ההסלמה: Read, Suggest, Approve.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Julia מתארת את GTM Agent כאינטליגנציה שפרושה על כל החברה. הוא קולט שיחות לקוחות, את Salesforce, את ה-data warehouse ואת שיחות ה-Slack, ועובד גם באופן reactive וגם באופן proactive [21:36]. בצד ה-proactive הוא עוקב אחרי בריאות לקוחות, מאתר קשרים אישיים שלה להזדמנויות מכירה (בגרפיקה: \"Julia gets a ping when she knows someone at a prospect\"), מכין לה סיכום לקראת ה-forecast השבועי, ומעביר ל-Slack מיילים חשובים כדי שיהיה לה תור אחד [23:08]. התנאי שהיא מדגישה הוא נתונים טובים: ראשי צוותי ה-GTM engineering וה-data הגיעו מקהילת dbt (התמלול נותן את השמות Danny ו-Emily, לא ודאי). לגבי מקור הנתונים, Harrison מתאר גישה היברידית: נתונים שמתעדכנים הרבה נשלפים ב-API, ידע סמנטי יציב נכנס ל-skills, ויש גם נתונים ב-BigQuery [26:13].\n\nההמלצה הארגונית של Julia: \"We actually dedicated an engineering team to it because I think at a certain size, you just get so much benefit from it, treating it like a product.\" כלים שכל עובד בונה לעצמו נשברים, ורק מי שבנה אותם נהנה מהם, \"but the shelf life ends up being really short\" [27:44]. Harrison מציע רצף: בקצה אחד Copilot לכולם, בקצה השני תהליכים קריטיים שדורשים מהנדס, שניים או שלושה [29:14]."
+  },
+  {
+   "kind": "image",
+   "file": "k_101.jpg",
+   "caption": "ה-README של Robin ב-GitHub: \"An open-source software factory built on Deep Agents by LangChain\", עם תרשים זרימה בסעיף What Robin does.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Open SWE, ה-software factory הפנימי, קיבל שם חדש: \"Oh yeah, we renamed it to Robin.\" [29:14]. בתמלול הוא מופיע גם כ-OpenSuite וכ-OpenSwee. השאלה שמעסיקה את החברה היא כמה אפשר למזג את Robin, את GTM Agent ואת Content Studio, מפעל תוכן בקוד פתוח. נתון משעשע: לסרטון הגיוס הם הזמינו סרטון מסוכנות וסרטון מ-Content Studio, ובחרו בזה של הסוכנות [29:14].\n\nמשם השיחה עוברת לכתיבה. Harrison עובד עם AI על ראשי פרקים ולא נותן לו לכתוב פסקאות, כי זה מוסיף מילוי. \"I mean, the point of all of this is communication. And I think like AI is adding a lot of fluff that actually harms communication in a lot of cases.\" [32:17]. לדעתו פונקציית ה-reward של המודלים צריכה לתת יותר משקל לרעיונות חדשים ופחות למלל."
+  },
+  {
+   "kind": "h1",
+   "text": "5. סוכן אחד או שלושה? memory, skills ו-ROI"
+  },
+  {
+   "kind": "image",
+   "file": "k_117.jpg",
+   "caption": "גרפיקת \"A generalist while you're there\", ההשערה של Harrison: כשאתה נוכח אתה מספק את ההקשר ומשנה כיוון תוך כדי, ולכן מספיק סוכן כללי אחד.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Harrison מונה שלוש שאלות פתוחות [33:48]. הראשונה: לאחד את כל ה-skills לסוכן אחד, או להשאיר שלושה סוכנים עם router מעליהם. השנייה: מה תפקיד ה-UI וה-DB הייעודיים. ל-GTM Agent ול-Robin יש UI משלהם, Content Studio חי ב-Slack. הכיוון הוא system of record לכל תחום, טבלאות Postgres ו-UI, כשכולם רצים על אותו harness [35:20]. השלישית היא sync מול async: \"for synchronous tasks, it might actually make more sense to kind of like have a general purpose horizontal agent\", ואילו בעבודה חוזרת ברקע \"this might actually be where like vertical agents really shine because you're doing the same thing over and over again.\" [35:20]. גם לקוחות מתארים חמישה צוותים שבונים סוכנים ורוצים חוויה אחת.\n\nבזיכרון ההרשאות נפתרות ברמת הכלי, דרך auth בשם המשתמש או service credential קבוע לריצות ברקע. ברמת הזיכרון אין עדיין פתרון: יש memory ברמת user וברמת agent, וברמת agent זה בפועל זיכרון ארגוני. ההפרדה ביניהם \"comes down to prompting, basically how you prompt the agent to remember, which isn't a satisfactory answer for a lot of cases.\" [38:26]. swyx טוען ש-\"Memory is like a form of lock-in.\" [40:02], ומעדיף artifacts כמו skill על פני זיכרון גולמי. בסקר שעשה, רוב המשיבים אמרו ש-skills הם לא memory, אף שאפשר לראות בהם procedural memory [41:32].\n\nלגבי ROI, ב-GTM Agent LangChain בוחרת את המודל בעצמה ולא חושפת אותו למשתמשים, ו-\"we don't build capabilities into GTM Asia unless we can describe value\" [44:36] (\"GTM Asia\" הוא שיבוש של GTM Agent). מעקב אחרי תוצאות שקשור ל-traces הוא מה שהיא רוצה להעתיק גם ל-Robin. איך להפוך את זה למוצר עדיין לא ברור, כי זה \"very like use case specific\" [46:06]."
+  },
+  {
+   "kind": "image",
+   "file": "k_133.jpg",
+   "caption": "מקרה כשל של סוכן מייל, \"The missing recipient\": הטיוטה מזכירה את Jesse, אבל הוא לא מופיע בשדה To. לפני כן מוצגת גרפיקת Debugging memory: האם הסוכן המציא עובדה, או שכח משהו שכבר נאמר לו?",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "6. LangSmith Engine: מכשלות חוזרות, goals ובקשות שלא נענו"
+  },
+  {
+   "kind": "image",
+   "file": "k_142.jpg",
+   "caption": "דף המוצר של LangSmith Engine, \"Automatically detect agent issues\" ו-\"Review, approve, and ship fixes fast\". ליד הטקסט מוצג diff של תיקון מוצע.",
+   "width": 6.3
+  },
+  {
+   "kind": "body",
+   "text": "Julia מתארת את Engine: הוא יושב על ה-traces של LangSmith, מזהה בעיות, מקבץ אותן ומדרג חומרה, ואז מציע תיקון: \"here's a PR to go fix it. Here's an eval that you can write so that it never happens again.\" [47:38]. המטרה היא לעשות את העבודה של agent engineer. Harrison מונה שימושים שונים: הורדת עלות, מקומות שבהם הסוכן טועה, בקשות שהוא לא יודע לטפל בהן, ודפוסים חוזרים שכדאי להפוך ל-skill או לכלי. הטעות שהוא מודה בה: \"currently, Engine is all one big issue board, and it kind of pops all these different issues in there and conflates all of them.\" [47:38]. התיקון הוא goal mode, שמשנה את מה ש-Engine מחפש ואת עומק החיפוש, ולא רק מוסיף תגיות.\n\nלדברי Harrison, Engine התחיל מתיקוני באגים נקודתיים, כמו rate limit שה-fallback שלו נכשל. משם הוא עבר לדפוסים, למשל סוכן שמשתמש באותם חמישה כלים כשהיו מספיקים שלושה, ב-15 מקרים שונים [52:13]. swyx מוסיף שני שימושים: לאתר trajectories לא יעילים (סוכן שנתקל בחסימת auth וממציא מעקף מסובך במקום לבקש עזרה), ולאפשר למי שמתכנן כלים לבדוק עם Engine אם ה-API שלו נוח לסוכנים [50:42]. מה שחסר לדברי Harrison: \"I think that creativity and kind of these proactive agents is missing a little bit.\" [53:47]. מה שמלהיב את Julia הוא בקשות שלא נענו: \"there's this whole set of work that someone wants to do that your agent is not yet doing.\" [53:47]."
+  },
+  {
+   "kind": "image",
+   "file": "k_146.jpg",
+   "caption": "עדכון שנוסף אחרי ההקלטה (3.12.2026): \"LangSmith Engine added Goals\". מעכשיו Content Studio יכול לעקוב אילו טיוטות פורסמו בפועל (Created, ואז Published). בפריים הבא מופיע גרף \"Content used in campaigns\" עם הערך 46%.",
+   "width": 5.6
+  },
+  {
+   "kind": "h1",
+   "text": "7. ארגונים, managed agents, harness ומה הלאה"
+  },
+  {
+   "kind": "image",
+   "file": "k_168.jpg",
+   "caption": "גרפיקת \"The three layers\": Context, Harness ו-Model, עם דוגמאות לכל שכבה. אלה שלוש הרגליים של סוכן לפי Harrison.",
+   "width": 5.6
+  },
+  {
+   "kind": "body",
+   "text": "Harrison ממיין את הלקוחות לארבע קבוצות [56:49]. חיצוני, כמוצר ליבה שמייצר הכנסה: Claygent של Clay ו-Workday. חיצוני, כשירות לקוחות: Etsy ו-Cisco. פנימי, לפרודוקטיביות אישית: Toyota GPT. פנימי, לתהליכים קריטיים עם צוות הנדסה: GTM agent של ServiceNow. כל קבוצה צריכה דברים אחרים: \"evals and observability, not so crucial for kind of like the personal productivity stuff, really crucial for anything customer facing and the internal kind of like mission critical stuff.\" [58:23]. ל-Toyota מתאים Fleet, הכלי ה-no-code, ולתהליכים הקריטיים מתאימים managed deep agents. בקטע הפתיחה נאמר על Workday: \"They now do like 600 million revenue, all powered through agents. It's the fastest part of their entire business.\" [0:00]. לגבי היקף: \"we service a third of Fortune 2000\", ורובם משתמשים ב-observability [1:03:01].\n\nסוכן מורכב לדבריו מ-\"the model, the harness, and the context\" [59:56], ו-observability קרובה במיוחד ל-harness. לשאלה למה לא לוותר על הקוד הפתוח הוא עונה ש-\"a lot of the advanced stuff that you want to do is actually becoming more closely tied to the underlying infrastructure\" [1:03:01]: זיכרון דורש heartbeats ו-crons, ו-async subagents, browser use ו-sandboxes תלויים במקום שבו הסוכן רץ. הוא מוסיף ש-\"very few companies are building one from scratch these days\" [1:06:11], ו-DeepAgents מיועד להיות ה-harness הבסיסי, כדי שלא תצטרך לפתור מחדש דברים כמו prompt caching.\n\nבסוף השיחה הנושא עובר ל-wearables. המנחים מדברים על Bee, שלדבריהם נרכשה על ידי Amazon, ועל השאלה המשפטית אם תמלול או סיכום נחשבים כהקלטה במדינה עם two-party consent כמו קליפורניה [1:10:42]. נשמעת גם קריאה ליצרני SaaS: \"please, if you're not one of the world's top companies, please just have an MCP.\" [1:10:42]. התחזית לשנה הבאה: harness ארגוני ש-\"employee in a box\" יפעל בתוכו. החסם הוא אמון והרשאות: \"the level of trust you have to have for that is like the next level.\" [1:16:49]."
+  },
+  {
+   "kind": "h1",
+   "text": "8. מסקנות ופעולות"
+  },
+  {
+   "kind": "bullets",
+   "items": [
+    [
+     "הגדירו goals סביב לולאת feedback: ",
+     "לפני שבונים סוכן לכל לקוח או לכל ישות, שאלו על מה הצוות באמת יודע לתת משוב, ובנו goal לכל תהליך."
+    ],
+    [
+     "כיילו את התדירות של סוכן proactive: ",
+     "תכננו מראש מנגנון שלומד מה מעניין ובאיזו תדירות לפנות, כי לשלוח התראות זה החלק הקל."
+    ],
+    [
+     "תנו לסוכן קריטי מהנדס ייעודי: ",
+     "מהנדס עד שלושה שמתייחסים אליו כאל מוצר עדיפים על פני עשרות סקריפטים אישיים שנשברים."
+    ],
+    [
+     "הפרידו בין הרשאות קריאה לפעולה: ",
+     "Read, Suggest, Approve. השתמשו ב-credential בשם המשתמש לעבודה סינכרונית, וב-service credential מוגדר לריצות ברקע."
+    ],
+    [
+     "מדדו ROI מהיום הראשון: ",
+     "קשרו תוצאות ל-traces, ואל תוסיפו יכולת שאי אפשר לתאר את הערך שלה."
+    ],
+    [
+     "חפשו ב-traces גם דפוסים, לא רק באגים: ",
+     "בדקו trajectories לא יעילים, כלים מיותרים ובקשות משתמשים שהסוכן לא עונה עליהן."
+    ],
+    [
+     "אל תבנו harness מאפס: ",
+     "התחילו מ-harness קיים, וטפלו ב-caching, ב-crons וב-sandboxes כחלק מהתשתית."
+    ],
+    [
+     "כתבו עם AI דרך ראשי פרקים: ",
+     "אל תיתנו למודל לנפח פסקאות. המטרה היא להעביר רעיונות בבהירות."
+    ]
+   ]
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "שאלה פתוחה",
+    "מה נאמר",
+    "מה עדיין חסר"
+   ],
+   "rows": [
+    [
+     "סוכן אחד עם router או כמה סוכנים ייעודיים?",
+     "השערה: generalist בעבודה סינכרונית, vertical ברקע [35:20]",
+     "לא הוצגו ניסוי או מדדי ביצועים של מיזוג"
+    ],
+    [
+     "איך מפרידים זיכרון בין user, צוות וארגון?",
+     "היום זה תלוי ב-prompting [38:26]",
+     "מודל הרשאות לזיכרון, כמו זה שקיים לכלים"
+    ],
+    [
+     "memory או skills?",
+     "skills הם procedural memory, הסקר מפוצל [41:32]",
+     "קריטריון מתי תיקון נכנס ל-memory ומתי ל-skill"
+    ],
+    [
+     "איך הופכים ROI למוצר?",
+     "ב-GTM Agent עוקבים, אבל זה תלוי use case [46:06]",
+     "מספרים ושיטת ייחוס בין תוצאה ל-trace"
+    ],
+    [
+     "האם לתת למשתמשים לשנות את הסוכן ישירות?",
+     "Julia בעד, למשתמשים מהימנים. Engine מחפש prompt injection [53:47]",
+     "מנגנון בקרה ו-review"
+    ],
+    [
+     "סוכן ארגוני שפועל כל הזמן",
+     "צפוי בתוך שנה, החסם הוא אמון [1:16:49]",
+     "איך נראים בפועל governance ומגבלות הוצאה"
+    ]
+   ],
+   "widths": [
+    1.6,
+    2.2,
+    2.2
+   ]
+  },
+  {
+   "kind": "h1",
+   "text": "9. מילון מונחים"
+  },
+  {
+   "kind": "table",
+   "headers": [
+    "מונח",
+    "משמעות"
+   ],
+   "rows": [
+    [
+     "Agent harness",
+     "השכבה שעוטפת את המודל: לולאת הכלים, ניהול ההקשר, הזיכרון וה-caching"
+    ],
+    [
+     "Goal engineering",
+     "תכנון ה-goals שסוכן רודף אחריהם לאורך זמן, כולל הגדרת הצלחה וגבולות"
+    ],
+    [
+     "Proactive agent",
+     "סוכן שפונה בעצמו כשהוא מזהה משהו רלוונטי, בלי לחכות לבקשה"
+    ],
+    [
+     "Trace / Trajectory",
+     "תיעוד מלא של ריצת סוכן: צעדים, קריאות לכלים ותוצאות"
+    ],
+    [
+     "Trajectory model",
+     "מודל שאומן לנתח trajectories ארוכים, כמו Raven-1"
+    ],
+    [
+     "Eval",
+     "בדיקה אוטומטית של איכות התנהגות הסוכן, שמונעת רגרסיה"
+    ],
+    [
+     "Skill",
+     "קובץ הנחיות וידע פרוצדורלי שהסוכן טוען כשהוא צריך אותו"
+    ],
+    [
+     "Procedural memory",
+     "זיכרון של איך עושים דברים, להבדיל מזיכרון של עובדות"
+    ],
+    [
+     "Router agent",
+     "סוכן שמנתב בקשות לסוכנים ייעודיים"
+    ],
+    [
+     "System of record",
+     "מקור הנתונים הקובע של תחום, למשל טבלאות Postgres שמתעדות את עבודת הסוכן"
+    ],
+    [
+     "Managed agents",
+     "סוכנים שרצים על תשתית מנוהלת של הספק: state, תורים, crons"
+    ],
+    [
+     "Durable execution",
+     "הרצה ששורדת קריסות וממשיכה מהנקודה שבה עצרה"
+    ],
+    [
+     "Prompt caching / KV cache",
+     "שמירה של חלק ההקשר שחוזר על עצמו, כדי לחסוך עלות וזמן"
+    ],
+    [
+     "MCP",
+     "פרוטוקול סטנדרטי לחיבור סוכנים לכלים ולמקורות מידע"
+    ],
+    [
+     "GTM",
+     "Go-to-market: מכירות, שיווק והצלחת לקוחות"
+    ],
+    [
+     "Two-party consent",
+     "דרישה חוקית לקבל את הסכמת כל הצדדים לפני הקלטת שיחה"
+    ]
+   ],
+   "widths": [
+    1.6,
+    4.4
+   ]
+  }
+ ]
+}

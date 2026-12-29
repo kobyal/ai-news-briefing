@@ -3,6 +3,7 @@ export const dynamic = "force-static";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MetadataRoute } from "next";
+import { PULSE_TAB } from "@/lib/pulse-tab";
 import { getHubVendors, vendorSlug } from "@/lib/vendor-hub";
 
 type IndexEntry = { story_id: string; date?: string; type?: string };
@@ -37,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: { languages: { en: `${base}/`, he: `${base}/he/` } } },
     { url: `${base}/main/`,                changeFrequency: "daily",   priority: 0.9 },
     { url: `${base}/community/`,           changeFrequency: "daily",   priority: 0.8 },
+    { url: `${base}${PULSE_TAB.href}`,       changeFrequency: "daily",   priority: 0.8 },
     { url: `${base}/tools/`,               changeFrequency: "daily",   priority: 0.7 },
     { url: `${base}/media/`,               changeFrequency: "weekly",  priority: 0.7 },
     { url: `${base}/library/`,             changeFrequency: "weekly",  priority: 0.8 },

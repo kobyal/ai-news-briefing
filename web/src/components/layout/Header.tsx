@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLang } from "@/context/LangContext";
 import { usePathname } from "next/navigation";
 import { Logo } from "./Logo";
+import { PULSE_TAB } from "@/lib/pulse-tab";
 
 interface HeaderProps {
   date: string;
@@ -53,6 +54,7 @@ export function Header({ date }: HeaderProps) {
     { href: "/", label: isHe ? "כתבות" : "Stories" },
     { href: "/main/", label: isHe ? "מערכת" : "Editorial" },
     { href: "/community/", label: isHe ? "חברתי" : "Community" },
+    { href: PULSE_TAB.href, label: isHe ? PULSE_TAB.he : PULSE_TAB.en },
     { href: "/media/", label: isHe ? "מדיה" : "Media" },
     { href: "/tools/", label: isHe ? "כלים" : "Tools" },
     { href: "/library/", label: isHe ? "ספרייה" : "Library" },

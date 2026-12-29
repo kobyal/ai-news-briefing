@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { PULSE_TAB } from "@/lib/pulse-tab";
 
 // Tab order (logical, language-independent). Swipe LEFT → next, swipe RIGHT → prev.
 // Same physical gesture maps to the same logical move regardless of EN/HE/RTL.
 const TABS = [
   "/",
   "/community/",
+  PULSE_TAB.href,
   "/media/",
   "/tools/",
   "/archive/",

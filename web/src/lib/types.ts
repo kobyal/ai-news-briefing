@@ -146,6 +146,9 @@ export interface HotTopic {
   vendor?: string;
   rank?: number;
   summary?: string;
+  summary_he?: string;
+  // Where the talk was seen; count only when the drop carries one (never invented).
+  sources?: { type: "whatsapp" | "linkedin" | "x"; count?: number }[];
   links: { url: string; title?: string }[];
 }
 

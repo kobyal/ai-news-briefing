@@ -28,7 +28,7 @@ function formatPostDate(date: string | undefined, isHe: boolean): string {
 }
 
 /** Real X profile photo. Prefers first-party S3 mirror (avatar_url), falls through to unavatar then initials. */
-function XAvatar({ name, handle, avatarUrl, size = 36 }: { name: string; handle?: string; avatarUrl?: string; size?: number }) {
+export function XAvatar({ name, handle, avatarUrl, size = 36 }: { name: string; handle?: string; avatarUrl?: string; size?: number }) {
   const [attempt, setAttempt] = useState(0);
   const cleanHandle = (handle || "").replace(/^@/, "").trim();
   const initialsSrc = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&size=64&background=${getAvatarColor(name).replace("#", "")}&color=fff&bold=true&format=svg`;
@@ -84,7 +84,7 @@ function extractHandleFromUrl(url: string): string {
   return m ? m[1] : "";
 }
 
-function formatNumber(n: number): string {
+export function formatNumber(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
   if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
   return n.toString();
@@ -92,7 +92,7 @@ function formatNumber(n: number): string {
 
 interface ParsedEngagement { likes: number; reposts: number; views: number; }
 
-function parseEngagement(raw: string): ParsedEngagement {
+export function parseEngagement(raw: string): ParsedEngagement {
   const out: ParsedEngagement = { likes: 0, reposts: 0, views: 0 };
   if (!raw) return out;
 

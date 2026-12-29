@@ -30,12 +30,12 @@ const CHIP: React.CSSProperties = {
   border: "1px solid #e4e4f0", color: "#5a5a7a", background: "#f7f7fb", whiteSpace: "nowrap",
 };
 
-function localToday(): string {
+export function localToday(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function EventCard({ ev, isHe }: { ev: EventItem; isHe: boolean }) {
+export function EventCard({ ev, isHe }: { ev: EventItem; isHe: boolean }) {
   const badge = dateBadge(ev.date, isHe);
   const title = isHe && ev.title_he ? ev.title_he : ev.title;
   const blurb = isHe && ev.blurb_he ? ev.blurb_he : ev.blurb;

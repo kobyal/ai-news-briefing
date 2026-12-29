@@ -39,7 +39,7 @@ Same agents, but `MERGER_VIA_CLAUDE_CODE=1` routes the four Anthropic calls thro
 | tavily-news-agent | — (Opus 5.5 via subscription; Tavily search on free keys) | $0.0000 |
 | perplexity-news-agent | research step: Claude Haiku 4.5 via Perplexity web search (writer/translator on subscription) | ~$0.25–0.33 |
 | adk-news-agent | Google Gemini 3.8 Flash + Search grounding | ~$0.03 |
-| linkedin-agent | Apify actor (free plan, $5/month cap) | $0 — token broken since mid-Nov 2026 (no posts; section hidden) |
+| linkedin-agent | Apify actor (free plan, $5/month cap) | ~$0.02 — token renewed 2026-12-29, **expires 2027-12-30** |
 | **TOTAL** | | **~$0.30–0.40** |
 
 The `usage_*.json` log records `via=subscription` and `cost_usd=0.0` for these calls — that's how the email's `TOKEN USAGE` panel shows agents as `via=sub` (green) with a `~$X saved` column.
@@ -60,7 +60,7 @@ Snapshot **2026-11-06** (full audit — see `docs/PROVIDERS.md` for contribution
 | Anthropic API | $0.00 | By decision: subscription only, no API fallback |
 | Google Gemini | ₪60 prepay added 2026-11-06; ~₪0.7/day | Tier 1; backup key = kobytest free tier |
 | Perplexity | $21.96 after a $20 top-up, ~$5.6 / 30 days | #1 story source (27% sole-source) |
-| Apify | $0.85 / $5 this month | LinkedIn, one account |
+| Apify | $0 / $5 (12-29) | LinkedIn, account kobyal; token expires 2027-12-30 |
 | Tavily | key #1 268/1,000 · #2 0/1,000 · #3 7/1,000 | free Researcher plan per key, monthly |
 | Jina | both keys 402 — no-key mode on purpose | Firecrawl covers the misses |
 | Firecrawl | 1,000 credits/month, key fixed 2026-11-06 | backup article reader is back |

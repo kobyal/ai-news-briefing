@@ -142,7 +142,7 @@ flowchart TD
 |-------|---------------|
 | Core LLM pipelines | Each retrieves news from a *different* surface (live web search, vendor blog feeds, semantic search). Running them in parallel means no single provider outage breaks the briefing. |
 | Supplemental collectors | Enrich content (Article Reader pulls full body text into merger context) or feed dedicated UI sections (YouTube videos, GitHub repos). |
-| Social channels | People-quote and trending-post sections. The Twitter scraper covers X for free; LinkedIn posts come from Apify (token currently broken — the section hides when posts are >7 days old). The xAI Grok agent is parked in `agents/inactive/` as a backup if the X cookie scraper dies. |
+| Social channels | People-quote and trending-post sections. The Twitter scraper covers X for free; LinkedIn posts come from Apify (token renewed 2026-12-29, expires 2027-12-30; if it dies the section hides once posts are >7 days old). The xAI Grok agent is parked in `agents/inactive/` as a backup if the X cookie scraper dies. |
 
 Around them: **hot-agent** runs first ([0/6]) and writes `data/hot/<date>.json` — the ranked "what's hot" topics shown on `/pulse/` (דופק) and fed to the merger as an extra source. After publishing, **editorial**, **events**, **library** and **blog** agents build the front-page lenses, `/community/` events, `/library/` talks and blog.aibriefing.dev.
 

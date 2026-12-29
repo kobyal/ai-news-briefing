@@ -34,7 +34,7 @@ Refresh this page when a decision or a balance changes materially.
 | article-reader (Jina) | 0 | 0 | free tier — runs in parallel with the collectors, so it reads articles that don't get published |
 
 Non-story sections per day: YouTube ~30 videos · GitHub ~20 repos · X 7–21 people, trending 0 since
-12-29 (query-ID 404) · LinkedIn: Apify dead since mid-Nov (fallback now hides posts >7 days old, so the
+12-29 (query-ID 404) · LinkedIn: Apify was dead mid-Nov → 12-29 (wrong token in .env; new token 12-29 → 5 posts; the fallback hides posts >7 days old, so the
 section is empty) · events 37–40 · merger writes 11–35 stories/day.
 
 ## Providers in daily use
@@ -50,7 +50,7 @@ section is empty) · events 37–40 · merger writes 11–35 stories/day.
 | Reddit (Arctic Shift) | rss-news-agent | free, no auth | ~20 posts/day |
 | Jina Reader | shared/article_reader (merger reads full text) | free no-key mode · jina.ai | both keys 402 — by design now |
 | Firecrawl | article_reader backup | free 1,000 credits/mo · firecrawl.dev | key fixed 2026-11-06 |
-| Apify | linkedin-agent (31 profiles) — **one** account (kobytest100) | free $5/mo · console.apify.com | ~$0.85 used |
+| Apify | linkedin-agent (31 profiles) — account `kobyal`, token "aibriefing" (`APIFY_API_TOKEN`) | free $5/mo · console.apify.com | $0 of $5 on 12-29. **Token expires 2027-12-30 — renew before then** (the old value was another account's token → 401 since mid-Nov) |
 | YouTube Data API | youtube-news-agent, explainer pairing | free 10k units/day × 2 keys | fine (keys live in a GCP project other than "My First Project") |
 | BlueTTS (local, `~/tools/bluetts-src/repo`) | All Hebrew audio, voice "adam" (`shared/bluetts.py`); replaced Google Cloud TTS Chirp3 + edge-tts Avri on 2026-12-27 after Koby's A/B | free, runs on the Mac (~6x realtime) | if it fails, edge-tts Avri takes over per file |
 | edge-tts | English audio (GuyNeural); Hebrew fallback | free, unofficial | upgrade the lib if 403s return |

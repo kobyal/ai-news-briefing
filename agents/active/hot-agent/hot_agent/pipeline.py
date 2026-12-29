@@ -12,7 +12,7 @@ public, so everything is fail-closed:
   - Links: https only, tracking params stripped, no invite / wa.me / private
     Drive / personal LinkedIn URLs. A topic with no link left is dropped.
   - A topic is dropped if a WhatsApp sender name, a group name or a phone number
-    appears in it (URLs included), or if it quotes 8+ words of a message.
+    appears in it (URLs included), or if it quotes QUOTE_WORDS+ words of a message.
 On any failure no file is written — the site already handles a missing day.
 
     python agents/active/hot-agent/run.py [--date YYYY-MM-DD] [--force] [--dry-run]
@@ -51,6 +51,8 @@ EXCLUDED_CHATS = {"120363404266281661@g.us"}  # bank group (מרכז AI)
 WINDOW_H = 36
 MAX_MSG_CHARS = 1200
 MIN_TOPICS, MAX_TOPICS = 3, 7
+MAX_SINGLE_SENDER = 2
+QUOTE_WORDS = 10  # 8 caught ordinary technical phrasing ("FastAPI's auth doesn't apply to MCP tools")
 TZ = ZoneInfo("Asia/Jerusalem")
 
 TRACKING = re.compile(r"^(utm_.*|fbclid|gclid|mc_cid|mc_eid|igshid|si|ref|ref_src|ref_url|s|t|trk|trackingId|lipi|rcm|share_id|mibextid)$", re.I)
@@ -140,7 +142,7 @@ def _read_wa(chats: dict[str, str], since: int, until: int) -> tuple[list[dict],
                 print(f"  ⚠ {db.parent.parent.name} wa.db unreadable ({e}) — skipped")
                 continue
         for chat, mid, sender, sname, ts, text in rows:
-            msgs[(chat, mid)] = {"chat": chat, "ts": ts, "text": text}
+            msgs[(chat, mid)] = {"chat": chat, "sender": sender, "ts": ts, "text": text}
             if sname:
                 names.add(sname)
         names.update(n for jid, *ns in contacts if jid in senders for n in ns if n)
@@ -199,7 +201,7 @@ def _title_names(title: str) -> set[str]:
     plain capitalized first word). At least one link's host+path must contain one (cicero review 12-30:
     a HexStrike topic whose only link was an unrelated guidance post)."""
     out = set()
-    for i, w in enumerate(re.findall(r"[A-Za-z][\w.+-]*", title)):
+    for i, w in enumerate(re.findall(r"[A-Za-z][\w.+]*", title)):  # "Obsidian-backed" → "Obsidian"
         w = w.strip(".-+")
         if not re.search(r"[A-Z]", w) or w.lower() in GENERIC_CAPS:
             continue
@@ -227,6 +229,12 @@ def _clean_url(url: str) -> str | None:
     return urlunsplit((u.scheme, u.netloc, u.path, q, ""))
 
 
+def _clip(text: str) -> str:
+    """One line, MAX_MSG_CHARS, keeping links from the clipped tail (6 of 180 messages had theirs past the cut)."""
+    tail = re.findall(r"https?://\S+", text[MAX_MSG_CHARS:])
+    return " ".join((text[:MAX_MSG_CHARS] + (" " + " ".join(tail) if tail else "")).split())
+
+
 def _words(text: str) -> list[str]:
     return re.findall(r"[\w'-]+", text.lower())
 
@@ -250,9 +258,10 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
     grams = set()
     for m in wa_msgs:
         w = _words(m["text"])
-        grams.update(" ".join(w[i:i + 8]) for i in range(len(w) - 7))
+        grams.update(" ".join(w[i:i + QUOTE_WORDS]) for i in range(len(w) - QUOTE_WORDS + 1))
     # Group names (4+ chars) and sender full names (6+) slugged, to catch them inside URL paths
     # (cicero review 12-30: github.com/coders-clan/… carried a group's name).
+    senders: dict[str, int] = {}
     url_slugs = {s for g in groups.values() if len(s := _slug(g)) >= 4} | {s for n in names if len(s := _slug(n)) >= 6}
     out = []
     for t in sorted(topics, key=lambda t: t.get("rank") or 999):
@@ -268,6 +277,7 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
         vendor = t.get("vendor") if t.get("vendor") in VENDOR_NAMES else "Other"
         ev = [e for e in (t.get("evidence") or []) if e in ids]
         wa_groups = {ids[e]["chat"] for e in ev if e[0] == "W"}
+        wa_senders = {ids[e]["sender"] for e in ev if e[0] == "W"}
         counts = {"whatsapp": len(wa_groups), "x": sum(e[0] == "X" for e in ev), "linkedin": sum(e[0] == "L" for e in ev)}
         if not any(counts.values()):
             print(f"  · drop (no community evidence): {fields['topic'][:60]}")
@@ -287,8 +297,9 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
             print(f"  · drop (no public link left): {fields['topic'][:60]}")
             continue
         names_in_title = _title_names(fields["topic"])
-        if names_in_title and not any(s in _slug(urlsplit(l["url"]).netloc + urlsplit(l["url"]).path)
-                                      for l in links for s in names_in_title):
+        post_link = any((urlsplit(l["url"]).hostname or "").endswith(X_HOSTS + ("linkedin.com",)) for l in links)
+        if names_in_title and not post_link and not any(  # an X/LinkedIn post link is the evidence itself
+                s in _slug(urlsplit(l["url"]).netloc + urlsplit(l["url"]).path) for l in links for s in names_in_title):
             print(f"  · drop (no link mentions {sorted(names_in_title)}): {fields['topic'][:60]}")
             continue
         body = " ".join(_words(" ".join(fields.values())))
@@ -297,6 +308,7 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
             continue
         out.append({**fields, "vendor": vendor, "links": links[:3],
                     "sources": [{"type": k, "count": v} for k, v in counts.items() if v]})
+        senders[fields["topic"]] = len(wa_senders)  # ranking only, never output
     # Privacy: drop any topic with a WhatsApp name / group name / phone number anywhere in it (incl. URLs).
     # Per topic, not whole file: one-word push names are often ordinary Hebrew words too ("סימון").
     terms = [re.compile(rf"(?<!\w){re.escape(n)}(?!\w)", re.I)
@@ -308,9 +320,23 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
             print(f"  · drop (name / group name / phone in topic): {t['topic'][:60]}")
             continue
         kept.append(t)
-    # Rank by distinct WhatsApp groups, then X+LinkedIn items; the model's order breaks ties (sort is stable).
+    # Rank by distinct WhatsApp groups, then distinct senders, then X+LinkedIn items; the model's order
+    # breaks ties (sort is stable). One prolific poster can't fill the page: at most
+    # MAX_SINGLE_SENDER topics whose only evidence is one WhatsApp sender (cicero 12-30: 4 of 7).
     n = lambda t, k: sum(s["count"] for s in t["sources"] if s["type"] in k)  # noqa: E731
-    out = sorted(kept, key=lambda t: (-n(t, {"whatsapp"}), -n(t, {"x", "linkedin"})))[:MAX_TOPICS]
+    out, capped, single = [], [], 0
+    for t in sorted(kept, key=lambda t: (-n(t, {"whatsapp"}), -senders[t["topic"]], -n(t, {"x", "linkedin"}))):
+        if senders[t["topic"]] == 1 and not n(t, {"x", "linkedin"}):
+            single += 1
+            if single > MAX_SINGLE_SENDER:
+                capped.append(t)
+                continue
+        out.append(t)
+    refill = max(0, MIN_TOPICS - len(out))  # a thin day still publishes MIN_TOPICS
+    out += capped[:refill]
+    for t in capped[refill:]:
+        print(f"  · drop (single-sender cap): {t['topic'][:60]}")
+    out = sorted(out, key=lambda t: (-n(t, {"whatsapp"}), -senders[t["topic"]], -n(t, {"x", "linkedin"})))[:MAX_TOPICS]
     if len(out) < MIN_TOPICS:
         raise ValueError(f"only {len(out)} topics survived validation")
     for i, t in enumerate(out, 1):
@@ -341,11 +367,11 @@ def build(day: str, force: bool, dry_run: bool) -> int:
     ids, lines = {}, []
     for i, m in enumerate(wa, 1):
         ids[f"W{i}"] = m
-        lines.append(f"[W{i}] {gcode[m['chat']]}: {' '.join(m['text'][:MAX_MSG_CHARS].split())}")
+        lines.append(f"[W{i}] {gcode[m['chat']]}: {_clip(m['text'])}")
     for p, items in (("X", x), ("L", li)):
         for i, it in enumerate(items, 1):
             ids[f"{p}{i}"] = it
-            lines.append(f"[{p}{i}] {' '.join(it['text'][:MAX_MSG_CHARS].split())} <{it['url']}>")
+            lines.append(f"[{p}{i}] {_clip(it['text'])} <{it['url']}>")
     for i, it in enumerate(rss, 1):
         ids[f"R{i}"] = it
         lines.append(f"[R{i}] {' '.join(it['text'][:600].split())} <{' '.join(u for u in it['urls'] if u)}>")

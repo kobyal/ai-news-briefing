@@ -191,6 +191,25 @@ def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+GENERIC_CAPS = {"ai", "ml", "llm", "llms", "mcp", "api", "apis", "sdk", "cli", "gpu", "gpus", "ide", "oss", "agi", "rag", "ui", "new"}
+
+
+def _title_names(title: str) -> set[str]:
+    """Slugged product/project names in a topic title (capitalized words, minus generic acronyms and a
+    plain capitalized first word). At least one link's host+path must contain one (cicero review 12-30:
+    a HexStrike topic whose only link was an unrelated guidance post)."""
+    out = set()
+    for i, w in enumerate(re.findall(r"[A-Za-z][\w.+-]*", title)):
+        w = w.strip(".-+")
+        if not re.search(r"[A-Z]", w) or w.lower() in GENERIC_CAPS:
+            continue
+        if i == 0 and not re.search(r"[A-Z0-9.]", w[1:]):
+            continue  # "Sharing …" — sentence case, not a name
+        if len(s := _slug(w)) >= 3:
+            out.add(s)
+    return out
+
+
 def _clean_url(url: str) -> str | None:
     try:
         u = urlsplit(url.strip())
@@ -266,6 +285,11 @@ def _validate(raw: dict, ids: dict, wa_msgs: list[dict], names: set[str], groups
                 links.append({"url": url, "title": str(l.get("title") or "").strip()[:120] or urlsplit(url).hostname})
         if not links:
             print(f"  · drop (no public link left): {fields['topic'][:60]}")
+            continue
+        names_in_title = _title_names(fields["topic"])
+        if names_in_title and not any(s in _slug(urlsplit(l["url"]).netloc + urlsplit(l["url"]).path)
+                                      for l in links for s in names_in_title):
+            print(f"  · drop (no link mentions {sorted(names_in_title)}): {fields['topic'][:60]}")
             continue
         body = " ".join(_words(" ".join(fields.values())))
         if any(g in body for g in grams):

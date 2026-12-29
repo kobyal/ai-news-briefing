@@ -8,7 +8,7 @@ unless listed under "kept for a decision").
 
 | When | Entry point | Calls |
 |---|---|---|
-| 04:45 daily (launchd `com.kobyalmog.ai-briefing-daily`) | `local-cycle.sh` | `run_all.py --skip xai` → `publish_data.py` → `scripts/mirror_og_images.py`, `scripts/fetch_podcasts.py`, `scripts/fetch_hot_tools.py`, events/library/blog agents → `scripts/build_search_index.py` → editorial-agent → `cd web && npm run build` + S3 sync → `scripts/ping_indexnow.py` → `private/qa-evaluator-agent/run.py` → `send_email.py` |
+| 04:45 / 07:30 / 10:00 / 13:00 (launchd `com.kobyalmog.ai-briefing-daily`; a later slot skips once today's email went out; no run on Saturday) | `local-cycle.sh` | `agents/active/hot-agent` ([0/6]) → `run_all.py --skip xai` → `publish_data.py` → `scripts/mirror_og_images.py`, `scripts/fetch_podcasts.py`, `scripts/fetch_hot_tools.py`, events/library/blog agents → `scripts/build_search_index.py` → editorial-agent → `cd web && npm run build` + S3 sync → `scripts/ping_indexnow.py` → `private/qa-evaluator-agent/run.py` → `send_email.py` |
 | 08:00 daily (`…-healthcheck`) | `scripts/monitor_health.py` | alerts via `shared/gmail_send.py` |
 | 09:00 daily (`…-janitor`) | `scripts/code_janitor.py` | `scripts/janitor_gate.py`, `scripts/audit_tldr_binding.py` |
 | manual only | `.github/workflows/daily_briefing.yml`, `email_only.yml` | cloud fallback; cron lines are commented out |

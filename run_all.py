@@ -26,7 +26,7 @@ AGENTS = {
     # Core source agents
     "adk":        ("adk-news-agent",          "paid",  "Google Gemini API"),
     "perplexity": ("perplexity-news-agent",   "paid",  "Perplexity API"),
-    "rss":        ("rss-news-agent",          "paid",  "Anthropic (haiku)"),
+    "rss":        ("rss-news-agent",          "paid",  "RSS/HN/HF feeds + claude -p (subscription)"),
     "tavily":     ("tavily-news-agent",       "paid",  "Tavily + Anthropic (haiku)"),
     # Supplemental agents
     "article":    ("article-reader-agent",    "cheap", "Jina (free tier)"),

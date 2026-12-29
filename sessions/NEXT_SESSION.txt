@@ -1,3 +1,32 @@
+[2026-12-29] Continue ai-news-briefing: hot-agent rollout + leftovers. Koby approved all cicero relays; FYI cicero after each step with curl proof.
+
+Read first: the memories project_hot_agent_rollout and project_2026-11-25_3c_sync_silent_death.
+
+Where things stand:
+- 12-29 shipped:
+  - Pulse tab (e033124a)
+  - community fixes plus the [3c] `|| true` guard (602aa66e)
+  - hot-agent as step [0/6] (602f035f, plus cicero's review fixes in 85ecfc4e)
+- All 4 runs on 12-29 published. The email FAILED all day: SMTP dropped, and the gws fallback hit invalid_grant.
+
+Next:
+1. Morning of 12-30:
+   - Check the hot-agent step: `grep -A1 "\[0/6\]" logs/local-cycle-2026-12-30.log`, cat logs/hot-2026-12-30.log, and agents/active/hot-agent/output/2026-12-30/hot.json.
+   - If cicero's 12-30 file exists, mine is output-only; compare the two.
+   - Then ping cicero (it asked) so it checks the live file.
+   - After 2 clean days, tell cicero to stop its cron.
+2. Email: ask Koby to run `! gws auth login`, then resend: `set -a; source private/.env; set +a; unset ANTHROPIC_API_KEY; .venv/bin/python send_email.py`.
+3. Waiting on Koby, via cicero:
+   - drop the eventbrite/luma_global/aws/nvidia event sources?
+   - delete the unused Google TTS key?
+   - new Apify token, Reddit OAuth
+   - Zhipu pronunciation
+   - make "השבוע" on Pulse strictly this week?
+   - commit the Bedrock hunk in local-cycle.sh? (until then commit with a filtered patch)
+   - SSR, doctor/weekly status, Mistral P0
+4. Known hot-agent limit: a link can be about a sibling item that was cited in the same message. If cicero keeps flagging it, add a per-topic check with a second small claude call.
+
+---- older (2026-12-28) ----
 [2026-12-28] Continue ai-news-briefing: cicero's aibriefing.dev asks (Koby approved all cicero relays; FYI cicero after each step with curl proof).
 
 Read first: sessions/2026-12/2026-12-27-2000-cicero-batch.md and the memory project_2026-12-27_cicero_batch.

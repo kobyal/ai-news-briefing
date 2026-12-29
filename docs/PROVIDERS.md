@@ -19,22 +19,23 @@ Refresh this page when a decision or a balance changes materially.
 | DeepL, NewsAPI | **Deleted** (keys, registry rows, inactive agent, docs). Dead things get deleted, not parked. |
 | S3 | `aws s3 sync --size-only` (see "AWS") — the daily full re-upload was the whole bill. |
 
-## Contribution to the publication (7 days, 2026-10-30 → 11-05, 126 stories)
+## Contribution to the publication (7 days, 2026-12-22 → 12-28, 7 editions, 117 stories)
 
 "Sole source" = the story's URLs appeared in that agent's output and in no other *source* agent's
-(merger / editorial / article-reader are downstream and excluded). Recompute with the snippet in
-`memory` → `provider-audit-2026-11-06`, or ask Claude to re-run it.
+(merger / editorial are downstream and excluded). Measured by cicero's review 2026-12-29
+(script: cicero session scratchpad `contrib.py`); previous count (11-06) is in git history.
 
 | Source agent | Stories carrying its URL | Sole source | Cost |
 |---|---|---|---|
-| Perplexity (Sonar) | 59 (47%) | **34 (27%)** | ~$5.6/mo |
-| Tavily | 43 (34%) | 18 (14%) | $0 (3 free keys) |
-| RSS + Reddit | 26 (21%) | **24 (19%)** | $0 |
-| ADK / Gemini | 34 (27%) | 14 (11%) | ~₪21/mo |
-| Multi-sourced | 36 stories (29%) came from ≥2 agents | | |
+| Perplexity (Sonar) | 59 (50%) | **47 (40%)** | ~$5.6/mo |
+| RSS (+ Reddit) | 36 (31%) | **19 (16%)** | $0 — Reddit part returns 0 daily since 12-22 |
+| Tavily | 32 (27%) | 17 (15%) | $0 (3 free keys) |
+| ADK / Gemini | 11 (9%) | 2 (2%) | ~₪21/mo — failed twice that week (was 34/14 in Nov) |
+| article-reader (Jina) | 0 | 0 | free tier — runs in parallel with the collectors, so it reads articles that don't get published |
 
-Non-story sections per day: YouTube ~33 videos · GitHub 20 repos · X 10–18 people + 10 trending ·
-Reddit ~19 · LinkedIn 4–11 (Apify) · Jina full-article reads 28–34.
+Non-story sections per day: YouTube ~30 videos · GitHub ~20 repos · X 7–21 people, trending 0 since
+12-29 (query-ID 404) · LinkedIn: Apify dead since mid-Nov (fallback now hides posts >7 days old, so the
+section is empty) · events 37–40 · merger writes 11–35 stories/day.
 
 ## Providers in daily use
 

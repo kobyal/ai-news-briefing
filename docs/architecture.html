@@ -333,10 +333,10 @@
   <h1>AI News Briefing — <span>Architecture</span></h1>
   <p>Bilingual daily AI news pipeline · aibriefing.dev</p>
   <div class="badges">
-    <span class="badge badge-blue">Claude Sonnet 4.6 (merger)</span>
-    <span class="badge badge-green">GitHub Pages + S3/CloudFront</span>
-    <span class="badge badge-purple">Claude Max subscription path</span>
-    <span class="badge badge-orange">~$0.16–$1.01 / run</span>
+    <span class="badge badge-blue">Claude Opus 5.5 via claude -p</span>
+    <span class="badge badge-green">S3 + CloudFront</span>
+    <span class="badge badge-purple">Claude subscription · Bedrock fallback</span>
+    <span class="badge badge-orange">04:45 · 07:30 · 10:00 · 13:00 · no Saturday</span>
   </div>
 </header>
 
@@ -348,9 +348,28 @@
   <div class="section-title">Pipeline Overview</div>
   <div class="pipeline">
 
+    <!-- STAGE 0: Hot topics -->
+    <div class="pipeline-stage">
+      <div class="stage-label">⓪ Hot topics — runs first, feeds the merger + /pulse/</div>
+      <div class="publish-row">
+        <div class="publish-card" style="border-color: #f0883e;">
+          <div class="ico">🔥</div>
+          <h4>hot-agent</h4>
+          <p>Last 36h of the AI WhatsApp groups (allow-list, fail-closed) + latest X / LinkedIn / RSS → one <code>claude -p</code> call → <code>data/hot/DATE.json</code>: 3–7 ranked topics, EN+HE, 1–3 public links, code-computed source counts. Privacy gate drops names, phone numbers, quotes, shorteners and unrelated links.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <svg width="24" height="32" viewBox="0 0 24 32" fill="none">
+        <line x1="12" y1="0" x2="12" y2="24" stroke="#f0883e" stroke-width="2" stroke-dasharray="4 3"/>
+        <polyline points="5,20 12,28 19,20" fill="none" stroke="#f0883e" stroke-width="2"/>
+      </svg>
+    </div>
+
     <!-- STAGE 1: Collection -->
     <div class="pipeline-stage">
-      <div class="stage-label">① Collection — parallel agents</div>
+      <div class="stage-label">① Collection — 9 parallel agents</div>
       <div class="agent-grid">
 
         <div class="agent-card" style="--card-color:#bc8cff" data-tip="Gemini 2.5 Flash grounding">
@@ -388,19 +407,7 @@
           <span class="agent-cost cost-free">free</span>
         </div>
 
-        <div class="agent-card" style="--card-color:#39d353" data-tip="Semantic search, 2-key cascade">
-          <div class="agent-icon">🧠</div>
-          <div class="agent-name">Exa</div>
-          <div class="agent-sub">Semantic research search</div>
-          <span class="agent-cost cost-free">free tier</span>
-        </div>
 
-        <div class="agent-card" style="--card-color:#d29922" data-tip="Mainstream wire services">
-          <div class="agent-icon">🗞️</div>
-          <div class="agent-name">NewsAPI</div>
-          <div class="agent-sub">Wire service news</div>
-          <span class="agent-cost cost-free">free tier</span>
-        </div>
 
         <div class="agent-card" style="--card-color:#ff4444" data-tip="YouTube Data API, multi-key rotation">
           <div class="agent-icon">▶️</div>
@@ -426,7 +433,7 @@
         <div class="agent-card" style="--card-color:#0077b5" data-tip="31 profiles via Apify HarvestAPI actor">
           <div class="agent-icon">💼</div>
           <div class="agent-name">LinkedIn</div>
-          <div class="agent-sub">31 tracked AI profiles</div>
+          <div class="agent-sub">31 tracked AI profiles (Apify token broken)</div>
           <span class="agent-cost cost-paid">~$0.04</span>
         </div>
 
@@ -444,13 +451,13 @@
     <div class="pipeline-stage">
       <div class="stage-label">② Synthesis — merger agent</div>
       <div class="merger-block">
-        <span class="tag">Claude Anthropic</span>
+        <span class="tag">Claude via claude -p</span>
         <h3>Merger Agent</h3>
         <div>
-          <span class="model-badge">claude-sonnet-4-6</span>
-          <span class="model-badge">claude-opus-4-7 (subscription)</span>
+          <span class="model-badge">claude-opus-5-5 (subscription)</span>
+          <span class="model-badge">Bedrock fallback</span>
         </div>
-        <p>Loads all per-agent JSON outputs · deduplicates · ranks · produces 1 merged briefing call + 3 parallel Hebrew translations</p>
+        <p>Loads all per-agent JSON outputs + today's hot topics · deduplicates · ranks · produces 1 merged briefing call + 3 parallel Hebrew translations</p>
         <div class="he-badges">
           <div class="he-badge">🇮🇱 TLDR → Hebrew</div>
           <div class="he-badge">🇮🇱 Stories → Hebrew (×N parallel)</div>
@@ -500,19 +507,53 @@
       </svg>
     </div>
 
+    <!-- STAGE 3b: Site agents -->
+    <div class="pipeline-stage">
+      <div class="stage-label">③b Site agents — the rest of aibriefing.dev</div>
+      <div class="publish-row">
+        <div class="publish-card">
+          <div class="ico">🗓️</div>
+          <h4>events-agent</h4>
+          <p>Meetup (keyword + group pages), Luma, dev.events, vendor calendars + one Perplexity search → <code>claude -p</code> classifier → <code>events.json</code> (In Israel / Global · online) on <code>/community/</code> and <code>/pulse/</code>.</p>
+        </div>
+        <div class="publish-card">
+          <div class="ico">📚</div>
+          <h4>library-agent</h4>
+          <p>One long-form talk a day (YouTube / InfoQ): rank → whisper → slides → Hebrew review (PDF + DOCX) → <code>/library/</code>. Time-boxed, resumable.</p>
+        </div>
+        <div class="publish-card">
+          <div class="ico">✍️</div>
+          <h4>blog-agent</h4>
+          <p>Hebrew-first explainers with an English mirror → Astro build → <code>blog.aibriefing.dev</code> (S3 <code>ai-news-briefing-blog</code>). Time-boxed.</p>
+        </div>
+        <div class="publish-card">
+          <div class="ico">🧭</div>
+          <h4>editorial-agent</h4>
+          <p>RAG over the day's published data, picks by catalog ID only → <code>editorial.json</code>: theme, lenses, editor picks on the <code>/main/</code> (מערכת) tab.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down">
+      <svg width="24" height="32" viewBox="0 0 24 32" fill="none">
+        <line x1="12" y1="0" x2="12" y2="24" stroke="#e3b341" stroke-width="2" stroke-dasharray="4 3"/>
+        <polyline points="5,20 12,28 19,20" fill="none" stroke="#e3b341" stroke-width="2"/>
+      </svg>
+    </div>
+
     <!-- STAGE 4: Deploy -->
     <div class="pipeline-stage">
       <div class="stage-label">④ Deploy — two destinations</div>
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
         <div class="publish-card" style="border-color: #238636;">
-          <div class="ico">📄</div>
-          <h4>GitHub Pages</h4>
-          <p><code>docs/index.html</code> · <code>docs/data/*.json</code><br>Free hosting, fork-friendly. Primary trigger for Lambda ingest.</p>
+          <div class="ico">✍️</div>
+          <h4>blog.aibriefing.dev</h4>
+          <p>S3 <code>ai-news-briefing-blog</code> + its own CloudFront.<br>(GitHub Pages retired 2026-09-29; a fork can still serve <code>docs/</code> from Pages.)</p>
         </div>
         <div class="publish-card" style="border-color: #d29922;">
           <div class="ico">☁️</div>
           <h4>S3 + CloudFront</h4>
-          <p>Bucket <code>ai-news-briefing-web2</code> · CDN <code>E1TSW76SSEILK4</code><br>aibriefing.dev · OG image proxying · CF invalidation after each push.</p>
+          <p>Bucket <code>ai-news-briefing-web2</code> · CDN <code>E1TSW76SSEILK4</code><br>aibriefing.dev · static export + atomic data publish · CF invalidation after each run.</p>
         </div>
       </div>
     </div>
@@ -526,15 +567,15 @@
   <div class="section-title">Execution Modes</div>
   <div class="modes-row">
     <div class="mode-card mode-api">
-      <h4>🔑 Anthropic API (default)</h4>
+      <h4>🔑 Anthropic API (forks)</h4>
       <div class="cost-big">~$1.01 / run</div>
-      <p>~$30/month at 1× daily. Uses <code>ANTHROPIC_API_KEY</code> directly. Suitable for CI, forks, metered accounts.</p>
+      <p>~$30/month at 1× daily (last measured). Uses <code>ANTHROPIC_API_KEY</code> directly. Suitable for CI, forks, metered accounts. Not used by the daily run.</p>
       <span class="env-var">ANTHROPIC_API_KEY=sk-ant-...</span>
     </div>
     <div class="mode-card mode-sub">
-      <h4>💜 Claude Max Subscription</h4>
+      <h4>💜 Claude Subscription (daily run)</h4>
       <div class="cost-big">~$0.16 / run</div>
-      <p>~$5/month residual cost (Sonar + Gemini only). All Anthropic calls routed via <code>claude -p</code> CLI OAuth keychain. Writes marker file → CI skips re-run within 5h.</p>
+      <p>~$5/month residual cost (Sonar + Gemini only). All Claude calls routed via <code>claude -p</code> (one wrapper, <code>shared/anthropic_cc</code>). If the subscription probe fails, the run switches to Bedrock. Writes marker file → CI skips re-run within 5h.</p>
       <span class="env-var">MERGER_VIA_CLAUDE_CODE=1</span>
     </div>
   </div>
@@ -595,6 +636,14 @@
       <p>Homepage: TLDR, KEY POINTS, 22 story cards, vendor filter, infinite scroll. Hebrew toggle.</p>
     </div>
     <div class="route-card">
+      <div class="route-path">/main/</div>
+      <p>מערכת tab: vendor coverage first, then the editorial theme, lenses and picks.</p>
+    </div>
+    <div class="route-card">
+      <div class="route-path">/pulse/</div>
+      <p>דופק tab: today's hot topics as ranked cards, top X/LinkedIn posts, notable events this week.</p>
+    </div>
+    <div class="route-card">
       <div class="route-path">/community/</div>
       <p>Twitter + Reddit + Community Pulse. Vendor clustering, deep-link anchors.</p>
     </div>
@@ -605,6 +654,10 @@
     <div class="route-card">
       <div class="route-path">/tools/</div>
       <p>Hot AI Tools: GitHub trending, HF models/spaces, Docker, PyPI, npm. Hebrew descriptions.</p>
+    </div>
+    <div class="route-card">
+      <div class="route-path">/library/</div>
+      <p>Long-form talk reviews (AWS Summit TLV + a daily talk) with PDF/DOCX downloads.</p>
     </div>
     <div class="route-card">
       <div class="route-path">/search/</div>
@@ -653,7 +706,8 @@
     <span class="json-key">"linkedin_posts"</span>: <span class="json-arr">[...]</span>     <span class="json-cmt">// 31 tracked profiles via Apify</span>
   <span class="json-obj">}</span>,
   <span class="json-key">"youtube"</span>: <span class="json-arr">[{ "title", "url", "channel", "thumbnail" }]</span>,
-  <span class="json-key">"github"</span>: <span class="json-arr">[{ "repo", "url", "stars_today", "description" }]</span>
+  <span class="json-key">"github"</span>: <span class="json-arr">[{ "repo", "url", "stars_today", "description" }]</span>,
+  <span class="json-key">"hot"</span>: <span class="json-arr">[{ "topic", "topic_he", "vendor", "rank", "summary_he", "links", "sources" }]</span>  <span class="json-cmt">// hot-agent → /pulse/</span>
 <span class="json-obj">}</span>
   </div>
 
@@ -669,15 +723,14 @@
         <tr><th>Provider</th><th>Fallback</th></tr>
         <tr><td>Tavily</td><td>key1 → key2 → key3 → DuckDuckGo</td></tr>
         <tr><td>Jina Reader</td><td>Firecrawl → local cache</td></tr>
-        <tr><td>Exa</td><td>2-key cascade → skip</td></tr>
-        <tr><td>NewsAPI</td><td>2-key cascade → skip</td></tr>
+        <tr><td>Claude (claude -p)</td><td>subscription → Amazon Bedrock</td></tr>
         <tr><td>YouTube</td><td>multi-key on 403/429</td></tr>
-        <tr><td>Twitter scraper</td><td>xAI Grok ($0.35/run)</td></tr>
+        <tr><td>Twitter scraper</td><td>xAI Grok (parked, $0.35/run)</td></tr>
         <tr><td>Reddit</td><td>Arctic Shift API (free)</td></tr>
       </table>
     </div>
     <div class="info-card">
-      <h4>💰 Cost breakdown (API path)</h4>
+      <h4>💰 Cost breakdown (API path, last measured)</h4>
       <table>
         <tr><th>Agent</th><th>Model</th><th>Cost</th></tr>
         <tr><td>Merger</td><td>Sonnet 4.6</td><td style="color:var(--yellow)">$0.757</td></tr>
@@ -735,7 +788,7 @@
 </div><!-- /main -->
 
 <footer>
-  <p>AI News Briefing · <a href="https://aibriefing.dev" target="_blank">aibriefing.dev</a> · built with Claude Sonnet 4.6</p>
+  <p>AI News Briefing · <a href="https://aibriefing.dev" target="_blank">aibriefing.dev</a> · built with Claude</p>
 </footer>
 
 </body>

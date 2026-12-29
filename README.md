@@ -1,6 +1,6 @@
 # AI News Briefing
 
-A daily, bilingual (English + Hebrew) AI news briefing — produced by eleven independent agents in parallel, synthesized by an LLM, published as a static HTML page + structured JSON.
+A daily, bilingual (English + Hebrew) AI news briefing — nine source agents collect in parallel, a merger synthesizes them with Claude, and site agents (hot topics, editorial, events, library, blog) build the rest of the site. Published as static HTML + structured JSON.
 
 ## Why this exists
 
@@ -11,8 +11,8 @@ This pipeline reads from **everywhere at once** (vendor blogs, search APIs, X/Tw
 It's intentionally fork-friendly:
 
 - **Every external dependency has a fallback.** Tavily key 1 → key 2 → key 3 → DuckDuckGo. Jina → Firecrawl → local cache. Each rotation is logged so silent degradations show up in the daily email.
-- **Every paid call has a free alternative.** Twitter scraping uses a logged-in browser session ($0 — replaces $0.35/run xAI Grok). Reddit reads via Arctic Shift (no auth). RSS feeds, GitHub, YouTube, NewsAPI, Exa all have free tiers.
-- **The merger can run on a Claude Max subscription** instead of the Anthropic API — bringing per-run cost from ~$1.01 to ~$0.16.
+- **Every paid call has a free alternative.** Twitter scraping uses a logged-in browser session ($0 — replaces $0.35/run xAI Grok). Reddit reads via Arctic Shift (no auth). RSS feeds, GitHub and YouTube all have free tiers.
+- **Every Claude call runs on a Claude Code subscription** (`claude -p`, one wrapper: `shared/anthropic_cc.py`), not the metered Anthropic API; if the subscription probe fails, `local-cycle.sh` switches the run to Amazon Bedrock automatically. A fork can still use an API key (see [Two ways to run the merger](#two-ways-to-run-the-merger)).
 - **Fork it as-is** and it'll run end-to-end on GitHub Actions + GitHub Pages — no AWS, no other infrastructure required.
 
 **Live site:** [aibriefing.dev](https://aibriefing.dev/) (Next.js app on CloudFront — maintainer's deployment)
@@ -33,12 +33,13 @@ same contract.)
 
 ```
 agents/
-  active/      11 agents that run every cycle:
+  active/      15 agents that run every cycle:
+                 hot     → [0/6] what's hot today (WhatsApp AI groups + X/LinkedIn/RSS) → /pulse + merger
                  sources → adk · perplexity · rss · tavily · article-reader ·
-                           youtube · github · twitter · linkedin
+                           youtube · github · twitter · linkedin   (9, in parallel)
                  merger  → merges + dedups all sources into one briefing (+ Hebrew)
-                 editorial → front-page lenses / picks / featured
-  inactive/    parked: exa (not wired — candidate extra source), xai-twitter (disabled)
+                 site    → events · library · blog · editorial (front-page theme / lenses / picks)
+  inactive/    parked: exa (not wired — candidate extra source), xai-twitter (backup for X)
 concepts/      product ideas, not pipeline code (client-content-agent)
 shared/        cross-agent helpers — the anti-copy-paste layer
                  anthropic_cc (the one claude -p wrapper), vendors, story_id,
@@ -51,8 +52,8 @@ docs/          this documentation (see docs/learn/ for the chapter walkthrough)
 
 Agents are resolved by name via `shared.repo_root.agent_dir()`, so they can be
 moved between `active/` and `inactive/` without editing the launcher or consumers.
-The daily driver is `local-cycle.sh` (orchestrates `run_all.py` → `publish_data.py`
-→ editorial → build → deploy → QA → email).
+The daily driver is `local-cycle.sh` (orchestrates hot-agent → `run_all.py` → `publish_data.py`
+→ events / library / blog → editorial → build → deploy → QA → email).
 
 ---
 
@@ -70,13 +71,13 @@ for req in agents/active/adk-news-agent agents/active/perplexity-news-agent agen
            agents/active/rss-news-agent agents/active/merger-agent agents/active/twitter-agent; do
   pip install -r "${req}/requirements.txt"
 done
-pip install firecrawl-py exa-py duckduckgo-search
+pip install firecrawl-py duckduckgo-search
 
 # 3. Provide API keys (.env at repo root, or export in shell)
 cp .env.example .env  # fill in the keys you have; missing keys make agents no-op cleanly
 
-# 4. Run everything: 8 collectors in parallel, then the merger.
-python3 run_all.py
+# 4. Run everything: 9 collectors in parallel, then the merger (the daily run skips the parked xAI agent).
+python3 run_all.py --skip xai
 
 # Useful flags:
 python3 run_all.py --list                    # show all agents + cost tier
@@ -103,33 +104,36 @@ flowchart TD
         TAV["Tavily<br/>Vendor search + Claude write"]
     end
 
-    subgraph supp["Supplemental collectors (4)"]
+    subgraph supp["Supplemental collectors (3)"]
         AR["Article Reader<br/>Jina + Firecrawl"]
-        EXA["Exa<br/>Semantic search"]
         YT["YouTube<br/>Channel + search"]
         GH["GitHub Trending<br/>Repos + releases"]
     end
 
     subgraph social["Social channels (2)"]
-        TW["Twitter scrape<br/>auth_token+ct0 (free, active)"]
-        XAI["xAI Grok<br/>(disabled by default — paid)"]
+        TW["Twitter scrape<br/>auth_token+ct0 (free)"]
+        LI["LinkedIn<br/>Apify HarvestAPI"]
     end
 
-    M["Merger Agent<br/>Anthropic Claude<br/>or Claude Max subscription"]
+    HOT["hot-agent [0/6]<br/>AI WhatsApp groups + X/LinkedIn/RSS"]
+    M["Merger Agent<br/>Claude via claude -p<br/>(subscription; Bedrock fallback)"]
 
+    HOT --> M
     ADK --> M
     PX --> M
     RSS --> M
     TAV --> M
     AR --> M
-    EXA --> M
     YT --> M
     GH --> M
     TW --> M
-    XAI -.-> M
+    LI --> M
 
-    M --> H["docs/index.html<br/>(GH Pages — raw merged HTML)"]
     M --> J["docs/data/&lt;date&gt;.json<br/>(structured snapshot)"]
+    HOT --> J
+    J --> SITE["Site agents<br/>editorial · events · library · blog"]
+    J --> WEB["aibriefing.dev<br/>(Next.js static export → S3/CloudFront)"]
+    SITE --> WEB
 ```
 
 **Three layers, intentionally split:**
@@ -137,8 +141,10 @@ flowchart TD
 | Layer | Why it exists |
 |-------|---------------|
 | Core LLM pipelines | Each retrieves news from a *different* surface (live web search, vendor blog feeds, semantic search). Running them in parallel means no single provider outage breaks the briefing. |
-| Supplemental collectors | Widen recall (Exa for niche AI research — parked), enrich content (Article Reader pulls full body text into merger context), or feed dedicated UI sections (YouTube videos, GitHub repos). |
-| Social channels | People-quote and trending-post sections. Twitter scraper covers this for free; xAI Grok is wired in but disabled (cost ≈ $0.35/run, no quality lift over the scraper). |
+| Supplemental collectors | Enrich content (Article Reader pulls full body text into merger context) or feed dedicated UI sections (YouTube videos, GitHub repos). |
+| Social channels | People-quote and trending-post sections. The Twitter scraper covers X for free; LinkedIn posts come from Apify (token currently broken — the section hides when posts are >7 days old). The xAI Grok agent is parked in `agents/inactive/` as a backup if the X cookie scraper dies. |
+
+Around them: **hot-agent** runs first ([0/6]) and writes `data/hot/<date>.json` — the ranked "what's hot" topics shown on `/pulse/` (דופק) and fed to the merger as an extra source. After publishing, **editorial**, **events**, **library** and **blog** agents build the front-page lenses, `/community/` events, `/library/` talks and blog.aibriefing.dev.
 
 ---
 
@@ -152,7 +158,7 @@ flowchart LR
         C3["RSS + HN + Reddit (Arctic Shift)"]
         C4["Tavily"]
         C5["Article Reader<br/>(Jina + Firecrawl)"]
-        C6["Exa"]
+        C6["LinkedIn (Apify)"]
         C8["YouTube"]
         C9["GitHub"]
         C10["Twitter scrape"]
@@ -161,7 +167,7 @@ flowchart LR
     subgraph save["Per-agent JSON outputs"]
         S1["briefing_*.json<br/>(core 4)"]
         S2["articles_*.json"]
-        S3["exa_*.json"]
+        S3["linkedin_*.json"]
         S4["youtube_*.json / github_*.json"]
         S5["twitter_*.json"]
     end
@@ -191,7 +197,7 @@ flowchart LR
 
     S1 --> MA
     S2 --> MA
-    S3 --> MA
+    S3 --> MC
     MA --> MB
     MB --> MC
     S4 --> MC
@@ -213,25 +219,22 @@ flowchart LR
 | RSS (incl. Reddit + HN) | ✓ | Reddit posts rendered separately | ✓ |
 | Tavily | ✓ | — | via merged briefing |
 | Article Reader | ✓ (full-text context) | — | — |
-| Exa | ✓ | — | via merged briefing |
+| LinkedIn | — | ✓ (posts on /community) | ✓ |
 | YouTube | — | ✓ (video grid) | ✓ |
 | GitHub Trending | — | ✓ (repo cards) | ✓ |
 | Twitter scrape | — | ✓ (people + trending) | ✓ |
-| xAI Grok | — | ✓ (when enabled — fallback for Twitter) | ✓ |
+| hot-agent | ✓ (extra source) | ✓ (`/pulse/` ranked topics) | ✓ (`hot`) |
+| xAI Grok (parked) | — | ✓ (only if re-enabled — backup for Twitter) | ✓ |
 
 ---
 
 ## Two ways to run the merger
 
-The merger can talk to Claude in two ways. Pick whichever matches your account.
+The merger (and every other Claude call) can talk to Claude in two ways. The maintainer's daily run uses **A**.
 
-### A. Anthropic API (default)
+### A. Claude Code subscription (what the daily run uses — zero per-call cost)
 
-Set `ANTHROPIC_API_KEY` in your environment and run normally. Cost ≈ **$0.76/run** for the merger (Sonnet 5 input + 3 parallel translations) plus collector LLMs ≈ $0.25 → **~$1.01/run total**. See [docs/COSTS.md](./docs/COSTS.md) for the measured breakdown.
-
-### B. Claude Max subscription (zero per-call cost)
-
-If you have a Claude Max account, the merger can route Anthropic calls through `claude -p` (the Claude Code CLI), which uses your OAuth keychain credentials instead of a metered API key. **Sonnet 4.6 → Opus 4.7 included, $0 marginal cost per run.**
+Every Claude call goes through `claude -p` (the Claude Code CLI) using the OAuth keychain credentials of a Claude subscription instead of a metered API key. **Opus 5.5, $0 marginal cost per run.**
 
 **Switch:**
 ```bash
@@ -240,9 +243,11 @@ export MERGER_VIA_CLAUDE_CODE=1 # route via `claude -p`
 python3 run_all.py --skip xai
 ```
 
-The flag is honored by the four LLM-using agents (`merger-agent`, `perplexity-news-agent`, `rss-news-agent`, `tavily-news-agent`) via `shared/anthropic_cc.py`. On success, the merger writes a marker file `agents/active/merger-agent/output/<date>/.via_subscription.done`; if CI sees that marker dated within 5 hours, it skips the daily run so you don't double-bill.
+All agents that call Claude (merger, perplexity, rss, tavily, hot, editorial, events, library, blog) go through the one wrapper, `shared/anthropic_cc.py`. **Bedrock fallback:** `local-cycle.sh` probes the subscription first; if it fails, it exports `CLAUDE_CODE_USE_BEDROCK=1` so every `claude -p` in that run goes to Amazon Bedrock instead (needs a live AWS SSO session). On success, the merger writes a marker file `agents/active/merger-agent/output/<date>/.via_subscription.done`; if CI sees that marker dated within 5 hours, it skips the daily run so you don't double-bill.
 
-The maintainer wraps this whole flow (subscription run → publish → deploy → email) in `private/LOCAL_RUN.md` (gitignored). For a fork, the three lines above are enough — wire the rest to your own publish target.
+### B. Anthropic API (fork option)
+
+Set `ANTHROPIC_API_KEY` and leave `MERGER_VIA_CLAUDE_CODE` unset. Measured cost when this path was last used: ≈ **$0.76/run** for the merger (Sonnet input + 3 parallel translations) plus collector LLMs ≈ $0.25 → **~$1.01/run total**. See [docs/COSTS.md](./docs/COSTS.md). The maintainer no longer runs this path (no API fallback by decision, 2026-11-06).
 
 ### C. Re-running just the merger
 
@@ -276,13 +281,13 @@ flowchart LR
 
 ### 2. Perplexity News Agent — `agents/active/perplexity-news-agent/`
 
-Perplexity Sonar for search; writer + translator now call **Anthropic SDK directly** (cost-saving routing change, 2026-04-23). Sonar still does the actual web research.
+Perplexity Sonar for search; writer + translator call Claude through `shared/anthropic_cc` (subscription in the daily run). Sonar does the actual web research.
 
 ```mermaid
 flowchart LR
-    A[VendorResearcher<br/>Sonar search] --> C[BriefingWriter<br/>Anthropic direct]
+    A[VendorResearcher<br/>Sonar search] --> C[BriefingWriter<br/>Claude]
     B[CommunityResearcher<br/>Sonar search] --> C
-    C --> D[Translator<br/>Anthropic direct]
+    C --> D[Translator<br/>Claude]
     D --> E[Publisher]
 ```
 
@@ -309,7 +314,7 @@ flowchart LR
 
 ### 4. Tavily News Agent — `agents/active/tavily-news-agent/`
 
-Hits 11 vendor topics through Tavily Search, then Anthropic Haiku writes + translates. Tavily key chain: `TAVILY_API_KEY → KEY2 → KEY3 → DuckDuckGo`.
+Hits 11 vendor topics through Tavily Search, then Claude writes + translates. Tavily key chain: `TAVILY_API_KEY → KEY2 → KEY3 → DuckDuckGo`.
 
 ```mermaid
 flowchart LR
@@ -336,21 +341,7 @@ flowchart LR
 **Run:** `cd article-reader-agent && python3 run.py`
 **Env:** `JINA_API_KEY` (+ `JINA_API_KEY2`), `FIRECRAWL_API_KEY`, `TAVILY_API_KEY`, `SKIP_ARTICLE_READING=true` to disable, `ARTICLE_READ_TIMEOUT`
 
-### 6. Exa News Agent — `agents/inactive/exa-news-agent/`
-
-Semantic search for niche/technical AI stories that broad search misses. 10 hand-tuned queries.
-
-```mermaid
-flowchart LR
-    A[10 Exa semantic queries] --> B[Collect]
-    B --> C[Deduplicate]
-    C --> D[exa_*.json]
-```
-
-**Run:** `cd exa-news-agent && python3 run.py`
-**Env:** `EXA_API_KEY` (+ `EXA_API_KEY2`), `LOOKBACK_DAYS`
-
-### 8. YouTube News Agent — `agents/active/youtube-news-agent/`
+### 6. YouTube News Agent — `agents/active/youtube-news-agent/`
 
 Video discovery: ~25 curated channels (Hebrew + vendor) + 4 targeted searches, stats, quality filter, vendor classify. Renders directly in the merged HTML's video section. 7-day lookback (independent of core 3-day default).
 
@@ -366,7 +357,7 @@ flowchart LR
 **Run:** `cd youtube-news-agent && python3 run.py`
 **Env:** `YOUTUBE_API_KEY` + optional `YOUTUBE_API_KEY2` (multi-key rotation on 403/429), `LOOKBACK_DAYS`. `GOOGLE_API_KEY*` is **not** an YT fallback any more — each Google API key is locked to a single service via per-key API restrictions (verified 2026-05-06).
 
-### 9. GitHub Trending Agent — `agents/active/github-trending-agent/`
+### 7. GitHub Trending Agent — `agents/active/github-trending-agent/`
 
 Open-source AI momentum: 6 trending search queries + 15 tracked repos for release polling. No LLM.
 
@@ -380,23 +371,23 @@ flowchart LR
 **Run:** `cd github-trending-agent && python3 run.py`
 **Env:** `GITHUB_TOKEN` (optional — for higher rate limits), `LOOKBACK_DAYS`
 
-### 10. Twitter Agent — `agents/active/twitter-agent/` (active, free)
+### 8. Twitter Agent — `agents/active/twitter-agent/` (active, free)
 
-Direct X/Twitter GraphQL scrape using a logged-in session's `auth_token` + `ct0` cookies — no paid API. Pulls recent posts from a curated list of AI leaders (Sam Altman, Yann LeCun, Greg Brockman, François Chollet, Simon Willison, etc.) plus a trending AI search. Output schema matches the xAI agent so the merger and frontend treat them interchangeably.
+Direct X/Twitter GraphQL scrape using a logged-in session's `auth_token` + `ct0` cookies — no paid API. Pulls recent posts from a curated list of AI leaders (Sam Altman, Yann LeCun, Greg Brockman, François Chollet, Simon Willison, etc.) plus a trending AI search. Output schema matches the parked xAI agent so the merger and frontend treat them interchangeably.
 
 **Reliability:** People-timeline path is stable. Search/trending path occasionally 404s when X rotates GraphQL query IDs (last fixed 2026-04-27). When this breaks, the merger shows trending=empty rather than failing.
 
 **Run:** `cd twitter-agent && python3 run.py`
 **Env:** `TWITTER_AUTH_TOKEN`, `TWITTER_CT0` (cookies — see [How to get them](#how-to-get-twitter-cookies)), `LOOKBACK_DAYS`
 
-### 11. xAI Twitter Agent — `agents/inactive/xai-agents/active/twitter-agent/` (disabled by default)
+### 9. LinkedIn Agent — `agents/active/linkedin-agent/`
 
-Same role as `twitter-agent` but uses Grok-4 + xAI's `x_search` tool instead of scraping. Disabled in CI (`--skip xai`) because it costs ≈ $0.35/run with no quality advantage over the free scraper. Re-enable by removing `--skip xai` if X cookies become unobtainable.
+Recent posts from ~31 tracked AI people via the Apify HarvestAPI actor (`harvestapi/linkedin-profile-posts`, no cookies). Posts go into the merger's `social_briefing["linkedin_posts"]` and render on `/community/`. **Status (2026-12):** the Apify token is broken; the cached fallback only serves posts ≤7 days old, so the section hides itself rather than repeating stale posts.
 
-**Run:** `cd xai-twitter-agent && python3 run.py`
-**Env:** `XAI_API_KEY`, `LOOKBACK_DAYS`
+**Run:** `cd linkedin-agent && python3 run.py`
+**Env:** `APIFY_API_TOKEN`, `LOOKBACK_DAYS` (default 14)
 
-### 12. Merger Agent — `agents/active/merger-agent/`
+### 10. Merger Agent — `agents/active/merger-agent/`
 
 Final synthesis. Loads the latest of every per-agent JSON output, runs them through Claude (one merge call + three parallel translation calls), and renders the bilingual HTML.
 
@@ -404,11 +395,11 @@ Final synthesis. Loads the latest of every per-agent JSON output, runs them thro
 flowchart LR
     A[Load core 4 briefings] --> M[Merge call<br/>(Claude Sonnet 5<br/>or Opus 5.5 sub)]
     B[Load Article Reader<br/>full text] --> M
-    C[Load Exa<br/>(if present)] --> M
+    C[Load hot topics<br/>data/hot/&lt;date&gt;.json] --> M
     M --> T[3× parallel<br/>Hebrew translation]
 
     T --> H[HTML builder]
-    D[Twitter / xAI<br/>people + trending] --> H
+    D[Twitter + LinkedIn<br/>people + trending] --> H
     E[YouTube + GitHub] --> H
 
     H --> O[merged_*.html<br/>+ merged_*.json]
@@ -422,6 +413,27 @@ flowchart LR
 - `MERGER_CC_MODEL` (default `claude-opus-5-5` from `shared/models.py`, subscription only)
 - `MERGER_CC_EFFORT` (default `low`, subscription only — keeps output under the 32K single-turn ceiling so Claude Code doesn't auto-continue and break JSON parsing)
 
+### 11. Hot Agent — `agents/active/hot-agent/` (added 2026-12-29, step [0/6])
+
+Builds `data/hot/<date>.json`: 3–7 ranked "what's hot" topics, each with EN + HE title/summary, 1–3 public links and per-source counts. Rendered as ranked cards on the `/pulse/` (דופק) tab and read by the merger as an extra source. Runs first in `local-cycle.sh`, before `run_all.py`; non-blocking — on any failure there's simply no hot block that day.
+
+- **Inputs:** the last 36h of the AI-category WhatsApp groups (read from sqlite backup copies of two local `wa.db` files; chat allow-list from the maintainer's categories file, fail-closed; own messages excluded), plus the latest X / LinkedIn / RSS outputs.
+- **One `claude -p` call** picks the topics and cites the input items it used; code computes the `sources` counts and the ranking (distinct groups first) from those citations.
+- **Privacy gate (the file is public):** links must come from the cited items, https only, tracking stripped; no shorteners, invite links, Drive/Docs or personal-LinkedIn URLs; X links only for accounts the twitter-agent tracks; a link whose path carries a group/member name is dropped; a topic that names a group member, a group, a phone number, or quotes a message is dropped; a topic whose links don't mention its product is dropped.
+
+**Run:** `python3 agents/active/hot-agent/run.py [--date D] [--force] [--dry-run]` — writes `output/<date>/hot.json` and copies it to `data/hot/` only if that file doesn't exist yet (or `--force`).
+
+### 12. Editorial Agent — `agents/active/editorial-agent/`
+
+Runs after `publish_data.py` and the site-data scripts: RAG-style synthesis over the site's own published data — the LLM picks stories, posts, videos and tools by catalog ID (invalid IDs are dropped, so it never invents names or URLs) and writes `docs/data/editorial.json`: the day's theme, thematic lenses and editor picks shown on the `מערכת` (`/main/`) tab. Uploaded as part of the cycle's atomic data publish.
+
+**Run:** `python3 agents/active/editorial-agent/run.py [--date D]`
+
+### Parked agents — `agents/inactive/`
+
+- **`exa-news-agent/`** — semantic search for niche/technical AI stories (10 hand-tuned queries, `EXA_API_KEY`). Works, free credits, not wired — candidate extra source.
+- **`xai-twitter-agent/`** — same role as `twitter-agent` but uses Grok-4 + xAI's `x_search` instead of scraping (≈ $0.35/run). Kept as the backup if the X cookie scraper dies: `python3 run_all.py --only xai` (`XAI_API_KEY`).
+
 ---
 
 ### Side-data scripts (added 2026-05-10/11)
@@ -429,7 +441,7 @@ flowchart LR
 Three small Python scripts in `scripts/` produce auxiliary JSON files alongside the agent outputs. They run from `local-cycle.sh`'s `[3b/6]` step + the post-ingest `[5c/6]` step. Each writes a one-line run-log JSONL that `send_email.py` reads for the daily monitoring panel.
 
 - **`scripts/fetch_hot_tools.py`** → `docs/data/hot_tools.json` (+ run-log `_hot_tools_runs.jsonl`).
-  Hits free public APIs (no auth) for **HF trending models, HF trending Spaces, Docker Hub** (14 curated AI/ML images), **PyPI** (24 curated AI packages), **npm** (16 curated AI SDKs). Per-item: GitHub-org avatar URL, README-derived description (cleaned of front-matter, shields, link bars), DeepL Hebrew translation. Powers `/tools/`.
+  Hits free public APIs (no auth) for **HF trending models, HF trending Spaces, Docker Hub** (14 curated AI/ML images), **PyPI** (24 curated AI packages), **npm** (16 curated AI SDKs). Per-item: GitHub-org avatar URL, README-derived description (cleaned of front-matter, shields, link bars), Hebrew translation via Claude (was DeepL). Powers `/tools/`.
 
 - **`scripts/fetch_podcasts.py`** → `docs/data/podcasts.json` (+ run-log `_podcasts_runs.jsonl`).
   iTunes Search API → cover art + feedUrl + latest releaseDate; then parses the RSS for the latest episode title + duration. Falls back to Spotify oEmbed for cover-only when iTunes doesn't index the show (mostly Hebrew shows). Powers the Podcasts grid on `/media/`.
@@ -537,12 +549,15 @@ Output: `private/qa-evaluator-agent/output/<DATE>/report.md` + `report.json`. Se
 | RSS | writer + translator: `claude-haiku-4-5` | → Opus 5.5 via `claude -p` | Anthropic |
 | Tavily | writer + translator: `claude-haiku-4-5` | → Opus 5.5 via `claude -p` | Tavily + Anthropic |
 | Article Reader | (no LLM) | (n/a) | Jina + Firecrawl |
-| Exa | (no LLM) | (n/a) | Exa |
+| LinkedIn | (no LLM) | (n/a) | Apify HarvestAPI |
 | YouTube | (no LLM) | (n/a) | YouTube Data API v3 |
 | GitHub Trending | (no LLM) | (n/a) | GitHub REST |
 | Twitter | (no LLM) | (n/a) | X GraphQL (scrape) |
-| xAI | `grok-4` + `x_search` | (not routed) | xAI |
+| xAI (parked) | `grok-4` + `x_search` | (not routed) | xAI |
 | **Merger** | writer + translator: `claude-sonnet-5` | `claude-opus-5-5` via `claude -p` | Anthropic |
+| Hot / editorial / events / library / blog | (subscription only) | `claude-opus-5-5` via `claude -p` | Anthropic |
+
+The daily run uses only the subscription column (Bedrock if the subscription probe fails). Model IDs live in `shared/models.py`.
 
 ---
 
@@ -555,7 +570,8 @@ Output: `private/qa-evaluator-agent/output/<DATE>/report.md` + `report.json`. Se
 | `<agent>/output/<YYYY-MM-DD>/briefing_<HHMMSS>.{html,json}` | Standalone briefing per core agent |
 | `<agent>/output/<YYYY-MM-DD>/usage_<HHMMSS>.json` | Per-call token + cost log (LLM agents only) |
 | `agents/active/article-reader-agent/output/.../articles_*.json` | Full article body text for merger context |
-| `agents/inactive/exa-news-agent/output/.../exa_*.json` | Supplemental sources |
+| `agents/active/linkedin-agent/output/.../linkedin_*.json` | LinkedIn posts |
+| `agents/active/hot-agent/output/<date>/hot.json` → `data/hot/<date>.json` | Hot topics (`data/hot/` is gitignored; feeds `hot` in the day JSON) |
 | `agents/active/youtube-news-agent/output/.../youtube_*.json` | Direct-render video items |
 | `agents/active/github-trending-agent/output/.../github_*.json` | Direct-render repo items |
 | `agents/active/twitter-agent/output/.../briefing_*.json` | People highlights + trending posts |
@@ -582,7 +598,8 @@ Output: `private/qa-evaluator-agent/output/<DATE>/report.md` + `report.json`. Se
   "twitter":  { "people_highlights": [...], "trending_posts": [...], "community_pulse": "..." },
   "social":   { "people_highlights": [...], "community_pulse": "...", "top_reddit": [...] },
   "youtube":  [ { "title": ..., "url": ..., "channel": ..., ... } ],
-  "github":   [ { "repo": ..., "url": ..., "stars_today": ..., ... } ]
+  "github":   [ { "repo": ..., "url": ..., "stars_today": ..., ... } ],
+  "hot":      [ { "topic": ..., "topic_he": ..., "vendor": ..., "rank": 1, "summary_he": ..., "links": [...], "sources": [...] } ]
 }
 ```
 
@@ -591,6 +608,16 @@ The site at `aibriefing.dev/data/<date>.json` is the maintainer's deployment of 
 ---
 
 ## Scheduling & CI
+
+### Local launchd (what actually runs)
+
+| When (Israel time) | launchd job | What |
+|---|---|---|
+| 04:45 · 07:30 · 10:00 · 13:00 | `com.kobyalmog.ai-briefing-daily` | `local-cycle.sh` — a later slot skips once today's email already went out; **no run on Saturday** |
+| 08:00 | `com.kobyalmog.ai-briefing-healthcheck` | `scripts/monitor_health.py` — alerts by email |
+| 09:00 | `com.kobyalmog.ai-briefing-janitor` | `scripts/code_janitor.py` — dead-code sweep ([docs/CODE_JANITOR.md](./docs/CODE_JANITOR.md)) |
+
+launchd never retries a missed slot; the next slot runs today's edition.
 
 ### GitHub Actions (`.github/workflows/daily_briefing.yml`)
 
@@ -625,9 +652,9 @@ For a fork, you don't need EventBridge at all — uncomment a `cron` trigger in 
 
 ## Local daily wrapper (subscription-path power user)
 
-The maintainer runs the daily pipeline locally on a Claude Max subscription via a wrapper script `local-cycle.sh` (gitignored — personal runner). The script chains: install deps → `python3 run_all.py --skip xai` (subscription path) → copy HTML to `docs/` → `publish_data.py` → S3 upload + frontend deploy → git push → `send_email.py`. (The GH Pages wait + AWS ingest Lambda step was retired 2026-09-29 — the site reads the static S3 files directly.)
+The maintainer runs the daily pipeline locally on a Claude subscription via `local-cycle.sh`. The script chains: install deps → subscription probe (Bedrock fallback) → `[0/6]` hot-agent → `python3 run_all.py --skip xai` → copy HTML to `docs/` → `publish_data.py` → OG mirror, podcasts, hot tools, events / library / blog agents, search index → editorial-agent → `next build` + S3 sync + atomic data publish + CloudFront invalidation → IndexNow → git push → QA evaluator → `send_email.py`. (The GH Pages wait + AWS ingest Lambda step was retired 2026-09-29 — the site reads the static S3 files directly.)
 
-If you have a Claude Max account and want to do the same, the **full operational playbook** (env layout, marker semantics, recovery commands, common gotchas) lives in **`private/LOCAL_RUN.md`** (also gitignored — copy out of the maintainer's repo if you have access, or write your own from the recipe in [Two ways to run the merger → B](#b-claude-max-subscription-zero-per-call-cost) above).
+If you have a Claude Max account and want to do the same, the **full operational playbook** (env layout, marker semantics, recovery commands, common gotchas) lives in **`private/LOCAL_RUN.md`** (also gitignored — copy out of the maintainer's repo if you have access, or write your own from the recipe in [Two ways to run the merger → A](#a-claude-code-subscription-what-the-daily-run-uses--zero-per-call-cost) above).
 
 Minimum viable local run, no AWS, no email:
 ```bash
@@ -655,9 +682,11 @@ The maintainer's deployment has two extra components in the public repo's tracke
 ### Live pages (`aibriefing.dev`)
 
 - **`/`** — articles homepage with TLDR + KEY POINTS + the 22 story cards, vendor filter bar, infinite scroll back through archive days with a heavy day-separator + animated spinner.
+- **`/main/`** — the `מערכת` tab: vendor coverage first, then the editorial theme, lenses and picks (`docs/data/editorial.json`).
+- **`/pulse/`** *(added 2026-12-29)* — the `דופק` tab: today's hot topics as ranked cards (from hot-agent), the top X/LinkedIn posts of the day, and notable events this week. Tab name/path live in `web/src/lib/pulse-tab.ts`.
 - **`/community/`** — three-card layout (Twitter / Reddit / Community Pulse), vendor clustering, infinite scroll, in-site anchor-deep-links from `/search/?q=...` results.
 - **`/media/`** — "Top Picks This Week" 2×3 grid (paired-explainers first, vendor cap=2), Story Explainers, Top Videos shelf, YouTube channels grid with collapsible "Show all 23", Podcasts grid with **real cover art + latest episode + duration** (built by `scripts/fetch_podcasts.py` via iTunes Search + RSS parse).
-- **`/tools/`** — "Hot AI Tools" (renamed from `/github/` 2026-05-11; old path redirects). Five sections: GitHub Trending repos + releases, Hugging Face Trending Models, HF Spaces, **Docker Hub AI/ML images, PyPI Python packages, npm JavaScript packages**. Each card has its own org avatar from `github.com/{org}.png` + DeepL-translated Hebrew description. Built by `scripts/fetch_hot_tools.py`.
+- **`/tools/`** — "Hot AI Tools" (renamed from `/github/` 2026-05-11; old path redirects). Five sections: GitHub Trending repos + releases, Hugging Face Trending Models, HF Spaces, **Docker Hub AI/ML images, PyPI Python packages, npm JavaScript packages**. Each card has its own org avatar from `github.com/{org}.png` + Claude-translated Hebrew description. Built by `scripts/fetch_hot_tools.py`.
 - **`/library/`** *(added 2026-09-16)* — the **document library**: original long-form write-ups, unlike everything else on the site (which is dated and decays). First collection is **AWS Summit Tel Aviv 2026** — 47 Hebrew session write-ups produced by [recording-to-pdf](https://github.com/kobyal/recording-to-pdf). Cards filter by track; each `/library/<slug>/` page is statically exported (so LinkedIn/WhatsApp unfurl a preview) and offers **Download PDF + Download Word**, a link to the original recording, and the PDF **rendered inline**. Manifest built by `scripts/build_library_manifest.py` → `docs/data/library.json`; assets published by `scripts/publish_library.py`.
 - **`/search/`** — site-wide search across `articles / videos / community / reddit / X / GitHub / tools / library` with type-filter chips, in-site deep-link routing (clicking a tweet result opens `/community/?date=...#tweet-{id}` with smooth-scroll-to-anchor + soft highlight). Index built by `scripts/build_search_index.py`.
 - **`/archive/`** — archive listing.
@@ -745,17 +774,19 @@ Stories not matching a specific vendor are classified as `Other`.
 | `GOOGLE_GENAI_MODEL` | ADK |
 | `PERPLEXITY_API_KEY` | Perplexity (Sonar) |
 | `PERPLEXITY_SEARCH_MODEL` / `_WRITER_MODEL` / `_TRANSLATOR_MODEL` | Perplexity |
-| `ANTHROPIC_API_KEY` | Merger, RSS, Tavily, Perplexity (writer + translator after Apr 23 routing change) |
+| `ANTHROPIC_API_KEY` | API path only (forks). The daily run keeps it **unset** — with it set, `claude -p` bills the API instead of the subscription |
 | `MERGER_VIA_CLAUDE_CODE` | Switch all Anthropic calls to `claude -p` (subscription path) |
+| `CLAUDE_CODE_USE_BEDROCK` | Set by `local-cycle.sh` when the subscription probe fails → `claude -p` runs on Bedrock |
 | `MERGER_WRITER_MODEL` / `MERGER_TRANSLATOR_MODEL` | Merger (API path) |
 | `MERGER_CC_MODEL` / `MERGER_CC_EFFORT` | Merger (subscription path) |
 | `RSS_WRITER_MODEL` / `RSS_TRANSLATOR_MODEL` | RSS |
 | `TAVILY_API_KEY` (+ `TAVILY_API_KEY2`, `TAVILY_API_KEY3`) | Tavily, Article Reader search |
 | `TAVILY_WRITER_MODEL` / `TAVILY_TRANSLATOR_MODEL` | Tavily |
-| `EXA_API_KEY` (+ `EXA_API_KEY2`) | Exa |
+| `EXA_API_KEY` (+ `EXA_API_KEY2`) | Exa (parked agent) |
 | `YOUTUBE_API_KEY` (+ `YOUTUBE_API_KEY2`) | YouTube. Multi-key rotation on HTTP 403/429 (`agents/active/youtube-news-agent/.../pipeline.py::_yt_get`, `publish_data.py::_yt_search`). |
 | `GITHUB_TOKEN` | GitHub Trending (optional) |
-| `XAI_API_KEY` | xAI Grok agent |
+| `XAI_API_KEY` | xAI Grok agent (parked) |
+| `APIFY_API_TOKEN` | LinkedIn agent |
 | `JINA_API_KEY` (+ `JINA_API_KEY2`) | Article Reader |
 | `FIRECRAWL_API_KEY` | Article Reader fallback |
 | `TWITTER_AUTH_TOKEN` / `TWITTER_CT0` | Twitter scrape (cookies from logged-in x.com) |
@@ -817,7 +848,7 @@ Plain-English definitions of terms that appear throughout the codebase.
 No. Mandatory keys for an end-to-end run: `ANTHROPIC_API_KEY` (or `MERGER_VIA_CLAUDE_CODE=1`) plus at least one of `GOOGLE_API_KEY` / `PERPLEXITY_API_KEY` / `TAVILY_API_KEY`. Every other agent degrades gracefully — no key, no output, the merger handles missing inputs.
 
 **Can I run this on free tiers only?**
-Mostly. `python3 run_all.py --free-only` skips paid-API agents (ADK, Perplexity, Tavily writer). You'd still pay the merger's Anthropic call (~$0.76/run) unless you use the subscription path. Free agents alone (RSS, Twitter, Reddit, YouTube, GitHub, NewsAPI, Exa) produce a thinner but still-useful briefing.
+Mostly. `python3 run_all.py --free-only` skips paid-API agents (ADK, Perplexity, Tavily writer). You'd still pay the merger's Anthropic call (~$0.76/run) unless you use the subscription path. Free agents alone (RSS incl. HN/Reddit, Twitter, YouTube, GitHub) produce a thinner but still-useful briefing.
 
 **How long does a daily run take?**
 Wall clock 12–18 minutes. ADK is the slowest agent (5–8 min on Gemini grounding). All collectors run in parallel; the merger waits for all of them, then runs 1 merge call (~7 min) + 3 parallel translations (~5 min).
@@ -828,7 +859,7 @@ That's exactly what the daily email is for. `send_email.py` runs `AGENT DELIVERY
 **Can I deploy this without AWS?**
 Yes. The repo's public contract ends at `docs/index.html` + `docs/data/<date>.json`, served by GitHub Pages. AWS (Lambda → DynamoDB → CloudFront → API Gateway) is the maintainer's enriched deployment for the Next.js app, but it's not required. Forks can stop at GH Pages.
 
-**Why eleven agents instead of one bigger LLM call?**
+**Why many agents instead of one bigger LLM call?**
 Each surface (live web search, vendor blog feeds, semantic search, X/Twitter, Reddit, video, GitHub) has a *different retrieval shape*. Doing them in parallel means: (a) no single provider outage breaks the briefing, (b) each agent specializes, (c) the merger can be relatively dumb because the inputs are already curated. A single GPT-call architecture would be faster but lose the redundancy.
 
 **How is this different from a generic news-aggregator newsletter?**

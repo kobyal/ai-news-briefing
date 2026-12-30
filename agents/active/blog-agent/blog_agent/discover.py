@@ -64,8 +64,28 @@ def hn_hits(term: str, since: datetime, until: datetime) -> tuple[int, int]:
     return len(hits), sum(int(h.get("points") or 0) for h in hits)
 
 
+_ARCTIC_UP: bool | None = None
+
+
+def _arctic_up() -> bool:
+    """One probe per run: when Arctic Shift is down, 10 retrying calls per term stalled discovery ~1h (12-27..12-30)."""
+    global _ARCTIC_UP
+    if _ARCTIC_UP is None:
+        try:
+            r = requests.get("https://arctic-shift.photon-reddit.com/api/posts/search",
+                             params={"subreddit": "LocalLLaMA", "limit": 1}, headers=UA, timeout=10, allow_redirects=False)
+            _ARCTIC_UP = r.status_code == 200
+        except requests.RequestException:
+            _ARCTIC_UP = False
+        if not _ARCTIC_UP:
+            print("discover: Arctic Shift down — scoring without Reddit")
+    return _ARCTIC_UP
+
+
 def reddit_hits(term: str, since: datetime, until: datetime) -> tuple[int, int]:
     n, score = 0, 0
+    if not _arctic_up():
+        return n, score
     for sub in SUBREDDITS:
         d = _get("https://arctic-shift.photon-reddit.com/api/posts/search", {
             "subreddit": sub, "query": term, "after": int(since.timestamp()), "before": int(until.timestamp()), "limit": 100,
@@ -105,11 +125,11 @@ def feed_titles(days: int = 35) -> list[tuple[str, datetime]]:
     return out
 
 
-_STOP_LEAD = {"the", "a", "an", "of", "and", "or", "for", "to", "in", "on", "with", "good", "bad", "new", "real", "software", "data", "my", "our", "your"}
+_STOP_LEAD = {"the", "a", "an", "of", "and", "or", "for", "to", "in", "on", "with", "good", "bad", "new", "real", "software", "data", "my", "our", "your", "into", "by"}
 
 
 def mine_candidates(titles: list[tuple[str, datetime]]) -> set[str]:
-    """Terms mined from feed titles. A leading stopword ("the engineering", 2026-10-01) is a regex artefact, not a term."""
+    """Terms mined from feed titles. A leading stopword ("the engineering", 2026-10-01; "into coding", 2026-12-30) is a regex artefact, not a term."""
     found = set()
     for text, _ in titles:
         for m in TERM_RX.findall(text):

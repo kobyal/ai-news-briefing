@@ -479,7 +479,10 @@ else
 fi
 # Blog (blog.aibriefing.dev) — one explained AI-engineering term per day, HE + EN, with
 # diagrams/GIFs; publishes to its own bucket + distribution (2026-09-30). Fail-soft.
-if BLOG_TIME_BUDGET_S="${BLOG_TIME_BUDGET_S:-900}" caffeinate -dimsu "$PYTHON_BIN" agents/active/blog-agent/run.py --publish >"logs/blog-${DATE}.log" 2>&1; then
+# Hard cap via perl alarm (no GNU timeout on macOS): hung network reads held
+# publishing ~1h daily 12-27..12-30. Good runs take 24-29 min, so 1800s.
+BLOG_TIME_BUDGET_S="${BLOG_TIME_BUDGET_S:-1800}"
+if BLOG_TIME_BUDGET_S="$BLOG_TIME_BUDGET_S" caffeinate -dimsu perl -e 'alarm shift; exec @ARGV' "$BLOG_TIME_BUDGET_S" "$PYTHON_BIN" agents/active/blog-agent/run.py --publish >"logs/blog-${DATE}.log" 2>&1; then
   echo "  ✓ blog-agent: $(grep -o 'done in [0-9]*s — .*' "logs/blog-${DATE}.log" | tail -1)"
 else
   echo "  ⚠ blog-agent failed (skipping; see logs/blog-${DATE}.log)"

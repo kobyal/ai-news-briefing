@@ -477,16 +477,7 @@ if LIBRARY_TIME_BUDGET_S="${LIBRARY_TIME_BUDGET_S:-1500}" "$PYTHON_BIN" agents/a
 else
   echo "  ⚠ library-agent failed (skipping; see logs/library-${DATE}.log)"
 fi
-# Blog (blog.aibriefing.dev) — one explained AI-engineering term per day, HE + EN, with
-# diagrams/GIFs; publishes to its own bucket + distribution (2026-09-30). Fail-soft.
-# Hard cap via perl alarm (no GNU timeout on macOS): hung network reads held
-# publishing ~1h daily 12-27..12-30. Good runs take 24-29 min, so 1800s.
-BLOG_TIME_BUDGET_S="${BLOG_TIME_BUDGET_S:-1800}"
-if BLOG_TIME_BUDGET_S="$BLOG_TIME_BUDGET_S" caffeinate -dimsu perl -e 'alarm shift; exec @ARGV' "$BLOG_TIME_BUDGET_S" "$PYTHON_BIN" agents/active/blog-agent/run.py --publish >"logs/blog-${DATE}.log" 2>&1; then
-  echo "  ✓ blog-agent: $(grep -o 'done in [0-9]*s — .*' "logs/blog-${DATE}.log" | tail -1)"
-else
-  echo "  ⚠ blog-agent failed (skipping; see logs/blog-${DATE}.log)"
-fi
+# Blog moved to [blog], in the background after [3e] (2026-12-30).
 # Search-index rebuild runs AFTER podcasts + hot_tools so it can index the
 # fresh HF entries from hot_tools.json.
 if [ -f scripts/build_search_index.py ]; then
@@ -593,10 +584,18 @@ if [ "$DO_PUSH" -eq 1 ]; then
         "docs/data/editorial.json|data/editorial.json"; do
         _src="${_pair%%|*}"; _dst="${_pair##*|}"
         if [ -f "$_src" ]; then
-          aws s3 cp "$_src" "s3://${S3_BUCKET}/${_dst}" \
-            --content-type "application/json" --cache-control "public, max-age=300, s-maxage=300" \
-            --profile "$S3_PROFILE" --region us-east-1 >/dev/null 2>&1 \
-            && echo "  ✓ ${_dst} published" \
+          # Up to 3 tries, stderr kept: one failed latest.json cp aborted 2026-12-30.
+          _cp_ok=0
+          for _try in 1 2 3; do
+            if aws s3 cp "$_src" "s3://${S3_BUCKET}/${_dst}" \
+                 --content-type "application/json" --cache-control "public, max-age=300, s-maxage=300" \
+                 --profile "$S3_PROFILE" --region us-east-1 --only-show-errors >/dev/null 2>>"$_SYNC_ERR"; then
+              _cp_ok=1; break
+            fi
+            echo "  ⚠ ${_dst} upload attempt $_try failed: $(tail -1 "$_SYNC_ERR")"
+            sleep $((_try * 5))
+          done
+          [ "$_cp_ok" = "1" ] && echo "  ✓ ${_dst} published" \
             || { echo "ERROR: ${_dst} upload failed — aborting before commit + email (site NOT updated)" >&2; exit 1; }
         fi
       done
@@ -648,6 +647,18 @@ if [ "$DO_PUSH" -eq 1 ]; then
   "$PYTHON_BIN" scripts/ping_indexnow.py "$DATE" || echo "  ⚠ IndexNow ping failed (non-blocking)"
 fi
 
+# Blog (blog.aibriefing.dev) — one explained AI-engineering term per day, HE + EN, with
+# diagrams/GIFs; publishes to its own bucket + distribution (2026-09-30). Fail-soft.
+# Background since 2026-12-30: it held publishing ~1h daily 12-27..12-30, and the
+# main site doesn't need it. Waited for (and its state committed) at the very end,
+# after the email. Hard cap via perl alarm (no GNU timeout on macOS); good runs
+# take 24-29 min, so 1800s.
+BLOG_TIME_BUDGET_S="${BLOG_TIME_BUDGET_S:-1800}"
+echo
+echo "[blog] blog-agent started in the background (cap ${BLOG_TIME_BUDGET_S}s, log logs/blog-${DATE}.log)"
+BLOG_TIME_BUDGET_S="$BLOG_TIME_BUDGET_S" caffeinate -dimsu perl -e 'alarm shift; exec @ARGV' "$BLOG_TIME_BUDGET_S" "$PYTHON_BIN" agents/active/blog-agent/run.py --publish >"logs/blog-${DATE}.log" 2>&1 &
+_blog_pid=$!
+
 if [ "$DO_PUSH" -eq 1 ]; then
   echo
   echo "[4/6] git add + commit + push..."
@@ -664,7 +675,7 @@ if [ "$DO_PUSH" -eq 1 ]; then
   # library/events agents persist small state (done-list, per-talk content, event
   # verdicts); their .gitignore keeps media out.
   git add agents/active/library-agent/state agents/active/library-agent/collections agents/active/events-agent/cache 2>/dev/null || true
-  git add agents/active/blog-agent/state blog/src/content blog/public/posts blog/public/og-default.jpg 2>/dev/null || true
+  # blog-agent paths are committed at the end, once the background run is done.
   if git diff --staged --quiet; then
     echo "  (nothing new to commit — skipping push)"
   else
@@ -743,6 +754,20 @@ echo "[5/6] Sending email (subject will be tagged [LOCAL])..."
 
 # NOTE: the QA evaluator moved UP to [4b/6], before the email — see the rationale
 # there. Don't move it back after the email without also giving it its own alert.
+
+echo
+echo "[blog] Waiting for the background blog-agent..."
+if wait "$_blog_pid"; then
+  echo "  ✓ blog-agent: $(grep -o 'done in [0-9]*s — .*' "logs/blog-${DATE}.log" | tail -1)"
+else
+  echo "  ⚠ blog-agent failed or hit the ${BLOG_TIME_BUDGET_S}s cap (skipping; see logs/blog-${DATE}.log)"
+fi
+if [ "$DO_PUSH" -eq 1 ]; then
+  git add agents/active/blog-agent/state blog/src/content blog/public/posts blog/public/og-default.jpg 2>/dev/null || true
+  if ! git diff --staged --quiet; then
+    { git commit -q -m "blog: ${DATE} post" && git push -q; } || echo "  ⚠ blog commit/push failed"
+  fi
+fi
 
 echo
 echo "================================================================"

@@ -89,6 +89,8 @@ Each topic:
   chat.whatsapp.com, Google Drive/Docs, linkedin.com/in/ profile links, URL shorteners or promo/affiliate
   redirect links (bit.ly, lnkd.in, go.*, …), or links to a community group's own repo/site.
 - Each link must be about THIS topic's main subject — never attach a link from a different item.
+- When the input has a primary source (vendor/GitHub/docs) for the item, use it instead of a course,
+  promo or reseller page about it; use such a page only when it is the only link for the item.
 - Every factual claim in summary/summary_he must be backed by one of the topic's links. Leave out any
   claim you can't link (e.g. a reported breach with no source link in the input). A topic whose core
   claim has no public link must be skipped.

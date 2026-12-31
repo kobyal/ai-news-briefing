@@ -632,6 +632,22 @@ def _add_sidedata_rows(rows: list) -> None:
         return {"agent": "editorial (/main)", "raw": f"{nlenses} lenses",
                 "json": f"stale {edate}", "site": f"stale {edate}", "status": "error",
                 "note": f"date={edate}, expected {today} — editorial didn't run / /main stale"}
+    # hot-agent ([0/6]) owns data/hot/<date>.json since 2027-01-01. It writes nothing
+    # on a fail or a <3-topic day, so a missing file is the signal: fill in by hand.
+    def _pulse_row() -> dict:
+        p = repo / "data/hot" / f"{today}.json"
+        if not p.exists():
+            return {"agent": "pulse (hot)", "raw": "—", "json": "✗", "site": "✗", "status": "error",
+                    "note": f"data/hot/{today}.json missing — hot-agent failed or <3 topics (logs/hot-{today}.log)"}
+        try:
+            n = len(json.loads(p.read_text()).get("topics", []))
+        except Exception as e:
+            return {"agent": "pulse (hot)", "raw": "—", "json": "✗", "site": "✗", "status": "error",
+                    "note": f"unparseable: {str(e)[:40]}"}
+        return {"agent": "pulse (hot)", "raw": "—", "json": str(n), "site": str(n),
+                "status": "ok" if n >= 3 else "warn", "note": f"{n} topics"}
+    rows.append(_pulse_row())
+
     _pipeline_start = len(rows)   # rows from here on are build/publish steps, not content agents
     rows.append(_editorial_row())
 

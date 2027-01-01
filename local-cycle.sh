@@ -551,25 +551,34 @@ if [ "$DO_PUSH" -eq 1 ]; then
     # header). Empty listing = the size-only path, same as before.
     _S3_NEXT=$(aws s3 ls "s3://${S3_BUCKET}/_next/static/" --recursive \
       --profile "$S3_PROFILE" --region us-east-1 2>/dev/null | awk '{print $4}' || true)
+    # The <buildId>/ manifests count too: the build ID is the git tree hash of web/
+    # (next.config.ts), so it changes only with frontend code — when every page does
+    # need a re-PUT. It used to be random per build, so this tripped daily and re-PUT
+    # all ~79K pages (S3 cost review 2027-01-01).
     if [ -n "$_S3_NEXT" ] && (cd web/out && find _next/static -type f) | grep -vxF -f <(echo "$_S3_NEXT") -q; then
       _SIZE_ONLY=""
       echo "  ↻ _next chunks changed — full sync this run (no --size-only)"
     fi
-    aws s3 sync web/out/_next "s3://${S3_BUCKET}/_next" --size-only \
-      --profile "$S3_PROFILE" --region us-east-1 >/dev/null 2>&1 || true
+    # Sync stdout ("upload: …" lines) goes to a per-run log so the PUT count can be
+    # reported (email row "S3 PUTs") — S3 cost review 2027-01-01.
+    _SYNC_OUT="logs/s3-sync-${DATE}.log"
+    : >"$_SYNC_OUT"
+    aws s3 sync web/out/_next "s3://${S3_BUCKET}/_next" --size-only --no-progress \
+      --profile "$S3_PROFILE" --region us-east-1 >>"$_SYNC_OUT" 2>&1 || true
     # Up to 3 tries: one TLS-negotiation timeout on a single file makes the
     # whole sync exit 1 (seen 2026-12-27), and a re-run only sends what's
     # missing. Likely cause of the unexplained [3c] deaths (11-25, 12-09, 12-20).
     _SYNC_ERR="logs/s3-sync-stderr-${DATE}.log"
     _sync_ok=0
     for _try in 1 2 3; do
-      if aws s3 sync web/out "s3://${S3_BUCKET}" --delete $_SIZE_ONLY \
+      if aws s3 sync web/out "s3://${S3_BUCKET}" --delete $_SIZE_ONLY --no-progress \
            --exclude "data/*" --exclude "audio/*" --exclude "img/*" --exclude "library-assets/*" \
-           --profile "$S3_PROFILE" --region us-east-1 --only-show-errors >/dev/null 2>>"$_SYNC_ERR"; then
+           --profile "$S3_PROFILE" --region us-east-1 >>"$_SYNC_OUT" 2>>"$_SYNC_ERR"; then
         _sync_ok=1; break
       fi
       echo "  ⚠ S3 sync attempt $_try failed: $(grep -v max_queue_size "$_SYNC_ERR" | tail -1)"
     done
+    echo "  S3 PUTs this run (site sync): $(grep -c '^upload:' "$_SYNC_OUT" || true)"
     if [ "$_sync_ok" = "1" ]; then
       # ── ATOMIC DATA PUBLISH ────────────────────────────────────────────────
       # The static story pages are now on S3. Push the data files they reference

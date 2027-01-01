@@ -122,3 +122,44 @@ These are cheap but worth tracking:
 Total daily cost addition: **$0 on the subscription path**.
 
 None of these are decided beyond the subscription path. See README → "Two ways to run the merger" for the active options.
+
+## AWS S3 — site bucket `ai-news-briefing-web2` (review 2027-01-01)
+
+Account 404197349453, profile `koby-personal` (IAM user `kobyal`; the cycle's `S3_PROFILE`).
+December S3 ≈ $16: ~$12.6 Tier-1 requests (~80K PUTs/day), ~$3.3 storage. Cause: the Next.js build
+ID was random per build and embedded in every page, so `[3c]` took the full-sync path daily and
+re-PUT all ~79K pages; versioning kept every overwritten copy (13.8M objects / 177 GB, of which
+only ~105K / 12 GB are current). Fixed by a stable build ID (`web/next.config.ts`: git tree hash of
+`web/`). Expected after the fix: ~1–3K PUTs/day (~$0.5/mo).
+
+**Watch:** the email's `S3 PUTs` row counts `upload:` lines in `logs/s3-sync-<date>.log`; >5,000 = warn
+(a full re-upload). Weekly check (read-only):
+`aws ce get-cost-and-usage --time-period Start=<YYYY-MM-01>,End=<YYYY-MM-DD> --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --profile koby-personal --region us-east-1`
+
+**Hand-resume rule:** any manual `aws s3 sync web/out …` pass — including the separate `--delete`
+pass — must use `--size-only`. Without it every local file (newer mtime after a build) is re-PUT:
+5 such passes on 2026-12-29 = 391K PUTs (~$2) and 391K noncurrent versions.
+
+**Don't** move objects to Glacier IR / Standard-IA / Intelligent-Tiering: almost all are <128 KB
+(IA/GIR bill 128 KB minimum; IT doesn't tier them) and transitions cost $0.01–0.02 per 1K objects.
+
+### ON HOLD — needs Koby's explicit yes in the CLI (permanently deletes ~13.7M old versions, ~165 GB)
+
+Lifecycle: old (noncurrent) versions expire after 30 days (keeps a 30-day rollback), expired delete
+markers removed, incomplete multipart uploads aborted after 7 days. Expirations are free.
+```json
+{"Rules": [{"ID": "expire-noncurrent-30d", "Status": "Enabled", "Filter": {},
+  "NoncurrentVersionExpiration": {"NoncurrentDays": 30},
+  "Expiration": {"ExpiredObjectDeleteMarker": true},
+  "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}}]}
+```
+`aws s3api put-bucket-lifecycle-configuration --bucket ai-news-briefing-web2 --lifecycle-configuration file://lifecycle.json --profile koby-personal`
+Storage after ≈ $0.3–0.5/mo (from ~$3.3–4 and growing ~1 GB/day).
+
+### ON HOLD — S3-only budget alert (Koby to approve; the account already has "Course Budget" $10 total)
+```json
+{"BudgetName": "S3 site bucket", "BudgetType": "COST", "TimeUnit": "MONTHLY",
+ "BudgetLimit": {"Amount": "3", "Unit": "USD"},
+ "CostFilters": {"Service": ["Amazon Simple Storage Service"]}}
+```
+`aws budgets create-budget --account-id 404197349453 --budget file://budget.json --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"kobyal@gmail.com"}]},{"Notification":{"NotificationType":"FORECASTED","ComparisonOperator":"GREATER_THAN","Threshold":100,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"kobyal@gmail.com"}]}]' --profile koby-personal`

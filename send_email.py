@@ -648,6 +648,20 @@ def _add_sidedata_rows(rows: list) -> None:
                 "status": "ok" if n >= 3 else "warn", "note": f"{n} topics"}
     rows.append(_pulse_row())
 
+    # S3 PUTs of today's [3c] site sync (local-cycle writes the sync stdout to
+    # logs/s3-sync-<date>.log). A daily full re-upload was ~80K PUTs ≈ $12/mo
+    # (S3 cost review 2027-01-01); a normal day is a few thousand at most.
+    def _s3_puts_row() -> dict:
+        p = repo / "logs" / f"s3-sync-{datetime.now().strftime('%Y-%m-%d')}.log"
+        if not p.exists():
+            return {"agent": "S3 PUTs", "raw": "—", "json": "—", "site": "—", "status": "warn",
+                    "note": "no sync log today (site sync didn't run?)"}
+        n = sum(1 for line in p.read_text(errors="replace").splitlines() if line.startswith("upload:"))
+        return {"agent": "S3 PUTs", "raw": str(n), "json": "—", "site": "—",
+                "status": "warn" if n > 5000 else "ok",
+                "note": f"S3 PUTs this run: {n}" + (" — over 5,000: full re-upload?" if n > 5000 else "")}
+    rows.append(_s3_puts_row())
+
     _pipeline_start = len(rows)   # rows from here on are build/publish steps, not content agents
     rows.append(_editorial_row())
 

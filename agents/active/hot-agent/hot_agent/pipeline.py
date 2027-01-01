@@ -227,6 +227,8 @@ def _clean_url(url: str) -> str | None:
         return None  # X accounts only for the public people the twitter-agent tracks
     if host.endswith("linkedin.com") and re.match(r"^/(in|posts|pub)/", u.path):
         return None  # personal profile / post slugs carry the person's name
+    if host == "medium.com" or host.endswith(".medium.com"):
+        return urlunsplit((u.scheme, u.netloc, u.path, "", ""))  # Medium queries are only ?source= tracking
     q = urlencode([(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True) if not TRACKING.match(k)])
     return urlunsplit((u.scheme, u.netloc, u.path, q, ""))
 

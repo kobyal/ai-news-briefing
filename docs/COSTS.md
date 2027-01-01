@@ -143,7 +143,10 @@ pass — must use `--size-only`. Without it every local file (newer mtime after 
 **Don't** move objects to Glacier IR / Standard-IA / Intelligent-Tiering: almost all are <128 KB
 (IA/GIR bill 128 KB minimum; IT doesn't tier them) and transitions cost $0.01–0.02 per 1K objects.
 
-### ON HOLD — needs Koby's explicit yes in the CLI (permanently deletes ~13.7M old versions, ~165 GB)
+### APPLIED 2027-01-01 — lifecycle rule (Koby approved in the CLI; permanently deletes ~13.7M old versions, ~165 GB)
+
+Live on the bucket since 2027-01-01 ~23:40 (no previous lifecycle config). Check:
+`aws s3api get-bucket-lifecycle-configuration --bucket ai-news-briefing-web2 --profile koby-personal`
 
 Lifecycle: old (noncurrent) versions expire after 30 days (keeps a 30-day rollback), expired delete
 markers removed, incomplete multipart uploads aborted after 7 days. Expirations are free.
@@ -156,7 +159,9 @@ markers removed, incomplete multipart uploads aborted after 7 days. Expirations 
 `aws s3api put-bucket-lifecycle-configuration --bucket ai-news-briefing-web2 --lifecycle-configuration file://lifecycle.json --profile koby-personal`
 Storage after ≈ $0.3–0.5/mo (from ~$3.3–4 and growing ~1 GB/day).
 
-### ON HOLD — S3-only budget alert (Koby to approve; the account already has "Course Budget" $10 total)
+### APPLIED 2027-01-01 — S3-only budget alert "S3 site bucket" (next to the account's "Course Budget" $10 total)
+
+Check: `aws budgets describe-budgets --account-id 404197349453 --profile koby-personal`
 ```json
 {"BudgetName": "S3 site bucket", "BudgetType": "COST", "TimeUnit": "MONTHLY",
  "BudgetLimit": {"Amount": "3", "Unit": "USD"},
